@@ -295,6 +295,17 @@ SELECT 41, 'удалённая рецензия осталась в таблиц
                                  WHERE deleted_at IS NOT NULL
                                  LIMIT 1);
 
+INSERT INTO test_result
+SELECT 42, 'в титрах «Интерстеллара» есть исполнитель роли Купера', count(*) = 1,
+       format('записей о роли: %s', count(*))
+  FROM film_person fp
+  JOIN film f ON f.id = fp.film_id
+  JOIN person p ON p.id = fp.person_id
+  JOIN role_type r ON r.id = fp.role_type_id
+ WHERE f.original_title = 'Interstellar' AND f.production_year = 2014
+   AND p.original_name = 'Matthew McConaughey' AND r.code = 'actor'
+   AND fp.character_name = 'Купер';
+
 SELECT step,
        name AS "проверка",
        CASE WHEN passed THEN 'OK' ELSE 'ОШИБКА' END AS "результат",
