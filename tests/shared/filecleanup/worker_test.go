@@ -48,16 +48,17 @@ func TestCleanupPreservesStorageAndRecoveryErrors(t *testing.T) {
 				require.NoError(t, mock.ExpectationsWereMet())
 			})
 			mock.ExpectBegin()
-			mock.ExpectQuery("SELECT file_id FROM file_cleanup_queue").WillReturnRows(sqlmock.NewRows([]string{"file_id"}).AddRow(7))
-			mock.ExpectQuery("SELECT storage_key FROM file").WithArgs(int64(7)).WillReturnRows(sqlmock.NewRows([]string{"storage_key"}).AddRow("old.png"))
-			mock.ExpectQuery("SELECT file_has_references").WithArgs(int64(7)).WillReturnRows(sqlmock.NewRows([]string{"referenced"}).AddRow(false))
+			mock.ExpectQuery("SELECT file_id FROM file_cleanup_queue").WillReturnRows(sqlmock.NewRows([]string{"file_id"}))
+			mock.ExpectRollback()
+			mock.ExpectBegin()
+			mock.ExpectQuery("SELECT id,bucket,storage_key FROM object_deletion_queue").WillReturnRows(sqlmock.NewRows([]string{"id", "bucket", "storage_key"}).AddRow(7, nil, "old.png"))
 
 			rollback := mock.ExpectRollback()
 			if tc.rollbackErr != nil {
 				rollback.WillReturnError(tc.rollbackErr)
 			}
 
-			retry := mock.ExpectExec("UPDATE file_cleanup_queue").WithArgs(int64(7))
+			retry := mock.ExpectExec("UPDATE object_deletion_queue").WithArgs(int64(7))
 			if tc.retryErr != nil {
 				retry.WillReturnError(tc.retryErr)
 			} else {

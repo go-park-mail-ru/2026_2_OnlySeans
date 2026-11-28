@@ -78,19 +78,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		session.LastRefreshedAt = refreshed.GetLastRefreshedAt().AsTime()
 	}
 
-	if r.URL.Path != "/api/logout" && session.ExpiresAt.After(time.Now()) {
-		w.Header().Set("Cache-Control", "private, no-store")
-
-		http.SetCookie(w, &http.Cookie{
-			Name:     sessionCookieName,
-			Value:    cookie.Value,
-			Path:     "/",
-			Expires:  session.ExpiresAt,
-			HttpOnly: true,
-			Secure:   m.CookieSecure,
-			SameSite: http.SameSiteLaxMode,
-		})
-	}
+	w.Header().Set("Cache-Control", "private, no-store")
 
 	return session, nil
 }

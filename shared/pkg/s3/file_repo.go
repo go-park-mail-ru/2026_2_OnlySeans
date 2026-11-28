@@ -113,12 +113,16 @@ func (s *S3Storage) GetURL(ctx context.Context, key string) (_ string, operation
 	return request.URL, nil
 }
 
-func (s *S3Storage) DeleteFile(ctx context.Context, key string) (operationErr error) {
-	operation := storage.StartOperation(ctx, s.appLogger, "s3", "object.delete", map[string]any{"bucket": s.bucket, "storage_key": key})
+func (s *S3Storage) DeleteFile(ctx context.Context, key string) error {
+	return s.DeleteFromBucket(ctx, s.bucket, key)
+}
+
+func (s *S3Storage) DeleteFromBucket(ctx context.Context, bucket, key string) (operationErr error) {
+	operation := storage.StartOperation(ctx, s.appLogger, "s3", "object.delete", map[string]any{"bucket": bucket, "storage_key": key})
 	defer func() { operation.Finish(operationErr) }()
 
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{
-		Bucket: aws.String(s.bucket),
+		Bucket: aws.String(bucket),
 		Key:    aws.String(key),
 	})
 	if err != nil {

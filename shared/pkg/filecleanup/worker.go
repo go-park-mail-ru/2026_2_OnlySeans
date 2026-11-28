@@ -26,10 +26,60 @@ func New(db *sql.DB, storage Storage) *Worker {
 	}
 }
 
-func (w *Worker) ProcessOne(ctx context.Context) (processed bool, operationErr error) {
+func (w *Worker) prepareOne(ctx context.Context) (prepared bool, operationErr error) {
 	tx, err := w.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
+	}
+
+	defer func() {
+		if rollbackErr := tx.Rollback(); rollbackErr != nil && !errors.Is(rollbackErr, sql.ErrTxDone) {
+			operationErr = errors.Join(operationErr, rollbackErr)
+		}
+	}()
+	var id int64
+
+	err = tx.QueryRowContext(ctx, `SELECT file_id FROM file_cleanup_queue ORDER BY queued_at,file_id LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, err
+	}
+
+	var locked int64
+	if err = tx.QueryRowContext(ctx, `SELECT id FROM file WHERE id=$1 FOR UPDATE`, id).Scan(&locked); err != nil {
+		return false, err
+	}
+
+	var referenced bool
+	if err = tx.QueryRowContext(ctx, `SELECT file_has_references($1)`, id).Scan(&referenced); err != nil {
+		return false, err
+	}
+
+	if referenced {
+		_, err = tx.ExecContext(ctx, `DELETE FROM file_cleanup_queue WHERE file_id=$1`, id)
+	} else {
+		_, err = tx.ExecContext(ctx, `DELETE FROM file WHERE id=$1`, id)
+	}
+
+	if err != nil {
+		return false, err
+	}
+
+	return true, tx.Commit()
+}
+
+func (w *Worker) ProcessOne(ctx context.Context) (processed bool, operationErr error) {
+	prepared, err := w.prepareOne(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	tx, err := w.db.BeginTx(ctx, nil)
+	if err != nil {
+		return prepared, err
 	}
 	var id int64
 
@@ -42,45 +92,48 @@ func (w *Worker) ProcessOne(ctx context.Context) (processed bool, operationErr e
 			retryCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Second)
 			defer cancel()
 
-			if _, retryErr := w.db.ExecContext(retryCtx, `UPDATE file_cleanup_queue SET attempts=attempts+1,next_attempt_at=now()+interval '1 minute' WHERE file_id=$1`, id); retryErr != nil {
+			if _, retryErr := w.db.ExecContext(retryCtx, `UPDATE object_deletion_queue SET attempts=attempts+1,next_attempt_at=now()+interval '1 minute' WHERE id=$1`, id); retryErr != nil {
 				operationErr = errors.Join(operationErr, fmt.Errorf("schedule cleanup retry for file %d: %w", id, retryErr))
 			}
 		}
 	}()
+	var bucket sql.NullString
+	var key string
 
-	err = tx.QueryRowContext(ctx, `SELECT file_id FROM file_cleanup_queue WHERE next_attempt_at<=now() ORDER BY queued_at,file_id LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&id)
+	err = tx.QueryRowContext(ctx, `SELECT id,bucket,storage_key FROM object_deletion_queue WHERE next_attempt_at<=now() ORDER BY queued_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&id, &bucket, &key)
 	if errors.Is(err, sql.ErrNoRows) {
-		return false, nil
+		return prepared, nil
 	}
 
 	if err != nil {
-		return false, err
+		return prepared, err
 	}
 
-	var key sql.NullString
-	if err = tx.QueryRowContext(ctx, `SELECT storage_key FROM file WHERE id=$1 FOR UPDATE`, id).Scan(&key); err != nil {
-		return true, err
-	}
-
-	var referenced bool
-	if err = tx.QueryRowContext(ctx, `SELECT file_has_references($1)`, id).Scan(&referenced); err != nil {
-		return true, err
-	}
-
-	if referenced {
-		if _, err = tx.ExecContext(ctx, `DELETE FROM file_cleanup_queue WHERE file_id=$1`, id); err != nil {
-			return true, err
+	if bucket.Valid && bucket.String != "" {
+		storage, ok := w.storage.(interface {
+			DeleteFromBucket(context.Context, string, string) error
+		})
+		if !ok {
+			return true, errors.New("storage cannot delete from the recorded bucket")
 		}
+
+		err = storage.DeleteFromBucket(ctx, bucket.String, key)
 	} else {
-		if key.Valid {
-			if err = w.storage.DeleteFile(ctx, key.String); err != nil {
-				return true, fmt.Errorf("delete detached object: %w", err)
-			}
+		if _, configured := w.storage.(interface {
+			DeleteFromBucket(context.Context, string, string) error
+		}); configured {
+			return true, errors.New("legacy object has no recorded bucket")
 		}
 
-		if _, err = tx.ExecContext(ctx, `DELETE FROM file WHERE id=$1`, id); err != nil {
-			return true, err
-		}
+		err = w.storage.DeleteFile(ctx, key)
+	}
+
+	if err != nil {
+		return true, fmt.Errorf("delete detached object: %w", err)
+	}
+
+	if _, err = tx.ExecContext(ctx, `DELETE FROM object_deletion_queue WHERE id=$1`, id); err != nil {
+		return true, err
 	}
 
 	return true, tx.Commit()

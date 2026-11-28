@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
 )
 
 func isolatedCalendarDatabase(t *testing.T, dsn string) *sql.DB {
@@ -108,4 +109,30 @@ func TestReleaseRangeIncludesLastSupportedDate(t *testing.T) {
 
 	_, err = domain.ParseReleaseDate("2200-01-02")
 	require.ErrorIs(t, err, domain.ErrInvalidRelease)
+}
+
+func TestDeliveredNotificationSurvivesCalendarRoundTrip(t *testing.T) {
+	db := cleanupDB(t)
+	execCleanup(t, db, `CREATE TABLE calendar_schema_migrations(version integer PRIMARY KEY)`)
+	execCleanup(t, db, `UPDATE film SET russia_premiere_date=(now() AT TIME ZONE 'Europe/Moscow')::date WHERE id=2`)
+	execCleanup(t, db, `INSERT INTO release_subscription(account_id,film_id,created_at) VALUES(1,2,now()-interval '2 days') ON CONFLICT DO NOTHING`)
+	repo := postgres.NewReleaseRepo(db, nil)
+	_, err := repo.DeliverReminders(t.Context(), time.Now().Add(24*time.Hour))
+	require.NoError(t, err)
+	var before int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM notification WHERE account_id=1 AND film_id=2 AND notification_type='release_reminder'`).Scan(&before))
+	require.Equal(t, 1, before)
+
+	_, file, _, _ := runtime.Caller(0)
+	for _, name := range []string{"000019_release_calendar.down.sql", "000019_release_calendar.up.sql"} {
+		source, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../services/catalog/db/migrations", name))
+		require.NoError(t, err)
+		execCleanup(t, db, string(source))
+	}
+
+	_, err = repo.DeliverReminders(t.Context(), time.Now().Add(24*time.Hour))
+	require.NoError(t, err)
+	var after int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM notification WHERE account_id=1 AND film_id=2 AND notification_type='release_reminder'`).Scan(&after))
+	require.Equal(t, before, after)
 }

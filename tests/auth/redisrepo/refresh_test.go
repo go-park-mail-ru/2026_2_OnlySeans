@@ -79,9 +79,8 @@ func TestRedisRefreshUpdatesExpiryAndTTL(t *testing.T) {
 	require.NoError(t, sessions.Delete(t.Context(), original.ID))
 	_, err = sessions.Refresh(t.Context(), original.ID)
 	require.ErrorIs(t, err, domain.ErrSessionNotFound)
-	exists, err := client.Do(t.Context(), client.B().Exists().Key(key).Build()).AsInt64()
-	require.NoError(t, err)
-	require.Zero(t, exists)
+	_, err = client.Do(t.Context(), client.B().Get().Key(key).Build()).ToString()
+	require.True(t, rueidis.IsRedisNil(err))
 }
 func TestRedisRefreshRejectsExpiredPayload(t *testing.T) {
 	client := testRedis(t)
@@ -148,9 +147,8 @@ func TestRedisRefreshDoesNotRestoreConcurrentLogout(t *testing.T) {
 	_, err := store.Refresh(t.Context(), original.ID, time.Now().Add(refreshTTL))
 	require.NoError(t, proxy.deleteError)
 	require.ErrorIs(t, err, domain.ErrSessionNotFound)
-	exists, err := client.Do(t.Context(), client.B().Exists().Key(key).Build()).AsInt64()
-	require.NoError(t, err)
-	require.Zero(t, exists)
+	_, err = client.Do(t.Context(), client.B().Get().Key(key).Build()).ToString()
+	require.True(t, rueidis.IsRedisNil(err))
 }
 func TestRedisConcurrentRefresh(t *testing.T) {
 	const requests = 8

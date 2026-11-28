@@ -41,4 +41,10 @@ SELECT to_regclass(format('%I.file_cleanup_queue',current_schema())) IS NOT NULL
 \endif
 INSERT INTO calendar_schema_migrations(version) VALUES (22);
 \endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=23) AS migrated \gset
+\if :migrated
+\else
+\ir migrations/000023_object_deletion.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES (23);
+\endif
 SELECT pg_advisory_unlock(2026020019);

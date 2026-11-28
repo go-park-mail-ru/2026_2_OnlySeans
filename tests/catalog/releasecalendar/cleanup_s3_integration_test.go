@@ -5,11 +5,15 @@ package releasecalendar_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/png"
+	"os"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 
 	"github.com/stretchr/testify/require"
 
@@ -26,12 +30,12 @@ import (
 
 func TestConcurrentAvatarsAndPosterCleanupInS3(t *testing.T) {
 	db := cleanupDB(t)
-	storage, _ := testutil.IntegrationS3(t)
+	storage, bucket := testutil.IntegrationS3(t)
 
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
 
-	users := pb.NewUserServiceClient(userfixture.New(t, db, storage))
+	users := pb.NewUserServiceClient(userfixture.New(t, db, storage, bucket))
 	created, err := users.CreateUser(ctx, &pb.CreateUserRequest{
 		Email:    "cleanup@example.test",
 		Username: "cleanup",
@@ -117,7 +121,7 @@ func TestConcurrentAvatarsAndPosterCleanupInS3(t *testing.T) {
 		AgeLimit:    0,
 	})
 	require.NoError(t, err)
-	repo, err := postgres.NewPosterRepo(db, log)
+	repo, err := postgres.NewPosterRepo(db, log, bucket)
 	require.NoError(t, err)
 	objects, err := posters3.NewPosterStorage(storage)
 	require.NoError(t, err)
@@ -159,4 +163,67 @@ func TestConcurrentAvatarsAndPosterCleanupInS3(t *testing.T) {
 	require.ErrorIs(t, err, shareds3.ErrFileNotFound)
 	require.NoError(t, db.QueryRowContext(ctx, `SELECT count(*) FROM file WHERE created_by=$1`, user).Scan(&count))
 	require.Zero(t, count)
+}
+
+func TestAvatarCleanupUsesRecordedBucket(t *testing.T) {
+	db := cleanupDB(t)
+
+	endpoint := os.Getenv("INTEGRATION_S3_ENDPOINT")
+	if endpoint == "" {
+		t.Skip("set INTEGRATION_S3_ENDPOINT")
+	}
+
+	client, err := shareds3.NewS3Client(shareds3.ClientConfig{
+		Endpoint:  endpoint,
+		Region:    "us-east-1",
+		AccessKey: os.Getenv("RUSTFS_ACCESS_KEY"),
+		SecretKey: os.Getenv("RUSTFS_SECRET_KEY"),
+	})
+	require.NoError(t, err)
+
+	bucket := fmt.Sprintf("cleanup-user-%d", time.Now().UnixNano())
+	_, err = client.CreateBucket(t.Context(), &s3.CreateBucketInput{Bucket: &bucket})
+	require.NoError(t, err)
+	var key string
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		if key != "" {
+			_, err := client.DeleteObject(ctx, &s3.DeleteObjectInput{
+				Bucket: &bucket,
+				Key:    &key,
+			})
+			require.NoError(t, err)
+		}
+
+		_, err := client.DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket})
+		require.NoError(t, err)
+	})
+
+	userStorage, err := shareds3.NewS3Storage(client, bucket, endpoint, time.Minute, testutil.DiscardLogger())
+	require.NoError(t, err)
+	catalogStorage, _ := testutil.IntegrationS3(t)
+	users := pb.NewUserServiceClient(userfixture.New(t, db, userStorage, bucket))
+	created, err := users.CreateUser(t.Context(), &pb.CreateUserRequest{
+		Email:    "bucket@example.test",
+		Username: "bucket-user",
+		Password: "Password123",
+	})
+	require.NoError(t, err)
+	var data bytes.Buffer
+	require.NoError(t, png.Encode(&data, image.NewRGBA(image.Rect(0, 0, 2, 2))))
+	avatar, err := users.UpdateAvatar(t.Context(), &pb.UpdateAvatarRequest{
+		UserId:    created.UserId,
+		ImageData: data.Bytes(),
+	})
+	require.NoError(t, err)
+
+	key = avatar.AvatarFilename
+	_, err = users.DeleteAvatar(t.Context(), &pb.DeleteAvatarRequest{UserId: created.UserId})
+	require.NoError(t, err)
+	_, err = filecleanup.New(db, catalogStorage).ProcessOne(t.Context())
+	require.NoError(t, err)
+	_, err = userStorage.GetURL(t.Context(), key)
+	require.ErrorIs(t, err, shareds3.ErrFileNotFound)
 }

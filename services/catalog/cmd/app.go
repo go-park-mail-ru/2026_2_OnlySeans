@@ -84,7 +84,7 @@ func run(ctx context.Context) error {
 	libraryRepo := catalogpostgres.NewLibraryRepo(db, appLogger)
 	preferencesRepo := catalogpostgres.NewPreferencesRepo(db, appLogger)
 
-	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger)
+	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, cfg.S3.Bucket)
 	if err != nil {
 		return fmt.Errorf("create poster repository: %w", err)
 	}

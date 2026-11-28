@@ -43,19 +43,19 @@ services:
   redis:
     image: redis:7-alpine
     container_name: redis_db
-    environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    secrets:
+      - redis_password
     command:
       - /bin/sh
       - -ec
       - |
-        hash=$$(printf '%s' "$$REDIS_PASSWORD" | sha256sum | cut -d ' ' -f 1)
+        hash=$$(printf '%s' "$$(cat /run/secrets/redis_password)" | sha256sum | cut -d ' ' -f 1)
         printf 'user default off\nuser session on #%s ~session:* +get +set +del +watch +unwatch +multi +exec +ping +hello +client +select +ttl +pttl\n' "$$hash" > /tmp/users.acl
         exec redis-server --aclfile /tmp/users.acl
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli --user session ping | grep -qx PONG']
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli --user session ping | grep -qx PONG']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -124,8 +124,8 @@ services:
     restart: unless-stopped
 
   auth:
-    environment:
-      REDIS_URL: redis://session:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/1
+    secrets:
+      - redis_password
     build:
       context: .
       dockerfile: services/auth/Dockerfile
@@ -228,6 +228,8 @@ configs:
         level: info
       redis:
         url: "redis://redis:6379/1"
+        username: session
+        password_file: /run/secrets/redis_password
       grpc:
         host: "0.0.0.0"
         port: "50052"
@@ -285,3 +287,7 @@ volumes:
   db_data:
   redis_data:
   rustfs-data:
+
+secrets:
+  redis_password:
+    file: ./.redis-password

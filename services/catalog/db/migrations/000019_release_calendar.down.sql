@@ -15,6 +15,14 @@ CREATE TABLE IF NOT EXISTS film_calendar_date_archive (
 );
 INSERT INTO film_calendar_date_archive SELECT id,world_premiere_date,russia_premiere_date FROM film
 ON CONFLICT (film_id) DO UPDATE SET world_premiere_date=EXCLUDED.world_premiere_date,russia_premiere_date=EXCLUDED.russia_premiere_date;
+CREATE TABLE IF NOT EXISTS notification_release_archive (
+ notification_id bigint PRIMARY KEY REFERENCES notification(id) ON DELETE CASCADE,
+ film_id bigint REFERENCES film(id) ON DELETE SET NULL,
+ notification_type text
+);
+INSERT INTO notification_release_archive SELECT id,film_id,notification_type FROM notification
+WHERE film_id IS NOT NULL OR notification_type IS NOT NULL
+ON CONFLICT(notification_id) DO UPDATE SET film_id=EXCLUDED.film_id,notification_type=EXCLUDED.notification_type;
 DROP INDEX notification_release_once_idx;
 ALTER TABLE notification DROP COLUMN notification_type, DROP COLUMN film_id;
 DROP INDEX film_russia_premiere_idx;

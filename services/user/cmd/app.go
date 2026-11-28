@@ -69,7 +69,7 @@ func run(ctx context.Context) error {
 	}
 
 	userRepo := userpostgres.NewPostgresUserRepo(db, appLogger)
-	avatarRepo := userpostgres.NewPostgresAvatarRepo(db)
+	avatarRepo := userpostgres.NewPostgresAvatarRepo(db, cfg.S3.Bucket)
 	profileRepo := userpostgres.NewProfileRepo(db)
 
 	files := users3.NewFileStorage(storage)

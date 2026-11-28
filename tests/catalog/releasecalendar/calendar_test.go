@@ -130,6 +130,7 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 		RussiaPremiereDate:    &tomorrow,
 		RussiaPremiereDateSet: true,
 	}))
+
 	items, _, err = uc.List(ctx, f, 0)
 	require.NoError(t, err)
 
@@ -152,6 +153,7 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 		RussiaPremiereDate:    &next,
 		RussiaPremiereDateSet: true,
 	}))
+
 	items, total, err = uc.List(ctx, domain.ReleaseFilter{}, user)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, total)

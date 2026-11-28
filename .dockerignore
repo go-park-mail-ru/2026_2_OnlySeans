@@ -6,3 +6,5 @@ bin
 coverage
 logs
 .vscode
+
+.redis-password

@@ -6,12 +6,13 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	pgutil "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
@@ -67,6 +68,7 @@ func (r *PostgresUserRepo) CreateUser(ctx context.Context, user domain.User) (_ 
 	var id int64
 
 	operationLog.Stage = "query"
+
 	err := r.db.QueryRowContext(ctx, createUserQuery, user.Email, user.Username, user.PasswordHash).Scan(&id)
 	if err == nil {
 		return id, nil

@@ -74,14 +74,14 @@ func TestFileCleanupPreservesSharedFileAndRetriesStorageFailure(t *testing.T) {
 	require.True(t, done)
 	require.ErrorIs(t, err, storage.err)
 	var attempts int
-	require.NoError(t, db.QueryRow(`SELECT attempts FROM file_cleanup_queue WHERE file_id=$1`, id).Scan(&attempts))
+	require.NoError(t, db.QueryRow(`SELECT attempts FROM object_deletion_queue WHERE storage_key=$1`, "shared-avatar.png").Scan(&attempts))
 	require.Equal(t, 1, attempts)
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM file WHERE id=$1`, id).Scan(&count))
-	require.Equal(t, 1, count)
+	require.Zero(t, count)
 
 	storage.err = nil
 
-	execCleanup(t, db, `UPDATE file_cleanup_queue SET next_attempt_at=now() WHERE file_id=$1`, id)
+	execCleanup(t, db, `UPDATE object_deletion_queue SET next_attempt_at=now() WHERE storage_key=$1`, "shared-avatar.png")
 	done, err = worker.ProcessOne(t.Context())
 	require.True(t, done)
 	require.NoError(t, err)
@@ -190,16 +190,77 @@ func TestCleanupLocksOutConcurrentAttachment(t *testing.T) {
 		_, err := db.ExecContext(ctx, `UPDATE person SET photo_file_id=$1 WHERE id=1`, id)
 		attached <- err
 	}()
-	select {
-	case err := <-attached:
-		t.Fatalf("attachment must wait while object is being deleted: %v", err)
-	case <-time.After(100 * time.Millisecond):
-	}
+
+	err := <-attached
+
 	close(storage.proceed)
 	require.NoError(t, <-cleanDone)
 
-	err := <-attached
 	var pgErr *pgconn.PgError
 	require.ErrorAs(t, err, &pgErr)
 	require.Equal(t, "23503", pgErr.Code, "concurrent attachment must fail its FK rather than create a broken reference")
+}
+
+type bucketCleanupStorage struct {
+	bucket string
+	keys   []string
+	cancel context.CancelFunc
+}
+
+func (s *bucketCleanupStorage) DeleteFile(context.Context, string) error {
+	return errors.New("bucket was lost")
+}
+func (s *bucketCleanupStorage) DeleteFromBucket(_ context.Context, bucket, key string) error {
+	s.bucket = bucket
+	s.keys = append(s.keys, key)
+
+	if s.cancel != nil {
+		s.cancel()
+	}
+
+	return nil
+}
+func TestObjectDeletionSurvivesCancellationAndCannotBeReattached(t *testing.T) {
+	db := cleanupDB(t)
+	id := cleanupFile(t, db, "cancelled.png")
+	execCleanup(t, db, `UPDATE file SET storage_bucket='user-bucket' WHERE id=$1`, id)
+	execCleanup(t, db, `UPDATE account SET avatar_file_id=$1 WHERE id=1`, id)
+	execCleanup(t, db, `UPDATE account SET avatar_file_id=NULL WHERE id=1`)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	storage := &bucketCleanupStorage{cancel: cancel}
+	_, err := filecleanup.New(db, storage).ProcessOne(ctx)
+	require.Error(t, err)
+	require.Equal(t, "user-bucket", storage.bucket)
+
+	_, err = db.Exec(`UPDATE person SET photo_file_id=$1 WHERE id=1`, id)
+	var pgErr *pgconn.PgError
+	require.ErrorAs(t, err, &pgErr)
+	require.Equal(t, "23503", pgErr.Code)
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE storage_key='cancelled.png'`).Scan(&count))
+	require.Equal(t, 1, count)
+
+	storage.cancel = nil
+
+	execCleanup(t, db, `UPDATE object_deletion_queue SET next_attempt_at=now()`)
+	_, err = filecleanup.New(db, storage).ProcessOne(t.Context())
+	require.NoError(t, err)
+	require.Len(t, storage.keys, 2)
+}
+func TestDirectFileDeletionSupportsSetNull(t *testing.T) {
+	db := cleanupDB(t)
+	id := cleanupFile(t, db, "direct.png")
+	execCleanup(t, db, `UPDATE account SET avatar_file_id=$1 WHERE id=1`, id)
+	execCleanup(t, db, `UPDATE person SET photo_file_id=$1 WHERE id=1`, id)
+	execCleanup(t, db, `DELETE FROM file WHERE id=$1`, id)
+	var avatar, photo sql.NullInt64
+	require.NoError(t, db.QueryRow(`SELECT avatar_file_id FROM account WHERE id=1`).Scan(&avatar))
+	require.NoError(t, db.QueryRow(`SELECT photo_file_id FROM person WHERE id=1`).Scan(&photo))
+	require.False(t, avatar.Valid)
+	require.False(t, photo.Valid)
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE storage_key='direct.png'`).Scan(&count))
+	require.Equal(t, 1, count)
 }

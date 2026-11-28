@@ -20,6 +20,13 @@ CREATE INDEX film_russia_premiere_idx ON film (russia_premiere_date, id)
     WHERE russia_premiere_date IS NOT NULL;
 ALTER TABLE notification ADD COLUMN film_id bigint REFERENCES film(id) ON DELETE SET NULL;
 ALTER TABLE notification ADD COLUMN notification_type text;
+DO $$ BEGIN
+ IF to_regclass(format('%I.notification_release_archive',current_schema())) IS NOT NULL THEN
+  UPDATE notification n SET film_id=a.film_id,notification_type=a.notification_type
+  FROM notification_release_archive a WHERE a.notification_id=n.id;
+  DROP TABLE notification_release_archive;
+ END IF;
+END $$;
 CREATE UNIQUE INDEX notification_release_once_idx ON notification (account_id, film_id, notification_type)
     WHERE film_id IS NOT NULL;
 COMMIT;

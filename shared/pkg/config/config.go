@@ -23,9 +23,11 @@ type GRPCServerConfig struct {
 }
 
 type RedisConfig struct {
-	URL         string        `yaml:"url" env:"REDIS_URL"`
-	MaxIdle     int           `yaml:"max_idle"`
-	IdleTimeout time.Duration `yaml:"idle_timeout"`
+	URL          string        `yaml:"url"`
+	Username     string        `yaml:"username"`
+	PasswordFile string        `yaml:"password_file"`
+	MaxIdle      int           `yaml:"max_idle"`
+	IdleTimeout  time.Duration `yaml:"idle_timeout"`
 }
 
 func MustLoad(cfg interface{}) {
