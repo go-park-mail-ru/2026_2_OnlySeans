@@ -41,21 +41,27 @@ const (
 )
 
 type PostgresAvatarRepo struct {
-	bucket string
-	db     pgutil.DB
+	endpoint string
+	bucket   string
+	db       pgutil.DB
 }
 
 var _ repository.AvatarRepository = (*PostgresAvatarRepo)(nil)
 
 func NewPostgresAvatarRepo(db pgutil.DB, bucket ...string) *PostgresAvatarRepo {
+	storageEndpoint := ""
+	if len(bucket) > 1 {
+		storageEndpoint = bucket[1]
+	}
 	storageBucket := ""
 	if len(bucket) > 0 {
 		storageBucket = bucket[0]
 	}
 
 	return &PostgresAvatarRepo{
-		db:     db,
-		bucket: storageBucket,
+		db:       db,
+		bucket:   storageBucket,
+		endpoint: storageEndpoint,
 	}
 }
 
@@ -85,6 +91,12 @@ func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file 
 		query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket) VALUES($1,$2,$3,$4,$5) RETURNING id`
 
 		args = append(args, r.bucket)
+
+		if r.endpoint != "" {
+			query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket,storage_endpoint) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`
+
+			args = append(args, r.endpoint)
+		}
 	}
 
 	err = tx.QueryRowContext(ctx, query, args...).Scan(&fileID)

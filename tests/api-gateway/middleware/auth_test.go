@@ -11,8 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
 
 	authpb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 
@@ -397,7 +400,9 @@ func TestAuthenticateRefreshesOnlyOnNewDay(t *testing.T) {
 		if last.IsZero() || last.Before(time.Now().Add(-time.Hour)) {
 			require.Equal(t, 1, calls)
 
-			require.Empty(t, w.Result().Cookies())
+			require.Len(t, w.Result().Cookies(), 1)
+			require.Equal(t, "session_id_session", w.Result().Cookies()[0].Name)
+			require.True(t, expires.Equal(w.Result().Cookies()[0].Expires))
 		} else {
 			require.Zero(t, calls)
 			require.Empty(t, w.Header().Get("Set-Cookie"))
@@ -475,7 +480,7 @@ func TestOptionalAuthenticationAllowsGuestAndRefreshesPublicRequest(t *testing.T
 	require.Equal(t, http.StatusNoContent, w.Code)
 	require.Equal(t, 1, checks)
 	require.Equal(t, 1, refreshes)
-	require.Empty(t, w.Result().Cookies())
+	require.Len(t, w.Result().Cookies(), 1)
 }
 
 func TestSessionCookieRecoveryAndLogout(t *testing.T) {
@@ -536,12 +541,30 @@ func (f middlewareTransport) RoundTrip(r *http.Request) (*http.Response, error) 
 func TestDelayedResponseCannotReplaceNewLoginCookie(t *testing.T) {
 	started := make(chan struct{})
 	release := make(chan struct{})
-	client := sessionClient{check: func(context.Context, string) (authclient.SessionInfo, error) {
-		return authclient.SessionInfo{
-			UserID:    7,
-			ExpiresAt: time.Now().Add(time.Hour),
-		}, nil
-	}}
+	oldID, err := uuid.NewV7()
+	require.NoError(t, err)
+	freshID, err := uuid.NewV7()
+	require.NoError(t, err)
+
+	client := sessionClient{
+		check: func(context.Context, string) (authclient.SessionInfo, error) {
+			return authclient.SessionInfo{
+				UserID:           7,
+				ExpiresAt:        time.Now().Add(time.Hour),
+				LastRefreshedAt:  time.Now().Add(-24 * time.Hour),
+				RefreshSupported: true,
+			}, nil
+		},
+		refresh: func(_ context.Context, id string) (*authpb.Session, error) {
+			return &authpb.Session{
+				Id:              id,
+				UserId:          7,
+				ExpiresAt:       timestamppb.New(time.Now().Add(72 * time.Hour)),
+				LastRefreshedAt: timestamppb.New(time.Now()),
+			}, nil
+		},
+	}
+
 	guard := middleware.NewAuthMiddleware(client, nil, nil)
 
 	handler := guard.OptionalAuthenticate(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -559,8 +582,8 @@ func TestDelayedResponseCannotReplaceNewLoginCookie(t *testing.T) {
 	address, err := url.Parse("http://example.test")
 	require.NoError(t, err)
 	jar.SetCookies(address, []*http.Cookie{{
-		Name:  "session_id",
-		Value: "old-session",
+		Name:  sessioncookie.Name(oldID.String()),
+		Value: oldID.String(),
 		Path:  "/",
 	}})
 
@@ -584,11 +607,94 @@ func TestDelayedResponseCannotReplaceNewLoginCookie(t *testing.T) {
 	}()
 	<-started
 	jar.SetCookies(address, []*http.Cookie{{
-		Name:  "session_id",
-		Value: "new-session",
+		Name:   sessioncookie.Name(oldID.String()),
+		Path:   "/",
+		MaxAge: -1,
+	}})
+	jar.SetCookies(address, []*http.Cookie{{
+		Name:  sessioncookie.Name(freshID.String()),
+		Value: freshID.String(),
 		Path:  "/",
 	}})
 	close(release)
 	require.NoError(t, <-done)
-	require.Equal(t, "new-session", jar.Cookies(address)[0].Value)
+
+	request := httptest.NewRequest(http.MethodGet, "http://example.test/api/authorised", nil)
+	for _, cookie := range jar.Cookies(address) {
+		request.AddCookie(cookie)
+	}
+
+	require.Len(t, jar.Cookies(address), 2)
+	require.Equal(t, freshID.String(), sessioncookie.Candidates(request)[0].Value)
+}
+
+func TestFirstDailyRequestRenewsBrowserCookieBeyondInitialExpiry(t *testing.T) {
+	initialExpiry := time.Now().Add(2 * time.Second).UTC().Truncate(time.Second)
+	expiry := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Second)
+	last := time.Now().Add(-24 * time.Hour)
+	refreshes := 0
+	client := sessionClient{
+		check: func(context.Context, string) (authclient.SessionInfo, error) {
+			return authclient.SessionInfo{
+				UserID:           7,
+				ExpiresAt:        expiry,
+				LastRefreshedAt:  last,
+				RefreshSupported: true,
+			}, nil
+		},
+		refresh: func(_ context.Context, id string) (*authpb.Session, error) {
+			refreshes++
+			last = time.Now()
+			return &authpb.Session{
+				Id:              id,
+				UserId:          7,
+				ExpiresAt:       timestamppb.New(expiry),
+				LastRefreshedAt: timestamppb.New(last),
+			}, nil
+		},
+	}
+	guard := middleware.NewAuthMiddleware(client, nil, nil)
+	handler := guard.Authenticate(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
+	jar, err := cookiejar.New(nil)
+	require.NoError(t, err)
+	address, err := url.Parse("http://example.test")
+	require.NoError(t, err)
+	jar.SetCookies(address, []*http.Cookie{{
+		Name:    "session_id",
+		Value:   "session",
+		Path:    "/",
+		Expires: initialExpiry,
+	}})
+
+	browser := &http.Client{
+		Jar: jar,
+		Transport: middlewareTransport(func(r *http.Request) (*http.Response, error) {
+			response := httptest.NewRecorder()
+			handler(response, r)
+			return response.Result(), nil
+		}),
+	}
+	response, err := browser.Get(address.String())
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+	require.Equal(t, 204, response.StatusCode)
+	require.Equal(t, 1, refreshes)
+
+	timer := time.NewTimer(time.Until(initialExpiry) + 20*time.Millisecond)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+	case <-t.Context().Done():
+		t.Fatal(t.Context().Err())
+	}
+	require.True(t, time.Now().After(initialExpiry))
+
+	response, err = browser.Get(address.String())
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+	require.Equal(t, 204, response.StatusCode)
+	require.Equal(t, 1, refreshes)
+	require.Empty(t, response.Cookies())
+	require.Len(t, jar.Cookies(address), 1)
+	require.Equal(t, "session_id_session", jar.Cookies(address)[0].Name)
 }

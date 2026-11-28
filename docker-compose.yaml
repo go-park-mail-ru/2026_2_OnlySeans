@@ -49,13 +49,20 @@ services:
       - /bin/sh
       - -ec
       - |
-        hash=$$(printf '%s' "$$(cat /run/secrets/redis_password)" | sha256sum | cut -d ' ' -f 1)
+        password=$$(cat /run/secrets/redis_password)
+        password=$${password%$$(printf '\r')}
+        hash=$$(printf '%s' "$$password" | sha256sum | cut -d ' ' -f 1)
         printf 'user default off\nuser session on #%s ~session:* +get +set +del +watch +unwatch +multi +exec +ping +hello +client +select +ttl +pttl\n' "$$hash" > /tmp/users.acl
         exec redis-server --aclfile /tmp/users.acl
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli --user session ping | grep -qx PONG']
+      test:
+        - CMD-SHELL
+        - |
+          password=$$(cat /run/secrets/redis_password)
+          password=$${password%$$(printf '\r')}
+          REDISCLI_AUTH="$$password" redis-cli --user session ping | grep -qx PONG
       interval: 5s
       timeout: 5s
       retries: 5

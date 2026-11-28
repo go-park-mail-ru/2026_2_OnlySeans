@@ -58,7 +58,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create S3 client: %w", err)
 	}
 
-	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger)
+	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger, cfg.S3.Endpoint)
 	if err != nil {
 		return fmt.Errorf("create S3 storage: %w", err)
 	}
@@ -84,7 +84,7 @@ func run(ctx context.Context) error {
 	libraryRepo := catalogpostgres.NewLibraryRepo(db, appLogger)
 	preferencesRepo := catalogpostgres.NewPreferencesRepo(db, appLogger)
 
-	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, cfg.S3.Bucket)
+	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, cfg.S3.Bucket, cfg.S3.Endpoint)
 	if err != nil {
 		return fmt.Errorf("create poster repository: %w", err)
 	}

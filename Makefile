@@ -1,4 +1,4 @@
-APP_PACKAGES := ./api-gateway/... ./services/... ./shared/...
+APP_PACKAGES := ./cmd/... ./api-gateway/... ./services/... ./shared/...
 MOCK_PACKAGES := ./tests/mocks/catalog/... ./tests/mocks/auth/... ./tests/mocks/user/... ./tests/mocks/persons/... ./tests/mocks/shared/...
 TEST_PACKAGES := $(MOCK_PACKAGES) ./tests/api-gateway/... ./tests/auth/... ./tests/catalog/... ./tests/persons/... ./tests/user/... ./tests/shared/...
 INTEGRATION_PACKAGES := ./tests/shared/redis/... ./tests/auth/redisrepo/... ./tests/api-gateway/integration/... ./tests/catalog/integration/... ./tests/catalog/releasecalendar/... ./tests/persons ./tests/migrations/...
@@ -25,6 +25,7 @@ test-integration-compile:
 
 # Реальный прогон не должен молча пропускаться из-за отсутствующей конфигурации.
 test-integration:
+	@command -v psql >/dev/null || { echo "psql is required"; exit 1; }
 	@for name in AUTH_REDIS_TEST_URL POSTERS_TEST_DATABASE_URL AVATAR_TEST_DATABASE_URL PERSONS_TEST_DATABASE_URL MIGRATIONS_TEST_DATABASE_URL RELEASE_CALENDAR_TEST_DSN INTEGRATION_S3_ENDPOINT INTEGRATION_S3_BUCKET RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do \
 		test -n "$$(printenv $$name)" || { echo "Set $$name for integration tests"; exit 1; }; \
 	done
@@ -42,6 +43,7 @@ api-gen:
 # Сборка приложения
 build:
 	mkdir -p bin
+	go build -o bin/media-backfill ./cmd/media-backfill
 	go build -o bin/auth ./services/auth/cmd
 	go build -o bin/user ./services/user/cmd
 	go build -o bin/persons ./services/persons/cmd

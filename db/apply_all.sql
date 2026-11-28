@@ -20,3 +20,5 @@
 \ir ../services/catalog/db/migrations/000021_preserve_release_history.up.sql
 \ir migrations/000022_file_cleanup.up.sql
 \ir migrations/000023_object_deletion.up.sql
+\ir migrations/000024_storage_endpoint.up.sql
+\ir register_schema.sql

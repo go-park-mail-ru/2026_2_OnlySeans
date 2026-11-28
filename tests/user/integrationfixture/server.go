@@ -21,6 +21,9 @@ import (
 func New(t *testing.T, db *sql.DB, storage *shareds3.S3Storage, bucket ...string) *grpc.ClientConn {
 	t.Helper()
 
+	if len(bucket) == 1 {
+		bucket = append(bucket, storage.Endpoint())
+	}
 	files := users3.NewFileStorage(storage)
 	users := usecase.NewUserUseCase(postgres.NewPostgresUserRepo(db, testutil.DiscardLogger()), postgres.NewPostgresAvatarRepo(db, bucket...), files, &password.BcryptPasswordService{}, testutil.DiscardLogger())
 	server := grpc.NewServer(grpc.MaxRecvMsgSize(6 << 20))

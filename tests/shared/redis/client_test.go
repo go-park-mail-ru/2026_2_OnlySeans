@@ -25,8 +25,53 @@ func TestRedisPasswordFileSupportsURLSpecialCharacters(t *testing.T) {
 	username := parsed.User.Username()
 	parsed.User = nil
 	file := filepath.Join(t.TempDir(), "password")
-	require.NoError(t, os.WriteFile(file, []byte(password+"\n"), 0600))
+	for _, ending := range []struct {
+		name  string
+		value string
+	}{
+		{
+			name:  "no newline",
+			value: "",
+		},
+		{
+			name:  "LF",
+			value: "\n",
+		},
+		{
+			name:  "CRLF",
+			value: "\r\n",
+		},
+		{
+			name:  "multiple LF",
+			value: "\n\n",
+		},
+		{
+			name:  "CRLF followed by LF",
+			value: "\r\n\n",
+		},
+	} {
+		t.Run(ending.name, func(t *testing.T) {
+			require.NoError(t, os.WriteFile(file, []byte(password+ending.value), 0600))
+			client, clientErr := redis.NewClientWithPing(t.Context(), config.RedisConfig{
+				URL:          parsed.String(),
+				Username:     username,
+				PasswordFile: file,
+			})
+			require.NoError(t, clientErr)
+			client.Close()
+		})
+	}
+
+	parsed.User = url.User(username)
 	client, err := redis.NewClientWithPing(t.Context(), config.RedisConfig{
+		URL:          parsed.String(),
+		PasswordFile: file,
+	})
+	require.NoError(t, err)
+	client.Close()
+
+	parsed.User = url.User("wrong-user")
+	client, err = redis.NewClientWithPing(t.Context(), config.RedisConfig{
 		URL:          parsed.String(),
 		Username:     username,
 		PasswordFile: file,

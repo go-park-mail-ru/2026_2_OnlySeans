@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS calendar_schema_migrations(version integer PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now());
+INSERT INTO calendar_schema_migrations(version) VALUES(19),(21),(22),(23),(24) ON CONFLICT DO NOTHING;

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httprequest"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
@@ -17,11 +19,10 @@ import (
 )
 
 const (
-	SessionCookieName          = "session_id"
-	roleUser                   = "reader"
-	expiredSessionCookieMaxAge = -1
-	requestBodyField           = "body"
-	authOperationField         = "operation"
+	SessionCookieName  = "session_id"
+	roleUser           = "reader"
+	requestBodyField   = "body"
+	authOperationField = "operation"
 )
 
 type AuthHandler struct {
@@ -77,6 +78,9 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if len(sessioncookie.Candidates(r)) > 0 {
+		sessioncookie.Clear(w, r, h.CookieSecure)
+	}
 	h.setSessionCookie(w, session.GetId(), session.GetExpiresAt().AsTime())
 	httpresponse.WriteJSONContext(ctx, w, http.StatusCreated, toAuthResponse(user), l)
 }
@@ -128,6 +132,9 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if len(sessioncookie.Candidates(r)) > 0 {
+		sessioncookie.Clear(w, r, h.CookieSecure)
+	}
 	h.setSessionCookie(w, session.GetId(), session.GetExpiresAt().AsTime())
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, toAuthResponse(user), l)
 }
@@ -155,43 +162,23 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if cookie, err := r.Cookie(SessionCookieName); err == nil {
-		if err := h.authClient.Logout(ctx, cookie.Value); err != nil {
+	for _, cookie := range sessioncookie.Candidates(r) {
+		if err := h.authClient.Logout(ctx, cookie.Value); err != nil && !errors.Is(err, authclient.ErrSessionNotFound) {
 			logAuthFailure(ctx, l, "logout", err)
 			httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
-
 			return
 		}
 	}
 
-	h.clearSessionCookie(w)
+	w.Header().Set("Cache-Control", "private, no-store")
+	sessioncookie.Clear(w, r, h.CookieSecure)
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *AuthHandler) setSessionCookie(w http.ResponseWriter, sessionID string, expiresAt time.Time) {
 	w.Header().Set("Cache-Control", "private, no-store")
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
-		Value:    sessionID,
-		Path:     "/",
-		Expires:  expiresAt,
-		HttpOnly: true,
-		Secure:   h.CookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
-}
-
-func (h *AuthHandler) clearSessionCookie(w http.ResponseWriter) {
-	w.Header().Set("Cache-Control", "private, no-store")
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   expiredSessionCookieMaxAge,
-		HttpOnly: true,
-		Secure:   h.CookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+	sessioncookie.Set(w, sessionID, expiresAt, h.CookieSecure)
 }
 
 func (h *AuthHandler) Authorised(w http.ResponseWriter, r *http.Request) {

@@ -26,6 +26,14 @@ func New(db *sql.DB, storage Storage) *Worker {
 	}
 }
 
+func (w *Worker) endpoint() string {
+	if storage, ok := w.storage.(interface{ Endpoint() string }); ok {
+		return storage.Endpoint()
+	}
+
+	return ""
+}
+
 func (w *Worker) prepareOne(ctx context.Context) (prepared bool, operationErr error) {
 	tx, err := w.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -39,7 +47,7 @@ func (w *Worker) prepareOne(ctx context.Context) (prepared bool, operationErr er
 	}()
 	var id int64
 
-	err = tx.QueryRowContext(ctx, `SELECT file_id FROM file_cleanup_queue ORDER BY queued_at,file_id LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&id)
+	err = tx.QueryRowContext(ctx, `SELECT file_id FROM file_cleanup_queue q WHERE ($1='' OR EXISTS(SELECT 1 FROM file f WHERE f.id=q.file_id AND f.storage_endpoint=$1 AND f.storage_bucket IS NOT NULL)) ORDER BY queued_at,file_id LIMIT 1 FOR UPDATE SKIP LOCKED`, w.endpoint()).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -100,7 +108,7 @@ func (w *Worker) ProcessOne(ctx context.Context) (processed bool, operationErr e
 	var bucket sql.NullString
 	var key string
 
-	err = tx.QueryRowContext(ctx, `SELECT id,bucket,storage_key FROM object_deletion_queue WHERE next_attempt_at<=now() ORDER BY queued_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`).Scan(&id, &bucket, &key)
+	err = tx.QueryRowContext(ctx, `SELECT id,bucket,storage_key FROM object_deletion_queue WHERE next_attempt_at<=now() AND ($1='' OR storage_endpoint=$1) ORDER BY queued_at,id LIMIT 1 FOR UPDATE SKIP LOCKED`, w.endpoint()).Scan(&id, &bucket, &key)
 	if errors.Is(err, sql.ErrNoRows) {
 		return prepared, nil
 	}
@@ -158,7 +166,7 @@ func (w *Worker) Run(ctx context.Context, log logger.Logger) {
 				log.ErrorContext(ctx, "file cleanup failed", map[string]any{"error": err.Error()})
 			}
 
-			if !processed || err != nil {
+			if !processed {
 				break
 			}
 		}

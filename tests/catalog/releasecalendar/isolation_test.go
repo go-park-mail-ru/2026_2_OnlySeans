@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -46,20 +47,11 @@ func isolatedCalendarDatabase(t *testing.T, dsn string) *sql.DB {
 	require.True(t, ok)
 
 	root := filepath.Join(filepath.Dir(file), "../../..")
-	migrations, err := os.ReadFile(filepath.Join(root, "db/apply_all.sql"))
-	require.NoError(t, err)
+	command := exec.Command("psql", "--no-psqlrc", "--set", "ON_ERROR_STOP=1", "--file", filepath.Join(root, "db/apply_all.sql"))
 
-	for _, line := range strings.Split(string(migrations), "\n") {
-		if !strings.HasPrefix(line, `\ir `) {
-			continue
-		}
-
-		path := filepath.Join(root, "db", strings.TrimPrefix(line, `\ir `))
-		source, err := os.ReadFile(path)
-		require.NoError(t, err)
-		_, err = db.Exec(string(source))
-		require.NoError(t, err, path)
-	}
+	command.Env = psqlEnvironment(parsed)
+	output, err := command.CombinedOutput()
+	require.NoError(t, err, "schema installation: %s", output)
 
 	return db
 }
@@ -71,7 +63,7 @@ func TestPremiereDatesSurviveMigrationRoundTrip(t *testing.T) {
 	}
 
 	db := isolatedCalendarDatabase(t, dsn)
-	_, err := db.Exec(`CREATE TABLE calendar_schema_migrations (version integer PRIMARY KEY)`)
+	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS calendar_schema_migrations (version integer PRIMARY KEY)`)
 	require.NoError(t, err)
 
 	_, file, _, ok := runtime.Caller(0)
@@ -113,7 +105,7 @@ func TestReleaseRangeIncludesLastSupportedDate(t *testing.T) {
 
 func TestDeliveredNotificationSurvivesCalendarRoundTrip(t *testing.T) {
 	db := cleanupDB(t)
-	execCleanup(t, db, `CREATE TABLE calendar_schema_migrations(version integer PRIMARY KEY)`)
+	execCleanup(t, db, `CREATE TABLE IF NOT EXISTS calendar_schema_migrations(version integer PRIMARY KEY)`)
 	execCleanup(t, db, `UPDATE film SET russia_premiere_date=(now() AT TIME ZONE 'Europe/Moscow')::date WHERE id=2`)
 	execCleanup(t, db, `INSERT INTO release_subscription(account_id,film_id,created_at) VALUES(1,2,now()-interval '2 days') ON CONFLICT DO NOTHING`)
 	repo := postgres.NewReleaseRepo(db, nil)
@@ -135,4 +127,52 @@ func TestDeliveredNotificationSurvivesCalendarRoundTrip(t *testing.T) {
 	var after int
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM notification WHERE account_id=1 AND film_id=2 AND notification_type='release_reminder'`).Scan(&after))
 	require.Equal(t, before, after)
+}
+
+func runUpgrade(t *testing.T, db *sql.DB) {
+	t.Helper()
+	var schema string
+	require.NoError(t, db.QueryRow(`SELECT current_schema()`).Scan(&schema))
+
+	parsed, err := url.Parse(os.Getenv("RELEASE_CALENDAR_TEST_DSN"))
+	require.NoError(t, err)
+
+	query := parsed.Query()
+	query.Set("search_path", schema+",public")
+	parsed.RawQuery = query.Encode()
+	_, file, _, _ := runtime.Caller(0)
+	command := exec.Command("psql", "--no-psqlrc", "--set", "ON_ERROR_STOP=1", "--file", filepath.Join(filepath.Dir(file), "../../../db/upgrade_calendar.sql"))
+
+	command.Env = psqlEnvironment(parsed)
+	output, err := command.CombinedOutput()
+	require.NoError(t, err, "upgrade: %s", output)
+}
+func TestFreshAndUnregisteredInstallationsCanUpgradeRepeatedly(t *testing.T) {
+	db := cleanupDB(t)
+	runUpgrade(t, db)
+	runUpgrade(t, db)
+	execCleanup(t, db, `DROP TABLE calendar_schema_migrations`)
+	runUpgrade(t, db)
+	runUpgrade(t, db)
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24)`).Scan(&count))
+	require.Equal(t, 5, count)
+}
+func TestObjectDeletionDowngradeWithoutJournal(t *testing.T) {
+	db := cleanupDB(t)
+	execCleanup(t, db, `DROP TABLE calendar_schema_migrations`)
+
+	_, file, _, _ := runtime.Caller(0)
+	for _, name := range []string{"000024_storage_endpoint.down.sql", "000023_object_deletion.down.sql"} {
+		data, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../db/migrations", name))
+		require.NoError(t, err)
+		execCleanup(t, db, string(data))
+	}
+
+	runUpgrade(t, db)
+}
+
+func psqlEnvironment(address *url.URL) []string {
+	password, _ := address.User.Password()
+	return append(os.Environ(), "PGHOST="+address.Hostname(), "PGPORT="+address.Port(), "PGUSER="+address.User.Username(), "PGPASSWORD="+password, "PGDATABASE="+strings.TrimPrefix(address.Path, "/"), "PGSSLMODE="+address.Query().Get("sslmode"), "PGOPTIONS=-c search_path="+address.Query().Get("search_path"))
 }

@@ -44,7 +44,22 @@ INSERT INTO calendar_schema_migrations(version) VALUES (22);
 SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=23) AS migrated \gset
 \if :migrated
 \else
+SELECT to_regclass(format('%I.object_deletion_queue',current_schema())) IS NOT NULL
+AND EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='file' AND column_name='storage_bucket') AS existing \gset
+\if :existing
+\else
 \ir migrations/000023_object_deletion.up.sql
+\endif
 INSERT INTO calendar_schema_migrations(version) VALUES (23);
+\endif
+SELECT EXISTS(SELECT 1 FROM calendar_schema_migrations WHERE version=24) AS migrated \gset
+\if :migrated
+\else
+SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='file' AND column_name='storage_endpoint') AS existing \gset
+\if :existing
+\else
+\ir migrations/000024_storage_endpoint.up.sql
+\endif
+INSERT INTO calendar_schema_migrations(version) VALUES(24);
 \endif
 SELECT pg_advisory_unlock(2026020019);

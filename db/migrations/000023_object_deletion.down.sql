@@ -6,5 +6,5 @@ DROP TRIGGER cleanup_deleted_object ON file;
 DROP FUNCTION enqueue_deleted_object();
 DROP TABLE object_deletion_queue;
 ALTER TABLE file DROP COLUMN storage_bucket;
-DELETE FROM calendar_schema_migrations WHERE version=23;
+DO $$ BEGIN IF to_regclass(format('%I.calendar_schema_migrations',current_schema())) IS NOT NULL THEN DELETE FROM calendar_schema_migrations WHERE version=23; END IF; END $$;
 COMMIT;

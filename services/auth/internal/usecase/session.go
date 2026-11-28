@@ -30,7 +30,10 @@ func NewSessionUseCase(sr repository.SessionRepository, ttl time.Duration) Sessi
 }
 
 func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role string) (domain.Session, error) {
-	sessionID := uuid.New()
+	sessionID, err := uuid.NewV7()
+	if err != nil {
+		return domain.Session{}, err
+	}
 	now := time.Now()
 	expiresAt := now.Add(s.sessionTTL)
 
@@ -42,7 +45,7 @@ func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role 
 		LastRefreshedAt: now,
 	}
 
-	err := s.sessionRepo.Create(ctx, session)
+	err = s.sessionRepo.Create(ctx, session)
 	if err != nil {
 		return domain.Session{}, err
 	}

@@ -35,6 +35,7 @@ const (
 )
 
 type PosterRepo struct {
+	endpoint  string
 	bucket    string
 	appLogger logger.Logger
 	db        *sql.DB
@@ -49,13 +50,17 @@ func NewPosterRepo(db *sql.DB, appLogger logger.Logger, bucket ...string) (*Post
 		return nil, errors.New("logger is required")
 	}
 
+	storageEndpoint := ""
+	if len(bucket) > 1 {
+		storageEndpoint = bucket[1]
+	}
 	storageBucket := ""
 	if len(bucket) > 0 {
 		storageBucket = bucket[0]
 	}
 
 	return &PosterRepo{
-		bucket:    storageBucket,
+		bucket: storageBucket, endpoint: storageEndpoint,
 		appLogger: appLogger,
 		db:        db,
 	}, nil
@@ -104,6 +109,12 @@ func (r *PosterRepo) SavePoster(
 		query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket) VALUES($1,$2,$3,$4,$5) RETURNING id`
 
 		args = append(args, r.bucket)
+
+		if r.endpoint != "" {
+			query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket,storage_endpoint) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`
+
+			args = append(args, r.endpoint)
+		}
 	}
 
 	err = tx.QueryRowContext(ctx, query, args...).Scan(&fileID)

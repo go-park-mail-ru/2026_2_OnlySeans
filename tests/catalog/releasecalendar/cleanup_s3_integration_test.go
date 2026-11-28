@@ -121,7 +121,7 @@ func TestConcurrentAvatarsAndPosterCleanupInS3(t *testing.T) {
 		AgeLimit:    0,
 	})
 	require.NoError(t, err)
-	repo, err := postgres.NewPosterRepo(db, log, bucket)
+	repo, err := postgres.NewPosterRepo(db, log, bucket, storage.Endpoint())
 	require.NoError(t, err)
 	objects, err := posters3.NewPosterStorage(storage)
 	require.NoError(t, err)

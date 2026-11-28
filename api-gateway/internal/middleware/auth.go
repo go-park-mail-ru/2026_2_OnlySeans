@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
@@ -51,14 +53,27 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		return cached.session, cached.err
 	}
 
-	cookie, err := r.Cookie(sessionCookieName)
-	if err != nil || cookie.Value == "" {
-		return authclient.SessionInfo{}, authclient.ErrSessionNotFound
+	var cookie *http.Cookie
+	var session authclient.SessionInfo
+
+	var err error
+	for _, candidate := range sessioncookie.Candidates(r) {
+		session, err = m.authClient.CheckSession(r.Context(), candidate.Value)
+		if errors.Is(err, authclient.ErrSessionNotFound) {
+			continue
+		}
+
+		if err != nil {
+			return authclient.SessionInfo{}, err
+		}
+
+		cookie = candidate
+
+		break
 	}
 
-	session, err := m.authClient.CheckSession(r.Context(), cookie.Value)
-	if err != nil {
-		return authclient.SessionInfo{}, err
+	if cookie == nil {
+		return authclient.SessionInfo{}, authclient.ErrSessionNotFound
 	}
 
 	if r.URL.Path != "/api/logout" && session.RefreshSupported && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now()) {
@@ -76,6 +91,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		session.Role = refreshed.GetRole()
 		session.ExpiresAt = refreshed.GetExpiresAt().AsTime()
 		session.LastRefreshedAt = refreshed.GetLastRefreshedAt().AsTime()
+		sessioncookie.Set(w, cookie.Value, session.ExpiresAt, m.CookieSecure)
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -263,4 +264,105 @@ func TestDirectFileDeletionSupportsSetNull(t *testing.T) {
 	var count int
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE storage_key='direct.png'`).Scan(&count))
 	require.Equal(t, 1, count)
+}
+
+type routedStorage struct {
+	bucketCleanupStorage
+	location string
+}
+
+func (s *routedStorage) Endpoint() string { return s.location }
+
+func TestCleanupUsesOwnerEndpoint(t *testing.T) {
+	db := cleanupDB(t)
+	id := cleanupFile(t, db, "owner.png")
+	execCleanup(t, db, `UPDATE file SET storage_bucket='avatars',storage_endpoint='user-storage' WHERE id=$1`, id)
+	execCleanup(t, db, `UPDATE account SET avatar_file_id=$1 WHERE id=1`, id)
+	execCleanup(t, db, `UPDATE account SET avatar_file_id=NULL WHERE id=1`)
+
+	wrong := &routedStorage{location: "catalog-storage"}
+	done, err := filecleanup.New(db, wrong).ProcessOne(t.Context())
+	require.NoError(t, err)
+	require.False(t, done)
+	require.Empty(t, wrong.keys)
+
+	owner := &routedStorage{location: "user-storage"}
+	done, err = filecleanup.New(db, owner).ProcessOne(t.Context())
+	require.NoError(t, err)
+	require.True(t, done)
+	require.Equal(t, []string{"owner.png"}, owner.keys)
+}
+
+func TestLegacyLocationsAreResolvedBeforeDeletingMetadata(t *testing.T) {
+	db := cleanupDB(t)
+	id := cleanupFile(t, db, "legacy.png")
+	execCleanup(t, db, `INSERT INTO file_cleanup_queue(file_id) VALUES($1)`, id)
+
+	owner := &routedStorage{location: "user-storage"}
+	done, err := filecleanup.New(db, owner).ProcessOne(t.Context())
+	require.NoError(t, err)
+	require.False(t, done)
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM file WHERE id=$1`, id).Scan(&count))
+	require.Equal(t, 1, count)
+
+	locations := []filecleanup.Location{
+		{
+			Endpoint: "catalog-storage",
+			Bucket:   "covers",
+			Exists:   func(context.Context, string) (bool, error) { return false, nil },
+		},
+		{
+			Endpoint: "user-storage",
+			Bucket:   "avatars",
+			Exists:   func(context.Context, string) (bool, error) { return true, nil },
+		},
+	}
+	resolved, _, err := filecleanup.ResolveLegacy(t.Context(), db, locations)
+	require.NoError(t, err)
+	require.Positive(t, resolved)
+	done, err = filecleanup.New(db, owner).ProcessOne(t.Context())
+	require.NoError(t, err)
+	require.True(t, done)
+	require.Equal(t, []string{"legacy.png"}, owner.keys)
+}
+
+type poisonStorage struct{ good chan struct{} }
+
+func (s poisonStorage) DeleteFile(_ context.Context, key string) error {
+	if key == "good.png" {
+		select {
+		case s.good <- struct{}{}:
+		default:
+		}
+
+		return nil
+	}
+
+	return errors.New("unavailable object")
+}
+func TestFailingObjectsDoNotBlockOtherDeletions(t *testing.T) {
+	db := cleanupDB(t)
+	for i := 0; i < 13; i++ {
+		execCleanup(t, db, `INSERT INTO object_deletion_queue(storage_key) VALUES($1)`, fmt.Sprintf("bad-%d.png", i))
+	}
+
+	execCleanup(t, db, `INSERT INTO object_deletion_queue(storage_key) VALUES('good.png')`)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	storage := poisonStorage{good: make(chan struct{}, 1)}
+	done := make(chan struct{})
+
+	go func() { defer close(done); filecleanup.New(db, storage).Run(ctx, nil) }()
+	select {
+	case <-storage.good:
+	case <-time.After(3 * time.Second):
+		cancel()
+		<-done
+		t.Fatal("poison jobs blocked the healthy deletion")
+	}
+	cancel()
+	<-done
 }

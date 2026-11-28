@@ -206,7 +206,7 @@ func TestRegisterStages(t *testing.T) {
 			require.NotContains(t, strings.ToLower(response.Body.String()), "password")
 			cookies := response.Result().Cookies()
 			require.Len(t, cookies, 1)
-			require.Equal(t, authhttp.SessionCookieName, cookies[0].Name)
+			require.Equal(t, "session_id_"+cookies[0].Value, cookies[0].Name)
 			require.Equal(t, "session", cookies[0].Value)
 			require.True(t, cookies[0].HttpOnly)
 			require.True(t, cookies[0].Secure)

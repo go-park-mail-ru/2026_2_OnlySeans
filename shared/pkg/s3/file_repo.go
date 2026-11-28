@@ -23,6 +23,7 @@ const (
 )
 
 type S3Storage struct {
+	endpoint    string
 	appLogger   logger.Logger
 	client      *s3.Client
 	bucket      string
@@ -30,7 +31,7 @@ type S3Storage struct {
 	urlLifetime time.Duration
 }
 
-func NewS3Storage(client *s3.Client, bucket, publicEndpoint string, urlLifetime time.Duration, appLogger logger.Logger) (*S3Storage, error) {
+func NewS3Storage(client *s3.Client, bucket, publicEndpoint string, urlLifetime time.Duration, appLogger logger.Logger, internalEndpoint ...string) (*S3Storage, error) {
 	if client == nil {
 		return nil, errors.New("s3 client is nil")
 	}
@@ -43,7 +44,12 @@ func NewS3Storage(client *s3.Client, bucket, publicEndpoint string, urlLifetime 
 		return nil, errors.New("object URL lifetime must be between 1s and 168h")
 	}
 
+	endpoint := publicEndpoint
+	if len(internalEndpoint) > 0 {
+		endpoint = internalEndpoint[0]
+	}
 	return &S3Storage{
+		endpoint:    endpoint,
 		appLogger:   appLogger,
 		urlLifetime: urlLifetime,
 		client:      client,
@@ -131,3 +137,5 @@ func (s *S3Storage) DeleteFromBucket(ctx context.Context, bucket, key string) (o
 
 	return nil
 }
+
+func (s *S3Storage) Endpoint() string { return s.endpoint }

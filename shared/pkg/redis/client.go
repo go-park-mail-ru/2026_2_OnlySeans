@@ -23,7 +23,9 @@ func NewClientWithPing(ctx context.Context, cfg config.RedisConfig) (rueidis.Cli
 		return nil, errors.New("invalid Redis URL")
 	}
 
-	options.Username = cfg.Username
+	if cfg.Username != "" {
+		options.Username = cfg.Username
+	}
 
 	if cfg.PasswordFile != "" {
 		data, readErr := os.ReadFile(cfg.PasswordFile)
@@ -31,7 +33,7 @@ func NewClientWithPing(ctx context.Context, cfg config.RedisConfig) (rueidis.Cli
 			return nil, errors.New("cannot read Redis password file")
 		}
 
-		options.Password = strings.TrimSuffix(strings.TrimSuffix(string(data), "\n"), "\r")
+		options.Password = strings.TrimSuffix(strings.TrimRight(string(data), "\n"), "\r")
 	}
 
 	client, err := rueidis.NewClient(options)
