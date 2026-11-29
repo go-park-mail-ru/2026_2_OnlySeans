@@ -34,6 +34,7 @@ build:
 	go build -o bin/user ./services/user/cmd
 	go build -o bin/persons ./services/persons/cmd
 	go build -o bin/catalog ./services/catalog/cmd
+	go build -o bin/reviews ./services/reviews/cmd
 	go build -o bin/api-gateway ./api-gateway/cmd
 
 # Запуск сервера
