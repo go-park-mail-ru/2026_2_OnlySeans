@@ -33,17 +33,30 @@ type UserInfo struct {
 	Role            string
 }
 
+type passwordHasher interface {
+	Hash(password string) (string, error)
+}
+
 type authUseCase struct {
 	userClient       UserClient
 	sessionUC        SessionUseCase
 	passwordVerifier domain.PasswordVerifier
+	dummyHash        string
 }
 
 func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordVerifier) AuthUseCase {
+	var dummyHash string
+	if hasher, ok := verifier.(passwordHasher); ok {
+		dummyHash, _ = hasher.Hash("dummy")
+	} else {
+		dummyHash, _ = (&passwordutil.BcryptPasswordService{}).Hash("dummy")
+	}
+
 	return &authUseCase{
 		userClient:       uc,
 		sessionUC:        suc,
 		passwordVerifier: verifier,
+		dummyHash:        dummyHash,
 	}
 }
 
@@ -57,7 +70,7 @@ func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role strin
 }
 
 func (u *authUseCase) Login(ctx context.Context, email, password string) (*domain.Session, error) {
-	email = strings.TrimSpace(email)
+	email = strings.ToLower(strings.TrimSpace(email))
 
 	if err := utils.ValidateEmail(email); err != nil {
 		return nil, err
@@ -69,6 +82,7 @@ func (u *authUseCase) Login(ctx context.Context, email, password string) (*domai
 
 	currUser, err := u.userClient.GetUserByEmail(ctx, email)
 	if errors.Is(err, domain.ErrUserNotFound) {
+		_ = u.passwordVerifier.Verify(password, u.dummyHash)
 		return nil, domain.ErrInvalidCredentials
 	}
 

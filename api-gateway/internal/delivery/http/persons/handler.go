@@ -267,5 +267,9 @@ func writePersonError(ctx context.Context, w http.ResponseWriter, err error, app
 		message = err.Error()
 	}
 
+	if status == http.StatusInternalServerError && appLogger != nil {
+		appLogger.ErrorContext(ctx, "persons request failed", map[string]any{"error": err.Error()})
+	}
+
 	httpresponse.WriteErrorContext(ctx, w, status, message, appLogger)
 }

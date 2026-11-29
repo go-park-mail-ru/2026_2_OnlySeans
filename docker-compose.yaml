@@ -24,6 +24,25 @@ services:
       retries: 5
     restart: always
 
+  seed:
+    image: postgres:18.1
+    profiles: ["dev"]
+    depends_on:
+      db:
+        condition: service_healthy
+      calendar-migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: ${DB_NAME}
+    volumes:
+      - ./db:/schema/db:ro
+      - ./services/catalog/db/migrations:/schema/services/catalog/db/migrations:ro
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/schema/db/seed/apply_seed.sql"]
+    restart: "no"
+
   calendar-migrate:
     image: postgres:18.1
     depends_on:

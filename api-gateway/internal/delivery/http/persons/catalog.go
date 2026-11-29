@@ -103,7 +103,12 @@ func (h *CatalogHandler) GetPersonCatalog(w http.ResponseWriter, r *http.Request
 			}
 			cache[credit.GetFilmId()] = film
 		}
-		films = append(films, catalogFilmDTO{Film: film, Role: credit.GetRole(), Character: credit.GetCharacter()})
+
+		films = append(films, catalogFilmDTO{
+			Film:      film,
+			Role:      credit.GetRole(),
+			Character: credit.GetCharacter(),
+		})
 	}
 
 	response := personCatalogResponse{

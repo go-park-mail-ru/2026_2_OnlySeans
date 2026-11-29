@@ -3,7 +3,6 @@ package films
 import (
 	"context"
 	"encoding/json"
-
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,20 +10,16 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httprequest"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
-
-	"github.com/gorilla/mux"
-
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
-
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/gorilla/mux"
 )
 
 const (
-	defaultLimit            = 20
-	maxFilmRequestBodyBytes = 1 << 20
-	minLimit                = 1
-	maxLimit                = 100
-	defaultOffset           = 0
+	defaultLimit  = 20
+	minLimit      = 1
+	maxLimit      = 100
+	defaultOffset = 0
 )
 
 const (
@@ -183,9 +178,7 @@ func (h *Handler) GetFilm(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) CreateFilm(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxFilmRequestBodyBytes)
-	input, err := decodeCreateFilm(r)
-
+	input, err := decodeCreateFilm(w, r)
 	if err != nil {
 		httprequest.LogRejected(h.appLogger, r, "body", err)
 		writeError(r.Context(), w, err, h.appLogger)
@@ -213,9 +206,7 @@ func (h *Handler) UpdateFilm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	r.Body = http.MaxBytesReader(w, r.Body, maxFilmRequestBodyBytes)
-	input, err := decodeCreateFilm(r)
-
+	input, err := decodeCreateFilm(w, r)
 	if err != nil {
 		httprequest.LogRejected(h.appLogger, r, "body", err)
 		writeError(r.Context(), w, err, h.appLogger)

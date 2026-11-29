@@ -6,10 +6,8 @@
 \ir migrations/000005_rating_review.up.sql
 \ir ../services/catalog/db/migrations/000006_library.up.sql
 \ir migrations/000007_moderation_chat.up.sql
-\ir migrations/000008_seed.up.sql
 \ir migrations/000009_history.up.sql
 \ir migrations/000010_analytics.up.sql
-\ir migrations/000011_seed_analytics.up.sql
 \ir ../services/user/db/migrations/000012_account_username.up.sql
 \ir ../services/catalog/db/migrations/000013_catalog_content.up.sql
 \ir ../services/catalog/db/migrations/000014_real_posters.up.sql
@@ -21,4 +19,6 @@
 \ir migrations/000022_file_cleanup.up.sql
 \ir migrations/000023_object_deletion.up.sql
 \ir migrations/000024_storage_endpoint.up.sql
+\ir ../services/user/db/migrations/000025_case_insensitive_account.up.sql
+\ir ../services/catalog/db/migrations/000026_drop_film_release.up.sql
 \ir register_schema.sql

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository"
@@ -53,12 +54,7 @@ func (r *PosterURLReader) ListFilms(ctx context.Context, limit, offset int) ([]d
 		return nil, 0, err
 	}
 
-	result, err := r.attachPosterURLs(ctx, films)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return result, total, nil
+	return r.attachPosterURLs(films), total, nil
 }
 
 func (r *PosterURLReader) ListCollections(ctx context.Context, limit, offset int) ([]domain.Collection, int, error) {
@@ -75,24 +71,23 @@ func (r *PosterURLReader) ListCollectionFilms(ctx context.Context, id domain.Col
 		return nil, 0, err
 	}
 
-	result, err := r.attachPosterURLs(ctx, films)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	return result, total, nil
+	return r.attachPosterURLs(films), total, nil
 }
 
-func (r *PosterURLReader) attachPosterURLs(ctx context.Context, films []domain.Film) ([]domain.Film, error) {
+func (r *PosterURLReader) attachPosterURLs(films []domain.Film) []domain.Film {
 	result := slices.Clone(films)
 
 	for i := range result {
-		if err := r.attachPosterURL(ctx, &result[i]); err != nil {
-			return nil, err
+		film := &result[i]
+		if film.PosterURL != nil || film.PosterStorageKey == nil {
+			continue
 		}
+
+		url := "/static/" + strings.TrimPrefix(*film.PosterStorageKey, "/")
+		film.PosterURL = &url
 	}
 
-	return result, nil
+	return result
 }
 
 func (r *PosterURLReader) attachPosterURL(ctx context.Context, film *domain.Film) error {

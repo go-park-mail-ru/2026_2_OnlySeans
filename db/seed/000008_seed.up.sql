@@ -161,21 +161,14 @@ SELECT least(a.id, b.id), greatest(a.id, b.id)
  WHERE a.original_title = 'The Shawshank Redemption'
    AND b.original_title = 'Breaking Bad';
 
-INSERT INTO film_release (film_id, country_id, release_type, release_date)
-SELECT f.id, c.id, 'world_premiere', DATE '1994-09-10'
-  FROM film AS f, country AS c
- WHERE f.original_title = 'The Shawshank Redemption' AND c.iso_code = 'US';
+UPDATE film
+   SET world_premiere_date = DATE '1994-09-10',
+       russia_premiere_date = DATE '1995-02-16'
+ WHERE original_title = 'The Shawshank Redemption';
 
-INSERT INTO film_release (film_id, country_id, release_type, release_date)
-SELECT f.id, c.id, 'cinema', v.release_date
-  FROM film AS f, country AS c,
-       (VALUES (DATE '1995-02-16'), (DATE '2024-09-19')) AS v (release_date)
- WHERE f.original_title = 'The Shawshank Redemption' AND c.iso_code = 'RU';
-
-INSERT INTO film_release (film_id, country_id, release_type, release_date)
-SELECT f.id, c.id, 'cinema', DATE '2026-12-17'
-  FROM film AS f, country AS c
- WHERE f.original_title = 'Dune: Part Three' AND c.iso_code = 'RU';
+UPDATE film
+   SET russia_premiere_date = DATE '2026-12-17'
+ WHERE original_title = 'Dune: Part Three';
 
 INSERT INTO season (film_id, season_number, title)
 SELECT id, 1, 'Сезон 1' FROM film WHERE original_title = 'Breaking Bad';

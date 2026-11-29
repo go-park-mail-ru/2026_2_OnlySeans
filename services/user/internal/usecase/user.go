@@ -52,7 +52,7 @@ func NewUserUseCase(
 }
 
 func (u *userUseCase) Create(ctx context.Context, user domain.User, password string) (int64, error) {
-	user.Email = strings.TrimSpace(user.Email)
+	user.Email = strings.ToLower(strings.TrimSpace(user.Email))
 	user.Username = strings.TrimSpace(user.Username)
 
 	if err := utils.ValidatePassword(password); err != nil {
@@ -105,6 +105,8 @@ func (u *userUseCase) GetByID(ctx context.Context, userID int64) (domain.User, e
 }
 
 func (u *userUseCase) GetByEmail(ctx context.Context, email string) (domain.User, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+
 	user, err := u.userRepo.GetUserByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserNotFound) {
@@ -119,7 +121,7 @@ func (u *userUseCase) GetByEmail(ctx context.Context, email string) (domain.User
 
 func (u *userUseCase) UpdateProfile(ctx context.Context, userID int64, name, email *string) (domain.User, error) {
 	if email != nil {
-		value := strings.TrimSpace(*email)
+		value := strings.ToLower(strings.TrimSpace(*email))
 
 		if err := utils.ValidateEmail(value); err != nil {
 			return domain.User{}, domain.ErrInvalidEmail

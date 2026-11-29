@@ -15,7 +15,6 @@ type Handlers struct {
 	Releases       releasesHandler
 	Auth           *auth.AuthHandler
 	Films          filmsHandler
-	Reviews        reviewsHandler
 	Persons        personsHandler
 	Files          filesHandler
 	Posters        postersHandler
@@ -77,13 +76,6 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 
 	r.HandleFunc("/api/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)
 
-	if reviewsHandler := handlers.Reviews; reviewsHandler != nil {
-		r.HandleFunc("/api/films/{id}/reviews", reviewsHandler.ListFilmReviews).Methods(http.MethodGet)
-		r.HandleFunc("/api/films/{id}/reviews", middleware.WrapMiddlewares(reviewsHandler.CreateReview, authenticatedMiddlewares)).Methods(http.MethodPost)
-		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.UpdateReview, authenticatedMiddlewares)).Methods(http.MethodPut)
-		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.DeleteReview, authenticatedMiddlewares)).Methods(http.MethodDelete)
-	}
-
 	if ratingsHandler := handlers.Ratings; ratingsHandler != nil {
 		r.HandleFunc("/api/films/{id}/rating", ratingsHandler.GetFilmRating).Methods(http.MethodGet)
 		r.HandleFunc("/api/films/{id}/rating", middleware.WrapMiddlewares(ratingsHandler.SetFilmRating, authenticatedMiddlewares)).Methods(http.MethodPut)
@@ -109,7 +101,6 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if h := handlers.Profile; h != nil {
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Get, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
-		r.HandleFunc("/api/me", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
 	}
 
 	if h := handlers.PersonalRating; h != nil {
@@ -125,7 +116,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/static/{key:.*}", h.GetAsset).Methods(http.MethodGet)
 	}
 
-	handler, err := middleware.WithCORSAndCSRF(authMiddleware.OptionalAuthenticate(newOpenAPIHandler(r)), allowedOrigins)
+	handler, err := middleware.WithCORSAndCSRF(authMiddleware.OptionalAuthenticate(r), allowedOrigins)
 	if err != nil {
 		return nil, err
 	}

@@ -27,9 +27,17 @@ func NewHandler(client *s3.Client, bucket string, appLogger logger.Logger) *Hand
 	}
 }
 
+func isAllowedAssetKey(key string) bool {
+	if key == "" || strings.Contains(key, "..") {
+		return false
+	}
+
+	return strings.HasPrefix(key, "posters/") || strings.HasPrefix(key, "avatars/")
+}
+
 func (h *Handler) GetAsset(w http.ResponseWriter, r *http.Request) {
 	key := mux.Vars(r)["key"]
-	if key == "" || strings.Contains(key, "..") {
+	if !isAllowedAssetKey(key) {
 		http.NotFound(w, r)
 		return
 	}

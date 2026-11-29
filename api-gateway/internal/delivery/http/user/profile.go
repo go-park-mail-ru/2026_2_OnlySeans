@@ -70,7 +70,7 @@ func (h *ProfileHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	user, err := h.userClient.UpdateProfile(ctx, id, body.Email, body.Username)
 	if err != nil {
-		status, message := profileUpdateError(err, r.URL.Path == "/api/me/profile")
+		status, message := profileUpdateError(err)
 		if status == http.StatusInternalServerError && h.appLogger != nil {
 			h.appLogger.ErrorContext(ctx, "update profile failed", map[string]any{"error": err.Error()})
 		}
@@ -84,7 +84,7 @@ func (h *ProfileHandler) Update(w http.ResponseWriter, r *http.Request) {
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, profileUpdateResponse{User: toUserResponse(user)}, h.appLogger)
 }
 
-func profileUpdateError(err error, myProfile bool) (int, string) {
+func profileUpdateError(err error) (int, string) {
 	switch {
 	case errors.Is(err, userclient.ErrInvalidEmail):
 		return http.StatusBadRequest, userclient.ErrInvalidEmail.Error()
@@ -93,17 +93,9 @@ func profileUpdateError(err error, myProfile bool) (int, string) {
 	case errors.Is(err, userclient.ErrInvalidArgument):
 		return http.StatusBadRequest, userclient.ErrInvalidArgument.Error()
 	case errors.Is(err, userclient.ErrEmailAlreadyExists):
-		if myProfile {
-			return http.StatusConflict, "email taken"
-		}
-
-		return http.StatusConflict, userclient.ErrEmailAlreadyExists.Error()
+		return http.StatusConflict, "email taken"
 	case errors.Is(err, userclient.ErrUsernameTaken):
-		if myProfile {
-			return http.StatusConflict, "username taken"
-		}
-
-		return http.StatusConflict, userclient.ErrUsernameTaken.Error()
+		return http.StatusConflict, "username taken"
 	case errors.Is(err, userclient.ErrUserNotFound):
 		return http.StatusUnauthorized, middleware.ErrUnauthorized.Error()
 	default:
