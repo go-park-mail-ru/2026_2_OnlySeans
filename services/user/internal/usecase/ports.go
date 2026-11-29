@@ -2,6 +2,10 @@ package usecase
 
 import "context"
 
+type BusinessMetrics interface {
+	RecordBusinessOutcome(operation string, success bool)
+}
+
 type PasswordHasher interface {
 	Hash(password string) (string, error)
 }

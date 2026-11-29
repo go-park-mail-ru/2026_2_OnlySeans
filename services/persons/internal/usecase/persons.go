@@ -14,6 +14,10 @@ const (
 	minOffset = 0
 )
 
+type BusinessMetrics interface {
+	RecordBusinessOutcome(operation string, success bool)
+}
+
 type PersonUseCase interface {
 	CreatePerson(ctx context.Context, input domain.PersonInput) (domain.PersonID, error)
 	GetPersonByID(ctx context.Context, personID domain.PersonID) (*domain.Person, error)
@@ -23,16 +27,22 @@ type PersonUseCase interface {
 }
 
 type personUseCase struct {
+	metrics    BusinessMetrics
 	personRepo domain.PersonRepository
 }
 
-func NewPersonUseCase(repo domain.PersonRepository) PersonUseCase {
+func NewPersonUseCase(repo domain.PersonRepository, metrics BusinessMetrics) PersonUseCase {
 	return &personUseCase{
+		metrics:    metrics,
 		personRepo: repo,
 	}
 }
 
-func (p *personUseCase) CreatePerson(ctx context.Context, input domain.PersonInput) (domain.PersonID, error) {
+func (p *personUseCase) CreatePerson(ctx context.Context, input domain.PersonInput) (_ domain.PersonID, operationErr error) {
+	defer func() {
+		p.metrics.RecordBusinessOutcome("persons.createPerson", operationErr == nil)
+	}()
+
 	input.FirstName = strings.TrimSpace(input.FirstName)
 	input.LastName = strings.TrimSpace(input.LastName)
 
@@ -48,7 +58,11 @@ func (p *personUseCase) CreatePerson(ctx context.Context, input domain.PersonInp
 	return id, nil
 }
 
-func (p *personUseCase) GetPersonByID(ctx context.Context, personID domain.PersonID) (*domain.Person, error) {
+func (p *personUseCase) GetPersonByID(ctx context.Context, personID domain.PersonID) (_ *domain.Person, operationErr error) {
+	defer func() {
+		p.metrics.RecordBusinessOutcome("persons.getPersonByID", operationErr == nil)
+	}()
+
 	if personID <= 0 {
 		return nil, domain.ErrInvalidPersonID
 	}
@@ -61,7 +75,11 @@ func (p *personUseCase) GetPersonByID(ctx context.Context, personID domain.Perso
 	return person, nil
 }
 
-func (p *personUseCase) ListPersons(ctx context.Context, limit, offset int) ([]domain.Person, int, error) {
+func (p *personUseCase) ListPersons(ctx context.Context, limit, offset int) (_ []domain.Person, _ int, operationErr error) {
+	defer func() {
+		p.metrics.RecordBusinessOutcome("persons.listPersons", operationErr == nil)
+	}()
+
 	if limit < minLimit || limit > maxLimit || offset < minOffset {
 		return nil, 0, domain.ErrInvalidPagination
 	}
@@ -74,7 +92,11 @@ func (p *personUseCase) ListPersons(ctx context.Context, limit, offset int) ([]d
 	return persons, total, nil
 }
 
-func (p *personUseCase) UpdatePerson(ctx context.Context, personID domain.PersonID, input domain.PersonInput) (*domain.Person, error) {
+func (p *personUseCase) UpdatePerson(ctx context.Context, personID domain.PersonID, input domain.PersonInput) (_ *domain.Person, operationErr error) {
+	defer func() {
+		p.metrics.RecordBusinessOutcome("persons.updatePerson", operationErr == nil)
+	}()
+
 	if personID <= 0 {
 		return nil, domain.ErrInvalidPersonID
 	}
@@ -94,7 +116,11 @@ func (p *personUseCase) UpdatePerson(ctx context.Context, personID domain.Person
 	return person, nil
 }
 
-func (p *personUseCase) DeletePerson(ctx context.Context, personID domain.PersonID) error {
+func (p *personUseCase) DeletePerson(ctx context.Context, personID domain.PersonID) (operationErr error) {
+	defer func() {
+		p.metrics.RecordBusinessOutcome("persons.deletePerson", operationErr == nil)
+	}()
+
 	if personID <= 0 {
 		return domain.ErrInvalidPersonID
 	}

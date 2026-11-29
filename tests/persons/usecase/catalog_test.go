@@ -10,6 +10,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/tests/mocks"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 func TestCatalogGetFilmPersons(t *testing.T) {
@@ -73,7 +74,7 @@ func TestCatalogGetFilmPersons(t *testing.T) {
 				repo.EXPECT().FilmPersons(t.Context(), tt.id).Return(tt.people, tt.repoErr)
 			}
 
-			uc := usecase.NewCatalogUseCase(repo)
+			uc := usecase.NewCatalogUseCase(repo, metrics.New())
 			got, err := uc.GetFilmPersons(t.Context(), tt.id)
 			require.ErrorIs(t, err, tt.wantErr)
 
@@ -151,7 +152,7 @@ func TestCatalogGetPersonCatalog(t *testing.T) {
 				repo.EXPECT().Get(t.Context(), tt.id).Return(person, tt.films, tt.repoErr)
 			}
 
-			uc := usecase.NewCatalogUseCase(repo)
+			uc := usecase.NewCatalogUseCase(repo, metrics.New())
 			got, err := uc.GetPersonCatalog(t.Context(), tt.id)
 			require.ErrorIs(t, err, tt.wantErr)
 

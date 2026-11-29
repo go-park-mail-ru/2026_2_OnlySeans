@@ -20,16 +20,22 @@ type CollectionDetails struct {
 }
 
 type collectionUseCase struct {
+	metrics     BusinessMetrics
 	collections repository.CollectionReader
 }
 
-func NewCollectionUseCase(collections repository.CollectionReader) CollectionUseCase {
+func NewCollectionUseCase(collections repository.CollectionReader, metrics BusinessMetrics) CollectionUseCase {
 	return &collectionUseCase{
+		metrics:     metrics,
 		collections: collections,
 	}
 }
 
-func (u *collectionUseCase) ListCollections(ctx context.Context, limit, offset int) ([]domain.Collection, int, error) {
+func (u *collectionUseCase) ListCollections(ctx context.Context, limit, offset int) (_ []domain.Collection, _ int, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.listCollections", operationErr == nil)
+	}()
+
 	if err := validatePagination(limit, offset); err != nil {
 		return nil, 0, err
 	}
@@ -42,7 +48,11 @@ func (u *collectionUseCase) ListCollections(ctx context.Context, limit, offset i
 	return collections, total, nil
 }
 
-func (u *collectionUseCase) GetCollection(ctx context.Context, id domain.CollectionID, limit, offset int) (CollectionDetails, error) {
+func (u *collectionUseCase) GetCollection(ctx context.Context, id domain.CollectionID, limit, offset int) (_ CollectionDetails, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getCollection", operationErr == nil)
+	}()
+
 	if id <= 0 {
 		return CollectionDetails{}, ErrInvalidCollectionID
 	}

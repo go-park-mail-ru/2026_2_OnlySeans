@@ -14,16 +14,22 @@ type PreferencesUseCase interface {
 }
 
 type preferencesUseCase struct {
+	metrics     BusinessMetrics
 	preferences repository.PreferencesRepository
 }
 
-func NewPreferencesUseCase(preferences repository.PreferencesRepository) PreferencesUseCase {
+func NewPreferencesUseCase(preferences repository.PreferencesRepository, metrics BusinessMetrics) PreferencesUseCase {
 	return &preferencesUseCase{
+		metrics:     metrics,
 		preferences: preferences,
 	}
 }
 
-func (u *preferencesUseCase) GetPreferences(ctx context.Context, userID domain.UserID) (domain.Preferences, error) {
+func (u *preferencesUseCase) GetPreferences(ctx context.Context, userID domain.UserID) (_ domain.Preferences, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getPreferences", operationErr == nil)
+	}()
+
 	if userID <= 0 {
 		return domain.Preferences{}, domain.ErrUnauthorized
 	}
@@ -36,7 +42,11 @@ func (u *preferencesUseCase) GetPreferences(ctx context.Context, userID domain.U
 	return preferences, nil
 }
 
-func (u *preferencesUseCase) SavePreference(ctx context.Context, userID domain.UserID, update domain.PreferenceUpdate) error {
+func (u *preferencesUseCase) SavePreference(ctx context.Context, userID domain.UserID, update domain.PreferenceUpdate) (operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.savePreference", operationErr == nil)
+	}()
+
 	if userID <= 0 {
 		return domain.ErrUnauthorized
 	}
