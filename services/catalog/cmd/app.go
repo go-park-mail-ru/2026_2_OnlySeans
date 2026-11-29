@@ -9,6 +9,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
 	cataloggrpc "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/delivery/grpc"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/config"
@@ -19,9 +20,11 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/filecleanup"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
+	pbcatalog "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
+	pbpersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
 )
 
 func run(ctx context.Context) error {
@@ -34,6 +37,14 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("create logger: %w", err)
 	}
+
+	appMetrics := metrics.New()
+	closeMetrics, err := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
+	if err != nil {
+		return err
+	}
+
+	defer closeMetrics()
 
 	db, err := postgres.Connect(ctx, cfg.Postgres.URL)
 	if err != nil {
@@ -58,7 +69,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create S3 client: %w", err)
 	}
 
-	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger, cfg.S3.Endpoint)
+	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger, cfg.S3.Endpoint, appMetrics)
 	if err != nil {
 		return fmt.Errorf("create S3 storage: %w", err)
 	}
@@ -79,13 +90,14 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create poster storage: %w", err)
 	}
 
-	filmsRepo := catalogpostgres.NewFilmRepo(db, appLogger)
-	ratingsRepo := catalogpostgres.NewRatingRepo(db, appLogger)
-	libraryRepo := catalogpostgres.NewLibraryRepo(db, appLogger)
-	preferencesRepo := catalogpostgres.NewPreferencesRepo(db, appLogger)
+	filmsRepo := catalogpostgres.NewFilmRepo(db, appLogger, appMetrics)
+	ratingsRepo := catalogpostgres.NewRatingRepo(db, appLogger, appMetrics)
+	libraryRepo := catalogpostgres.NewLibraryRepo(db, appLogger, appMetrics)
+	preferencesRepo := catalogpostgres.NewPreferencesRepo(db, appLogger, appMetrics)
+
 	analyticsRepo := catalogpostgres.NewAnalyticsRepo(db, appLogger)
 
-	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, cfg.S3.Bucket, cfg.S3.Endpoint)
+	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, cfg.S3.Bucket, cfg.S3.Endpoint, appMetrics)
 	if err != nil {
 		return fmt.Errorf("create poster repository: %w", err)
 	}
@@ -99,17 +111,17 @@ func run(ctx context.Context) error {
 		MaxSize:        cfg.S3.MaxPosterSize,
 		MaxDimension:   cfg.S3.MaxPosterDimension,
 		CleanupTimeout: cfg.S3.PosterCleanupTimeout,
-	}, appLogger)
+	}, appLogger, appMetrics)
 	if err != nil {
 		return fmt.Errorf("create poster use case: %w", err)
 	}
 
 	handler := cataloggrpc.NewCatalogHandler(
-		usecase.NewFilmUseCase(filmsWithPosters, filmsWithPosters, filmsRepo),
-		usecase.NewCollectionUseCase(filmsWithPosters),
-		usecase.NewRatingUseCase(ratingsRepo, ratingsRepo, filmsRepo),
-		usecase.NewLibraryUseCase(libraryRepo),
-		usecase.NewPreferencesUseCase(preferencesRepo),
+		usecase.NewFilmUseCase(filmsWithPosters, filmsWithPosters, filmsRepo, appMetrics),
+		usecase.NewCollectionUseCase(filmsWithPosters, appMetrics),
+		usecase.NewRatingUseCase(ratingsRepo, ratingsRepo, filmsRepo, appMetrics),
+		usecase.NewLibraryUseCase(libraryRepo, appMetrics),
+		usecase.NewPreferencesUseCase(preferencesRepo, appMetrics),
 		posters,
 		usecase.NewAnalyticsUseCase(analyticsRepo),
 	)
@@ -121,7 +133,7 @@ func run(ctx context.Context) error {
 
 	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger)
 	releases := usecase.NewReleaseUseCase(releaseRepo, posterStorage)
-	pb.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases))
+	pbcatalog.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases))
 
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	workerDone := make(chan struct{})
@@ -134,12 +146,27 @@ func run(ctx context.Context) error {
 	defer func() { stopWorker(); <-workerDone; <-cleanupDone }()
 	defer server.Stop()
 
+	personsConn, err := grpc.NewClient(cfg.PersonsServiceAddr, grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithChainUnaryInterceptor(grpcutil.UnaryClientRequestID))
+	if err != nil {
+		return fmt.Errorf("create persons gRPC client: %w", err)
+	}
+	defer func() { _ = personsConn.Close() }()
+
+	personsConn.Connect()
+
+	searchRepo := catalogpostgres.NewFilmSearchRepo(db, appLogger)
+	searchUseCase := usecase.NewFilmSearchUseCase(searchRepo, posterStorage, appLogger, appMetrics)
+	searchHandler := cataloggrpc.NewSearchHandler(searchUseCase, pbpersons.NewPersonSearchServiceClient(personsConn))
+	pbcatalog.RegisterCatalogSearchServiceServer(server, searchHandler)
+
 	listener, err := net.Listen("tcp", cfg.Address())
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", cfg.Address(), err)
 	}
 
 	defer func() { _ = listener.Close() }()
+
 	appLogger.Info("Catalog gRPC server started", map[string]any{
 		"address": listener.Addr().String(),
 	})

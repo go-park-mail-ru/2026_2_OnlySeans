@@ -19,18 +19,24 @@ type ProfileUseCase interface {
 }
 
 type profileUseCase struct {
+	metrics  BusinessMetrics
 	profiles repository.ProfileReader
 	posters  ProfilePosterStorage
 }
 
-func NewProfileUseCase(profiles repository.ProfileReader, posters ProfilePosterStorage) ProfileUseCase {
+func NewProfileUseCase(profiles repository.ProfileReader, posters ProfilePosterStorage, metrics BusinessMetrics) ProfileUseCase {
 	return &profileUseCase{
+		metrics:  metrics,
 		profiles: profiles,
 		posters:  posters,
 	}
 }
 
-func (u *profileUseCase) GetProfile(ctx context.Context, userID int64) (*domain.Profile, error) {
+func (u *profileUseCase) GetProfile(ctx context.Context, userID int64) (_ *domain.Profile, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.getProfile", operationErr == nil)
+	}()
+
 	profile, err := u.profiles.GetProfile(ctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("read profile: %w", err)

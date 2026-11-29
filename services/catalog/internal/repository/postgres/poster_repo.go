@@ -35,13 +35,13 @@ const (
 )
 
 type PosterRepo struct {
-	endpoint  string
-	bucket    string
-	appLogger logger.Logger
-	db        *sql.DB
+	endpoint   string
+	bucket     string
+	operations storage.OperationRecorder
+	db         *sql.DB
 }
 
-func NewPosterRepo(db *sql.DB, appLogger logger.Logger, bucket ...string) (*PosterRepo, error) {
+func NewPosterRepo(db *sql.DB, appLogger logger.Logger, bucket, endpoint string, observers ...storage.ExternalObserver) (*PosterRepo, error) {
 	if db == nil {
 		return nil, errors.New("poster database is nil")
 	}
@@ -50,19 +50,10 @@ func NewPosterRepo(db *sql.DB, appLogger logger.Logger, bucket ...string) (*Post
 		return nil, errors.New("logger is required")
 	}
 
-	storageEndpoint := ""
-	if len(bucket) > 1 {
-		storageEndpoint = bucket[1]
-	}
-	storageBucket := ""
-	if len(bucket) > 0 {
-		storageBucket = bucket[0]
-	}
-
 	return &PosterRepo{
-		bucket: storageBucket, endpoint: storageEndpoint,
-		appLogger: appLogger,
-		db:        db,
+		bucket: bucket, endpoint: endpoint,
+		operations: storage.NewOperationRecorder(appLogger, observers...),
+		db:         db,
 	}, nil
 }
 
@@ -72,7 +63,7 @@ func (r *PosterRepo) SavePoster(
 	userID domain.UserID,
 	poster domain.PosterFile,
 ) (operationErr error) {
-	operationLog := storage.StartOperation(ctx, r.appLogger, "postgres", "poster.save_poster", map[string]any{
+	operationLog := r.operations.Start(ctx, "postgres", "poster.save_poster", map[string]any{
 		"film_id": filmID,
 		"user_id": userID,
 	})
@@ -93,6 +84,7 @@ func (r *PosterRepo) SavePoster(
 
 	err = tx.QueryRowContext(ctx, lockPosterFilmQuery, filmID).Scan(&existingFilmID)
 	if errors.Is(err, sql.ErrNoRows) {
+		operationLog.NotFound = true
 		return domain.ErrFilmNotFound
 	}
 
@@ -151,7 +143,7 @@ const getFilmPosterQuery = `
 const deleteFilmPosterQuery = `DELETE FROM film_file WHERE film_id = $1 AND file_role = 'poster'`
 
 func (r *PosterRepo) GetPoster(ctx context.Context, filmID domain.FilmID) (_ *domain.PosterFile, operationErr error) {
-	operation := storage.StartOperation(ctx, r.appLogger, "postgres", "poster.get_poster", map[string]any{
+	operation := r.operations.Start(ctx, "postgres", "poster.get_poster", map[string]any{
 		"film_id": filmID,
 	})
 	defer func() { operation.Finish(operationErr) }()
@@ -160,6 +152,7 @@ func (r *PosterRepo) GetPoster(ctx context.Context, filmID domain.FilmID) (_ *do
 
 	err := r.db.QueryRowContext(ctx, getFilmPosterQuery, filmID).Scan(&poster.Filename, &mime, &poster.Size, &poster.ExternalURL)
 	if errors.Is(err, sql.ErrNoRows) {
+		operation.NotFound = true
 		return nil, domain.ErrFilmNotFound
 	}
 
@@ -168,6 +161,7 @@ func (r *PosterRepo) GetPoster(ctx context.Context, filmID domain.FilmID) (_ *do
 	}
 
 	if !mime.Valid {
+		operation.NotFound = true
 		return nil, domain.ErrFileNotFound
 	}
 
@@ -177,7 +171,7 @@ func (r *PosterRepo) GetPoster(ctx context.Context, filmID domain.FilmID) (_ *do
 }
 
 func (r *PosterRepo) DeletePoster(ctx context.Context, filmID domain.FilmID) (operationErr error) {
-	operation := storage.StartOperation(ctx, r.appLogger, "postgres", "poster.delete_poster", map[string]any{
+	operation := r.operations.Start(ctx, "postgres", "poster.delete_poster", map[string]any{
 		"film_id": filmID,
 	})
 	defer func() { operation.Finish(operationErr) }()
@@ -195,6 +189,7 @@ func (r *PosterRepo) DeletePoster(ctx context.Context, filmID domain.FilmID) (op
 
 	err = tx.QueryRowContext(ctx, lockPosterFilmQuery, filmID).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
+		operation.NotFound = true
 		return domain.ErrFilmNotFound
 	}
 

@@ -37,14 +37,19 @@ type passwordHasher interface {
 	Hash(password string) (string, error)
 }
 
+type BusinessMetrics interface {
+	RecordBusinessOutcome(operation string, success bool)
+}
+
 type authUseCase struct {
 	userClient       UserClient
 	sessionUC        SessionUseCase
 	passwordVerifier domain.PasswordVerifier
+	metrics          BusinessMetrics
 	dummyHash        string
 }
 
-func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordVerifier) AuthUseCase {
+func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordVerifier, metrics BusinessMetrics) AuthUseCase {
 	var dummyHash string
 	if hasher, ok := verifier.(passwordHasher); ok {
 		dummyHash, _ = hasher.Hash("dummy")
@@ -57,11 +62,13 @@ func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordV
 		sessionUC:        suc,
 		passwordVerifier: verifier,
 		dummyHash:        dummyHash,
+		metrics:          metrics,
 	}
 }
 
 func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role string) (*domain.Session, error) {
 	createdSession, err := u.sessionUC.Create(ctx, domain.UserID(userID), role)
+	u.metrics.RecordBusinessOutcome("auth.issueSession", err == nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to issue session: %w", err)
 	}
@@ -69,7 +76,11 @@ func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role strin
 	return &createdSession, nil
 }
 
-func (u *authUseCase) Login(ctx context.Context, email, password string) (*domain.Session, error) {
+func (u *authUseCase) Login(ctx context.Context, email, password string) (_ *domain.Session, err error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("auth.login", err == nil)
+	}()
+
 	email = strings.TrimSpace(email)
 
 	if err := utils.ValidateEmail(email); err != nil {
@@ -108,6 +119,7 @@ func (u *authUseCase) Login(ctx context.Context, email, password string) (*domai
 
 func (u *authUseCase) Logout(ctx context.Context, sessionID uuid.UUID) error {
 	err := u.sessionUC.Delete(ctx, sessionID)
+	u.metrics.RecordBusinessOutcome("auth.logout", err == nil)
 	if err != nil {
 		return fmt.Errorf("failed to destroy session: %w", err)
 	}
@@ -117,6 +129,7 @@ func (u *authUseCase) Logout(ctx context.Context, sessionID uuid.UUID) error {
 
 func (u *authUseCase) CheckSession(ctx context.Context, sessionID uuid.UUID) (UserInfo, error) {
 	session, err := u.sessionUC.Check(ctx, sessionID)
+	u.metrics.RecordBusinessOutcome("auth.checkSession", err == nil)
 	if err != nil {
 		return UserInfo{}, err
 	}

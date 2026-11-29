@@ -49,7 +49,7 @@ func IntegrationS3(t *testing.T) (*shareds3.S3Storage, string) {
 		SecretKey: secret,
 	})
 	require.NoError(t, err)
-	storage, err := shareds3.NewS3Storage(client, bucket, endpoint, 15*time.Minute, DiscardLogger())
+	storage, err := shareds3.NewS3Storage(client, bucket, endpoint, 15*time.Minute, DiscardLogger(), "")
 	require.NoError(t, err)
 	return storage, bucket
 }

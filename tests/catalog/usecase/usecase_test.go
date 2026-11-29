@@ -18,6 +18,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 type filmStub struct {
@@ -143,12 +144,12 @@ func TestPaginationRejectsInvalidValuesBeforeRepositoryCall(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, err := usecase.NewFilmUseCase(nil, nil, nil).ListFilms(t.Context(), tc.limit, tc.offset)
+			_, _, err := usecase.NewFilmUseCase(nil, nil, nil, metrics.New()).ListFilms(t.Context(), tc.limit, tc.offset)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("film pagination error = %v, want %v", err, tc.want)
 			}
 
-			collections := usecase.NewCollectionUseCase(nil)
+			collections := usecase.NewCollectionUseCase(nil, metrics.New())
 			if _, _, err := collections.ListCollections(t.Context(), tc.limit, tc.offset); !errors.Is(err, tc.want) {
 				t.Fatalf("collections pagination error = %v, want %v", err, tc.want)
 			}
@@ -157,7 +158,7 @@ func TestPaginationRejectsInvalidValuesBeforeRepositoryCall(t *testing.T) {
 				t.Fatalf("collection films pagination error = %v, want %v", err, tc.want)
 			}
 
-			ratings := usecase.NewRatingUseCase(nil, nil, nil)
+			ratings := usecase.NewRatingUseCase(nil, nil, nil, metrics.New())
 			if _, _, err := ratings.GetCollectionRatings(t.Context(), 1, tc.limit, tc.offset); !errors.Is(err, tc.want) {
 				t.Fatalf("ratings pagination error = %v, want %v", err, tc.want)
 			}
@@ -209,7 +210,7 @@ func TestFilmPaginationPreservesTotalBeyondLastPage(t *testing.T) {
 				},
 			}
 
-			films, total, err := usecase.NewFilmUseCase(repo, repo, repo).ListFilms(t.Context(), tc.limit, tc.offset)
+			films, total, err := usecase.NewFilmUseCase(repo, repo, repo, metrics.New()).ListFilms(t.Context(), tc.limit, tc.offset)
 			if err != nil || !reflect.DeepEqual(films, tc.films) || total != tc.total {
 				t.Fatalf("result = %v, %d, %v", films, total, err)
 			}
@@ -263,7 +264,7 @@ func TestCreateFilmNormalizesAndValidatesBeforeWrite(t *testing.T) {
 				ReleaseYear: tc.year,
 			}
 
-			id, err := usecase.NewFilmUseCase(repo, repo, repo).CreateFilm(t.Context(), input)
+			id, err := usecase.NewFilmUseCase(repo, repo, repo, metrics.New()).CreateFilm(t.Context(), input)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("create error = %v, want %v", err, tc.want)
 			}
@@ -321,7 +322,7 @@ func TestCollectionKeepsMetadataForEmptyPage(t *testing.T) {
 				},
 			}
 
-			result, err := usecase.NewCollectionUseCase(repo).GetCollection(t.Context(), 5, 20, 100)
+			result, err := usecase.NewCollectionUseCase(repo, metrics.New()).GetCollection(t.Context(), 5, 20, 100)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("collection error = %v, want %v", err, tc.want)
 			}
@@ -356,7 +357,7 @@ func TestRatingDoesNotWriteForMissingFilm(t *testing.T) {
 				},
 			}
 
-			uc := usecase.NewRatingUseCase(nil, nil, films)
+			uc := usecase.NewRatingUseCase(nil, nil, films, metrics.New())
 			if _, err := uc.SetFilmRating(t.Context(), 1, 2, 7); !errors.Is(err, tc.want) {
 				t.Fatalf("film lookup error = %v, want %v", err, tc.want)
 			}
@@ -419,7 +420,7 @@ func TestRatingValidationAndMissingPersonalScore(t *testing.T) {
 				},
 			}
 
-			uc := usecase.NewRatingUseCase(ratingStub{}, nil, films)
+			uc := usecase.NewRatingUseCase(ratingStub{}, nil, films, metrics.New())
 			if tc.personal {
 				score, err := uc.GetMyFilmRating(t.Context(), tc.user, tc.film)
 				if !errors.Is(err, tc.want) || score != nil {
@@ -496,7 +497,7 @@ func TestPreferenceUpdatePreservesExplicitFalse(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := &preferenceStub{}
 
-			err := usecase.NewPreferencesUseCase(repo).SavePreference(t.Context(), tc.user, tc.update)
+			err := usecase.NewPreferencesUseCase(repo, metrics.New()).SavePreference(t.Context(), tc.user, tc.update)
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("preference error = %v, want %v", err, tc.want)
 			}
@@ -545,7 +546,7 @@ func TestLibraryRejectsInvalidInputBeforeRepositoryCall(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if err := usecase.NewLibraryUseCase(nil).SetSaved(t.Context(), tc.user, tc.list, tc.film, true); !errors.Is(err, tc.want) {
+			if err := usecase.NewLibraryUseCase(nil, metrics.New()).SetSaved(t.Context(), tc.user, tc.list, tc.film, true); !errors.Is(err, tc.want) {
 				t.Fatalf("library error = %v, want %v", err, tc.want)
 			}
 		})
@@ -650,7 +651,7 @@ func TestPosterImageValidation(t *testing.T) {
 				MaxSize:        tc.maxSize,
 				MaxDimension:   tc.maxDimension,
 				CleanupTimeout: time.Second,
-			}, log)
+			}, log, metrics.New())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -757,7 +758,7 @@ func TestPosterUploadCleanup(t *testing.T) {
 				MaxSize:        1024,
 				MaxDimension:   4,
 				CleanupTimeout: time.Second,
-			}, log)
+			}, log, metrics.New())
 			if err != nil {
 				t.Fatal(err)
 			}

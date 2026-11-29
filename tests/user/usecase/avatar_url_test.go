@@ -11,6 +11,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/tests/mocks"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 func TestGetAvatarURLByFilename(t *testing.T) {
@@ -71,7 +72,7 @@ func TestGetAvatarURLByFilename(t *testing.T) {
 				storage.EXPECT().GetURL(t.Context(), tt.key).Return(storedURL, tt.storageErr)
 			}
 
-			uc := usecase.NewUserUseCase(nil, nil, storage, hasher, nil)
+			uc := usecase.NewUserUseCase(nil, nil, storage, hasher, nil, metrics.New())
 			got, err := uc.GetAvatarURLByFilename(t.Context(), tt.filename)
 			require.ErrorIs(t, err, tt.wantErr)
 

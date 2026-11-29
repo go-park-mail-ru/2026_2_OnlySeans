@@ -12,6 +12,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/tests/mocks"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 func TestAuthRefresh(t *testing.T) {
@@ -24,7 +25,7 @@ func TestAuthRefresh(t *testing.T) {
 			ExpiresAt: time.Now().Add(time.Hour),
 		}
 		sessions.EXPECT().Refresh(t.Context(), session.ID).Return(session, failure)
-		uc := usecase.NewAuthUseCase(nil, sessions, nil)
+		uc := usecase.NewAuthUseCase(nil, sessions, nil, metrics.New())
 		result, err := uc.RefreshSession(t.Context(), session.ID)
 		require.ErrorIs(t, err, failure)
 

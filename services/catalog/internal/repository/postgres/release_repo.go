@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
 )
 
 const (
@@ -171,7 +172,7 @@ func (r *ReleaseRepo) List(ctx context.Context, f domain.ReleaseFilter, user int
 		}
 	}
 
-	if err = attachGenresTx(ctx, tx, films, r.appLogger); err != nil {
+	if err = attachGenresTx(ctx, tx, films, storage.NewOperationRecorder(r.appLogger)); err != nil {
 		return nil, 0, err
 	}
 

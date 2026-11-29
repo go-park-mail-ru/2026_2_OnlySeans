@@ -86,4 +86,10 @@ SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=28) AS mig
 \ir migrations/000028_film_open_event_type.up.sql
 INSERT INTO calendar_schema_migrations(version) VALUES(28);
 \endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=29) AS migrated \gset
+\if :migrated
+\else
+\ir migrations/000029_search.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(29);
+\endif
 SELECT pg_advisory_unlock(2026020019);

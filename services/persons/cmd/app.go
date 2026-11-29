@@ -15,6 +15,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
 )
@@ -31,6 +32,14 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create logger: %w", err)
 	}
 
+	appMetrics := metrics.New()
+	closeMetrics, err := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
+	if err != nil {
+		return err
+	}
+
+	defer closeMetrics()
+
 	db, err := postgres.Connect(ctx, cfg.Postgres.URL)
 	if err != nil {
 		return fmt.Errorf("connect to PostgreSQL: %w", err)
@@ -38,18 +47,24 @@ func run(ctx context.Context) error {
 
 	defer func() { _ = db.Close() }()
 
-	personRepo := personspostgres.NewPersonRepo(db, appLogger)
-	catalogRepo := personspostgres.NewCatalogRepo(db, appLogger)
+	personRepo := personspostgres.NewPersonRepo(db, appLogger, appMetrics)
+	catalogRepo := personspostgres.NewCatalogRepo(db, appLogger, appMetrics)
+	searchRepo := personspostgres.NewPersonSearchRepo(db, appLogger)
 
-	persons := usecase.NewPersonUseCase(personRepo)
-	catalog := usecase.NewCatalogUseCase(catalogRepo)
+	persons := usecase.NewPersonUseCase(personRepo, appMetrics)
+	catalog := usecase.NewCatalogUseCase(catalogRepo, appMetrics)
+	searchUseCase := usecase.NewPersonSearchUseCase(searchRepo, appLogger, appMetrics)
+
+	personHandler := personsgrpc.NewPersonHandler(persons, catalog)
+	searchHandler := personsgrpc.NewSearchHandler(searchUseCase)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("persons", appLogger)))
-	pb.RegisterPersonServiceServer(server, personsgrpc.NewPersonHandler(persons, catalog))
+	pb.RegisterPersonServiceServer(server, personHandler)
+	pb.RegisterPersonSearchServiceServer(server, searchHandler)
 
 	addr := net.JoinHostPort(cfg.GRPC.Host, cfg.GRPC.Port)
-	listener, err := net.Listen("tcp", addr)
 
+	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}

@@ -24,14 +24,14 @@ const (
 
 type S3Storage struct {
 	endpoint    string
-	appLogger   logger.Logger
+	operations  storage.OperationRecorder
 	client      *s3.Client
 	bucket      string
 	presigner   *s3.PresignClient
 	urlLifetime time.Duration
 }
 
-func NewS3Storage(client *s3.Client, bucket, publicEndpoint string, urlLifetime time.Duration, appLogger logger.Logger, internalEndpoint ...string) (*S3Storage, error) {
+func NewS3Storage(client *s3.Client, bucket, publicEndpoint string, urlLifetime time.Duration, appLogger logger.Logger, internalEndpoint string, observers ...storage.ExternalObserver) (*S3Storage, error) {
 	if client == nil {
 		return nil, errors.New("s3 client is nil")
 	}
@@ -45,12 +45,12 @@ func NewS3Storage(client *s3.Client, bucket, publicEndpoint string, urlLifetime 
 	}
 
 	endpoint := publicEndpoint
-	if len(internalEndpoint) > 0 {
-		endpoint = internalEndpoint[0]
+	if internalEndpoint != "" {
+		endpoint = internalEndpoint
 	}
 	return &S3Storage{
 		endpoint:    endpoint,
-		appLogger:   appLogger,
+		operations:  storage.NewOperationRecorder(appLogger, observers...),
 		urlLifetime: urlLifetime,
 		client:      client,
 		bucket:      bucket,
@@ -69,7 +69,7 @@ func (s *S3Storage) UploadFile(ctx context.Context, key, contentType string, dat
 }
 
 func (s *S3Storage) Upload(ctx context.Context, key, contentType string, body io.ReadSeeker) (operationErr error) {
-	operation := storage.StartOperation(ctx, s.appLogger, "s3", "object.upload", map[string]any{"bucket": s.bucket, "storage_key": key})
+	operation := s.operations.Start(ctx, "s3", "object.upload", map[string]any{"bucket": s.bucket, "storage_key": key})
 	defer func() { operation.Finish(operationErr) }()
 
 	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
@@ -87,7 +87,7 @@ func (s *S3Storage) Upload(ctx context.Context, key, contentType string, body io
 }
 
 func (s *S3Storage) GetURL(ctx context.Context, key string) (_ string, operationErr error) {
-	operation := storage.StartOperation(ctx, s.appLogger, "s3", "object.geturl", map[string]any{"bucket": s.bucket, "storage_key": key})
+	operation := s.operations.Start(ctx, "s3", "object.geturl", map[string]any{"bucket": s.bucket, "storage_key": key})
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, ErrFileNotFound)
 		operation.Finish(operationErr)
@@ -124,7 +124,7 @@ func (s *S3Storage) DeleteFile(ctx context.Context, key string) error {
 }
 
 func (s *S3Storage) DeleteFromBucket(ctx context.Context, bucket, key string) (operationErr error) {
-	operation := storage.StartOperation(ctx, s.appLogger, "s3", "object.delete", map[string]any{"bucket": bucket, "storage_key": key})
+	operation := s.operations.Start(ctx, "s3", "object.delete", map[string]any{"bucket": bucket, "storage_key": key})
 	defer func() { operation.Finish(operationErr) }()
 
 	_, err := s.client.DeleteObject(ctx, &s3.DeleteObjectInput{

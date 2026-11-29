@@ -5,3 +5,5 @@ logs/
 /bin/
 
 .redis-password
+/.42c/
+AGENTS.md

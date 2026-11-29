@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/repository"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 type sessionRepositoryStub struct {
@@ -55,7 +56,7 @@ func TestSessionCreate(t *testing.T) {
 					return tt.repoErr
 				},
 			}
-			uc := usecase.NewSessionUseCase(repo, time.Hour)
+			uc := usecase.NewSessionUseCase(repo, time.Hour, metrics.New())
 			before := time.Now()
 			session, err := uc.Create(t.Context(), 7, "reader")
 			require.ErrorIs(t, err, tt.repoErr)
@@ -118,7 +119,7 @@ func TestSessionCheck(t *testing.T) {
 					return tt.session, tt.repoErr
 				},
 			}
-			uc := usecase.NewSessionUseCase(repo, time.Hour)
+			uc := usecase.NewSessionUseCase(repo, time.Hour, metrics.New())
 			session, err := uc.Check(t.Context(), valid.ID)
 			require.ErrorIs(t, err, tt.wantErr)
 
@@ -155,7 +156,7 @@ func TestSessionDelete(t *testing.T) {
 					return tt.repoErr
 				},
 			}
-			uc := usecase.NewSessionUseCase(repo, time.Hour)
+			uc := usecase.NewSessionUseCase(repo, time.Hour, metrics.New())
 			require.ErrorIs(t, uc.Delete(t.Context(), id), tt.repoErr)
 			require.Equal(t, 1, calls)
 		})
@@ -210,7 +211,7 @@ func TestSessionRefresh(t *testing.T) {
 				require.WithinDuration(t, before.Add(sessionTTL), expiresAt, time.Second)
 				return tc.session, tc.failure
 			}}
-			uc := usecase.NewSessionUseCase(repo, sessionTTL)
+			uc := usecase.NewSessionUseCase(repo, sessionTTL, metrics.New())
 			result, err := uc.Refresh(t.Context(), valid.ID)
 			require.ErrorIs(t, err, tc.want)
 

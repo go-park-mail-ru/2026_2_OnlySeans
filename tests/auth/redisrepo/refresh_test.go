@@ -15,6 +15,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/repository/redisrepo"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/usecase"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 const refreshTTL = 72 * time.Hour
@@ -62,7 +63,7 @@ func TestRedisRefreshUpdatesExpiryAndTTL(t *testing.T) {
 	client := testRedis(t)
 	original, key := createSession(t, client)
 	store := redisrepo.NewRedisSessionStore(client, nil)
-	sessions := usecase.NewSessionUseCase(store, refreshTTL)
+	sessions := usecase.NewSessionUseCase(store, refreshTTL, metrics.New())
 	before := time.Now()
 	refreshed, err := sessions.Refresh(t.Context(), original.ID)
 	require.NoError(t, err)
@@ -155,7 +156,7 @@ func TestRedisConcurrentRefresh(t *testing.T) {
 	client := testRedis(t)
 	original, _ := createSession(t, client)
 	store := redisrepo.NewRedisSessionStore(client, nil)
-	sessions := usecase.NewSessionUseCase(store, refreshTTL)
+	sessions := usecase.NewSessionUseCase(store, refreshTTL, metrics.New())
 	errors := make(chan error, requests)
 	results := make(chan domain.Session, requests)
 
@@ -192,7 +193,7 @@ func TestDailyRefreshDoesNotWriteAgain(t *testing.T) {
 	client := testRedis(t)
 	original, key := createSession(t, client)
 	store := redisrepo.NewRedisSessionStore(client, nil)
-	sessions := usecase.NewSessionUseCase(store, refreshTTL)
+	sessions := usecase.NewSessionUseCase(store, refreshTTL, metrics.New())
 	first, err := sessions.Refresh(t.Context(), original.ID)
 	require.NoError(t, err)
 	require.WithinDuration(t, time.Now(), first.LastRefreshedAt, time.Second)
@@ -223,7 +224,7 @@ func TestDailyRefreshUpdatesYesterdaySession(t *testing.T) {
 		require.NoError(t, store.Delete(ctx, session.ID))
 	})
 
-	refreshed, err := usecase.NewSessionUseCase(store, refreshTTL).Refresh(t.Context(), session.ID)
+	refreshed, err := usecase.NewSessionUseCase(store, refreshTTL, metrics.New()).Refresh(t.Context(), session.ID)
 	require.NoError(t, err)
 	require.WithinDuration(t, time.Now().Add(refreshTTL), refreshed.ExpiresAt, time.Second)
 	require.WithinDuration(t, time.Now(), refreshed.LastRefreshedAt, time.Second)

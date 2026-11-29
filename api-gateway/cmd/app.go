@@ -22,6 +22,7 @@ import (
 	ratingshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/ratings"
 	releaseshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/releases"
 	reviewshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/reviews"
+	searchhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/search"
 	userhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/user"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/router"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
@@ -33,6 +34,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
 	pbauth "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 	pbcatalog "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
@@ -120,6 +122,10 @@ func run(ctx context.Context) error {
 	}
 
 	defer func() { _ = reviewsConn.Close() }()
+	authConn.Connect()
+	userConn.Connect()
+	personsConn.Connect()
+	catalogConn.Connect()
 
 	catalogClient := catalogclient.NewCatalogClient(pbcatalog.NewCatalogServiceClient(catalogConn))
 	analyticsHandler := analyticshttp.NewHandler(catalogClient, appLogger)
@@ -151,6 +157,8 @@ func run(ctx context.Context) error {
 	authClient := authclient.NewAuthClient(pbauth.NewAuthServiceClient(authConn))
 	userClient := userclient.NewUserClient(pbuser.NewUserServiceClient(userConn))
 	personClient := personsclient.NewPersonClient(pbpersons.NewPersonServiceClient(personsConn))
+	catalogSearchClient := pbcatalog.NewCatalogSearchServiceClient(catalogConn)
+	personSearchClient := pbpersons.NewPersonSearchServiceClient(personsConn)
 
 	personsHandler, err := personshttp.NewHandler(personClient, appLogger)
 	if err != nil {
@@ -166,24 +174,30 @@ func run(ctx context.Context) error {
 	authHandler.CookieSecure = cfg.HTTP.CookieSecure
 	profileHandler := userhttp.NewProfileHandler(userClient, appLogger)
 	avatarHandler := userhttp.NewAvatarHandler(userClient, appLogger)
+	searchHandler := searchhttp.NewHandler(catalogSearchClient, personSearchClient, appLogger)
 	authMiddleware := middleware.NewAuthMiddleware(authClient, userClient, appLogger)
 	authMiddleware.CookieSecure = cfg.HTTP.CookieSecure
 
+	appMetrics := metrics.New()
+
 	handler, err := router.NewRouter(router.Handlers{
-		Auth:           authHandler,
-		Releases:       releasesHandler,
-		Assets:         assetsHandler,
-		Analytics:      analyticsHandler,
-		Files:          avatarHandler,
-		Profile:        profileHandler,
-		Persons:        personsHandler,
-		PersonCatalog:  personCatalogHandler,
-		Films:          filmsHandler,
-		Reviews:        reviewsHandler,
-		Ratings:        ratingsHandler,
-		PersonalRating: personalRatingHandler,
-		Library:        libraryHandler,
-		Posters:        postersHandler,
+		Metrics:         appMetrics.Handler(),
+		MetricsObserver: appMetrics,
+		Auth:            authHandler,
+		Releases:        releasesHandler,
+		Analytics:       analyticsHandler,
+		Reviews:         reviewsHandler,
+		Search:          searchHandler,
+		Assets:          assetsHandler,
+		Files:           avatarHandler,
+		Profile:         profileHandler,
+		Persons:         personsHandler,
+		PersonCatalog:   personCatalogHandler,
+		Films:           filmsHandler,
+		Ratings:         ratingsHandler,
+		PersonalRating:  personalRatingHandler,
+		Library:         libraryHandler,
+		Posters:         postersHandler,
 	}, authMiddleware, cfg.HTTP.AllowedOrigins, appLogger)
 	if err != nil {
 		return fmt.Errorf("create Gateway router: %w", err)
@@ -199,6 +213,7 @@ func run(ctx context.Context) error {
 	}
 
 	serverErr := make(chan error, 1)
+
 	go func() {
 		appLogger.Info("Gateway HTTP server starting", map[string]any{
 			"address": server.Addr,

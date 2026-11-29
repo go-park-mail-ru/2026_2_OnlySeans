@@ -1,4 +1,33 @@
 services:
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./configs/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+    restart: unless-stopped
+
+  node-exporter:
+    image: quay.io/prometheus/node-exporter:latest
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
   db:
     image: postgres:18.1
     container_name: postgres_db
@@ -162,6 +191,7 @@ services:
       rustfs-init:
         condition: service_completed_successfully
     environment:
+      METRICS_ADDR: ":9101"
       PGHOST: db
       PGUSER: ${DB_USER}
       PGPASSWORD: ${DB_PASSWORD}
@@ -185,6 +215,8 @@ services:
         condition: service_healthy
       user:
         condition: service_started
+    environment:
+      METRICS_ADDR: ":9101"
     configs:
       - source: auth_config
         target: /app/config.yaml
@@ -198,6 +230,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      METRICS_ADDR: ":9101"
       PGHOST: db
       PGUSER: ${DB_USER}
       PGPASSWORD: ${DB_PASSWORD}
@@ -215,11 +248,14 @@ services:
     depends_on:
       calendar-migrate:
         condition: service_completed_successfully
+      persons:
+        condition: service_started
       db:
         condition: service_healthy
       rustfs-init:
         condition: service_completed_successfully
     environment:
+      METRICS_ADDR: ":9101"
       PGHOST: db
       PGUSER: ${DB_USER}
       PGPASSWORD: ${DB_PASSWORD}
@@ -304,6 +340,7 @@ configs:
         level: info
       postgres:
         url: ""
+      persons_service_addr: "persons:50053"
       grpc:
         host: "0.0.0.0"
         port: "50054"
@@ -351,6 +388,8 @@ volumes:
   db_data:
   redis_data:
   rustfs-data:
+  prometheus_data:
+  grafana_data:
 
 secrets:
   redis_password:

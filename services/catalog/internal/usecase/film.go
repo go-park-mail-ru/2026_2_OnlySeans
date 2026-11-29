@@ -10,6 +10,10 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository"
 )
 
+type BusinessMetrics interface {
+	RecordBusinessOutcome(operation string, success bool)
+}
+
 type FilmUseCase interface {
 	CreateFilm(ctx context.Context, input domain.CreateFilmInput) (domain.FilmID, error)
 	GetFilmByID(ctx context.Context, id domain.FilmID) (domain.Film, error)
@@ -21,19 +25,21 @@ type FilmUseCase interface {
 }
 
 type filmUseCase struct {
-	reader repository.FilmReader
-	lister repository.FilmLister
-	genres repository.GenreReader
-	writer repository.FilmWriter
+	metrics BusinessMetrics
+	reader  repository.FilmReader
+	lister  repository.FilmLister
+	genres  repository.GenreReader
+	writer  repository.FilmWriter
 }
 
-func NewFilmUseCase(reader repository.FilmReader, lister repository.FilmLister, writer repository.FilmWriter) FilmUseCase {
+func NewFilmUseCase(reader repository.FilmReader, lister repository.FilmLister, writer repository.FilmWriter, metrics BusinessMetrics) FilmUseCase {
 	genres, _ := writer.(repository.GenreReader)
 	return &filmUseCase{
-		reader: reader,
-		lister: lister,
-		genres: genres,
-		writer: writer,
+		metrics: metrics,
+		reader:  reader,
+		lister:  lister,
+		genres:  genres,
+		writer:  writer,
 	}
 }
 
@@ -41,7 +47,11 @@ func (u *filmUseCase) ListFilms(ctx context.Context, limit, offset int) ([]domai
 	return u.FilterFilms(ctx, domain.FilmFilter{}, limit, offset)
 }
 
-func (u *filmUseCase) CreateFilm(ctx context.Context, input domain.CreateFilmInput) (domain.FilmID, error) {
+func (u *filmUseCase) CreateFilm(ctx context.Context, input domain.CreateFilmInput) (_ domain.FilmID, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.createFilm", operationErr == nil)
+	}()
+
 	input.Title = strings.TrimSpace(input.Title)
 
 	if err := input.Validate(); err != nil {
@@ -56,7 +66,11 @@ func (u *filmUseCase) CreateFilm(ctx context.Context, input domain.CreateFilmInp
 	return id, nil
 }
 
-func (u *filmUseCase) GetFilmByID(ctx context.Context, id domain.FilmID) (domain.Film, error) {
+func (u *filmUseCase) GetFilmByID(ctx context.Context, id domain.FilmID) (_ domain.Film, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getFilmByID", operationErr == nil)
+	}()
+
 	if id <= 0 {
 		return domain.Film{}, ErrInvalidFilmID
 	}
@@ -69,7 +83,11 @@ func (u *filmUseCase) GetFilmByID(ctx context.Context, id domain.FilmID) (domain
 	return film, nil
 }
 
-func (u *filmUseCase) FilterFilms(ctx context.Context, filter domain.FilmFilter, limit, offset int) ([]domain.Film, int, error) {
+func (u *filmUseCase) FilterFilms(ctx context.Context, filter domain.FilmFilter, limit, offset int) (_ []domain.Film, _ int, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.listFilms", operationErr == nil)
+	}()
+
 	if err := validatePagination(limit, offset); err != nil {
 		return nil, 0, err
 	}
@@ -95,7 +113,11 @@ func (u *filmUseCase) ListGenres(ctx context.Context) ([]domain.Genre, error) {
 	return genres, nil
 }
 
-func (u *filmUseCase) UpdateFilm(ctx context.Context, id domain.FilmID, input domain.CreateFilmInput) error {
+func (u *filmUseCase) UpdateFilm(ctx context.Context, id domain.FilmID, input domain.CreateFilmInput) (operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.updateFilm", operationErr == nil)
+	}()
+
 	if id <= 0 {
 		return ErrInvalidFilmID
 	}
@@ -113,7 +135,11 @@ func (u *filmUseCase) UpdateFilm(ctx context.Context, id domain.FilmID, input do
 	return nil
 }
 
-func (u *filmUseCase) DeleteFilm(ctx context.Context, id domain.FilmID) error {
+func (u *filmUseCase) DeleteFilm(ctx context.Context, id domain.FilmID) (operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.deleteFilm", operationErr == nil)
+	}()
+
 	if id <= 0 {
 		return ErrInvalidFilmID
 	}

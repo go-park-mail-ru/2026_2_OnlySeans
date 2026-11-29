@@ -77,7 +77,7 @@ func TestS3StorageHTTPUpload(t *testing.T) {
 				options.UsePathStyle = true
 				options.RetryMaxAttempts = 1
 			})
-			storage, err := domain.NewS3Storage(client, tt.bucket, "", 15*time.Minute, nil)
+			storage, err := domain.NewS3Storage(client, tt.bucket, "", 15*time.Minute, nil, "")
 			require.NoError(t, err)
 
 			err = storage.Upload(t.Context(), "test.jpg", "image/jpeg", bytes.NewReader(contents))
@@ -145,7 +145,7 @@ func TestS3StorageGetURL(t *testing.T) {
 				options.RetryMaxAttempts = 1
 			})
 
-			storage, err := domain.NewS3Storage(client, tt.bucket, "https://media.example.com", 2*time.Minute, nil)
+			storage, err := domain.NewS3Storage(client, tt.bucket, "https://media.example.com", 2*time.Minute, nil, "")
 			require.NoError(t, err)
 
 			link, err := storage.GetURL(t.Context(), key)
@@ -219,7 +219,7 @@ func TestS3StorageDelete(t *testing.T) {
 				options.UsePathStyle = true
 				options.RetryMaxAttempts = 1
 			})
-			storage, err := domain.NewS3Storage(client, tt.bucket, "", 15*time.Minute, nil)
+			storage, err := domain.NewS3Storage(client, tt.bucket, "", 15*time.Minute, nil, "")
 			require.NoError(t, err)
 
 			err = storage.DeleteFile(t.Context(), "test.jpg")

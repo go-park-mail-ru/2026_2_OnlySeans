@@ -56,7 +56,7 @@ func TestPostgresPosterRepoLifecycle(t *testing.T) {
 		_, err := db.ExecContext(ctx, query)
 		require.NoError(t, err)
 	}
-	repo, err := filesservice.NewPosterRepo(db, testutil.DiscardLogger())
+	repo, err := filesservice.NewPosterRepo(db, testutil.DiscardLogger(), "", "")
 	require.NoError(t, err)
 	tests := []struct {
 		name           string

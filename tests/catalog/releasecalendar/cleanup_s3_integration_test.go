@@ -23,6 +23,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
 	userfixture "github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/tests/integrationfixture"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/filecleanup"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 	shareds3 "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/tests/testutil"
@@ -129,7 +130,7 @@ func TestConcurrentAvatarsAndPosterCleanupInS3(t *testing.T) {
 		MaxSize:        5 << 20,
 		MaxDimension:   4096,
 		CleanupTimeout: 5 * time.Second,
-	}, log)
+	}, log, metrics.New())
 	require.NoError(t, err)
 	var previous string
 
@@ -201,7 +202,7 @@ func TestAvatarCleanupUsesRecordedBucket(t *testing.T) {
 		require.NoError(t, err)
 	})
 
-	userStorage, err := shareds3.NewS3Storage(client, bucket, endpoint, time.Minute, testutil.DiscardLogger())
+	userStorage, err := shareds3.NewS3Storage(client, bucket, endpoint, time.Minute, testutil.DiscardLogger(), "")
 	require.NoError(t, err)
 	catalogStorage, _ := testutil.IntegrationS3(t)
 	users := pb.NewUserServiceClient(userfixture.New(t, db, userStorage, bucket))

@@ -11,6 +11,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	uc "github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/tests/mocks"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 func TestGetProfileUseCase(t *testing.T) {
@@ -58,7 +59,7 @@ func TestGetProfileUseCase(t *testing.T) {
 				repo.EXPECT().GetProfile(t.Context(), tc.user).Return(tc.profile, tc.repoErr)
 			}
 
-			usecase := uc.NewProfileUseCase(repo, posters)
+			usecase := uc.NewProfileUseCase(repo, posters, metrics.New())
 			result, err := usecase.GetProfile(t.Context(), tc.user)
 			require.ErrorIs(t, err, tc.wantErr)
 
@@ -117,7 +118,7 @@ func TestProfilePosters(t *testing.T) {
 
 			lookup := repo.EXPECT().GetProfile(ctx, int64(7)).Return(source, nil)
 			posters.EXPECT().GetURL(ctx, key).Return(signed, tc.storageErr).Times(1).After(lookup)
-			usecase := uc.NewProfileUseCase(repo, posters)
+			usecase := uc.NewProfileUseCase(repo, posters, metrics.New())
 
 			result, err := usecase.GetProfile(ctx, 7)
 			if tc.storageErr == failure {
