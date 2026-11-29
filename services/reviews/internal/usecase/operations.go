@@ -3,11 +3,10 @@ package usecase
 import (
 	"context"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
-// набор операций связывает HTTP-обработчик с локальными юзкейсами или с gRPC-клиентом
 type Operations struct {
 	List   func(context.Context, ListReviewsInput) (*ListReviewsOutput, error)
 	Create func(context.Context, CreateReviewInput) (*CreateReviewOutput, error)

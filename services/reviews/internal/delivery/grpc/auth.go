@@ -4,7 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

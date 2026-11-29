@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/usecase/logging"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
 type CreateReviewUseCase struct {
@@ -28,7 +27,7 @@ func NewCreateReviewUseCase(
 		return nil, domain.ErrNilFilmsRepo
 	}
 	if appLogger == nil {
-		return nil, domain.ErrInvalidAppLogger
+		return nil, domain.ErrInvalidLogger
 	}
 
 	return &CreateReviewUseCase{
@@ -46,12 +45,12 @@ func (uc *CreateReviewUseCase) Run(ctx context.Context, input CreateReviewInput)
 
 	review, err := prepareReview(input.Review)
 	if err != nil {
-		logging.Validation(ctx, uc.appLogger, "create review rejected: invalid input", err, map[string]any{"user_id": input.AuthorID, "film_id": input.FilmID})
+		logValidation(ctx, uc.appLogger, "create review rejected: invalid input", err, map[string]any{"user_id": input.AuthorID, "film_id": input.FilmID})
 		return nil, err
 	}
 
 	if _, err := uc.films.GetFilmByID(ctx, input.FilmID); err != nil {
-		logging.Failure(ctx, uc.appLogger, "get film for review failed", err, map[string]any{
+		logFailure(ctx, uc.appLogger, "get film for review failed", err, map[string]any{
 			"film_id": input.FilmID,
 		})
 		if errors.Is(err, domain.ErrFilmNotFound) {
@@ -62,7 +61,7 @@ func (uc *CreateReviewUseCase) Run(ctx context.Context, input CreateReviewInput)
 
 	created, err := uc.reviews.Create(ctx, input.AuthorID, input.FilmID, *review)
 	if err != nil {
-		logging.Failure(ctx, uc.appLogger, "create review failed", err, map[string]any{
+		logFailure(ctx, uc.appLogger, "create review failed", err, map[string]any{
 			"user_id": input.AuthorID,
 			"film_id": input.FilmID,
 		})

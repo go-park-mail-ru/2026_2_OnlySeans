@@ -1,17 +1,18 @@
 package main
 
 import (
-	"flag"
+	"context"
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
 )
 
 func main() {
-	listenAddress := flag.String("listen", defaultListenAddress, "gRPC listen address")
-	databaseConfigPath := flag.String("database-config", defaultDatabaseConfigPath, "path to database config file")
-	loggerConfigPath := flag.String("logger-config", defaultLoggerConfigPath, "path to logger config file")
-	flag.Parse()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	if err := run(*listenAddress, *databaseConfigPath, *loggerConfigPath); err != nil {
+	if err := run(ctx); err != nil {
 		log.Fatal(err)
 	}
 }

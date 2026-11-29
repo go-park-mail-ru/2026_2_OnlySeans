@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/usecase/logging"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
 type DeleteReviewUseCase struct {
@@ -22,7 +21,7 @@ func NewDeleteReviewUseCase(
 		return nil, domain.ErrNilReviewsRepo
 	}
 	if appLogger == nil {
-		return nil, domain.ErrInvalidAppLogger
+		return nil, domain.ErrInvalidLogger
 	}
 
 	return &DeleteReviewUseCase{
@@ -39,7 +38,7 @@ func (uc *DeleteReviewUseCase) Run(ctx context.Context, input DeleteReviewInput)
 
 	review, err := uc.reviews.GetByID(ctx, input.ReviewID)
 	if err != nil {
-		logging.Failure(ctx, uc.appLogger, "get review for deletion failed", err, map[string]any{
+		logFailure(ctx, uc.appLogger, "get review for deletion failed", err, map[string]any{
 			"review_id": input.ReviewID,
 		})
 		return fmt.Errorf("get review %d: %w", input.ReviewID, err)
@@ -54,7 +53,7 @@ func (uc *DeleteReviewUseCase) Run(ctx context.Context, input DeleteReviewInput)
 	}
 
 	if err := uc.reviews.Delete(ctx, input.ReviewID, input.UserID); err != nil {
-		logging.Failure(ctx, uc.appLogger, "delete review failed", err, map[string]any{
+		logFailure(ctx, uc.appLogger, "delete review failed", err, map[string]any{
 			"user_id":   input.UserID,
 			"review_id": input.ReviewID,
 		})

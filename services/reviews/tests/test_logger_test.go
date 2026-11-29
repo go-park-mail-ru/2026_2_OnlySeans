@@ -1,10 +1,16 @@
 package reviews_test
 
 import (
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/pkg/logger"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/tests/testutil"
+	"io"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
 func newReviewsTestLogger() logger.Logger {
-	return testutil.DiscardLogger()
+	appLogger, err := logger.NewLogger(io.Discard, logger.LogLevelDebug, "json")
+	if err != nil {
+		panic(err)
+	}
+
+	return appLogger
 }

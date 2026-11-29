@@ -4,9 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/usecase/logging"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
 type ListReviewsUseCase struct {
@@ -27,7 +26,7 @@ func NewListReviewsUseCase(
 		return nil, domain.ErrNilFilmsRepo
 	}
 	if appLogger == nil {
-		return nil, domain.ErrInvalidAppLogger
+		return nil, domain.ErrInvalidLogger
 	}
 
 	return &ListReviewsUseCase{
@@ -45,7 +44,7 @@ func (uc *ListReviewsUseCase) Run(ctx context.Context, input ListReviewsInput) (
 	})
 
 	if _, err := uc.films.GetFilmByID(ctx, input.FilmID); err != nil {
-		logging.Failure(ctx, uc.appLogger, "get film for reviews failed", err, map[string]any{
+		logFailure(ctx, uc.appLogger, "get film for reviews failed", err, map[string]any{
 			"film_id": input.FilmID,
 		})
 		return nil, fmt.Errorf("get film %d: %w", input.FilmID, err)
@@ -53,7 +52,7 @@ func (uc *ListReviewsUseCase) Run(ctx context.Context, input ListReviewsInput) (
 
 	reviews, total, err := uc.reviews.ListByFilm(ctx, input.FilmID, input.Limit, input.Offset)
 	if err != nil {
-		logging.Failure(ctx, uc.appLogger, "list reviews failed", err, map[string]any{
+		logFailure(ctx, uc.appLogger, "list reviews failed", err, map[string]any{
 			"film_id": input.FilmID,
 			"limit":   input.Limit,
 			"offset":  input.Offset,

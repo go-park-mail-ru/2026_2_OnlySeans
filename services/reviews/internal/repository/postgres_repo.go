@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/storage"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -51,6 +51,8 @@ const (
 		UPDATE review SET deleted_at = now(), deleted_by = $2
 		WHERE id = $1 AND deleted_at IS NULL
 	`
+
+	getFilmQuery = `SELECT id FROM film WHERE id = $1`
 )
 
 type PostgresReviewRepo struct {
@@ -58,8 +60,19 @@ type PostgresReviewRepo struct {
 	db        *sql.DB
 }
 
-func NewPostgresReviewRepo(db *sql.DB, appLogger logger.Logger) domain.ReviewRepository {
+func NewPostgresReviewRepo(db *sql.DB, appLogger logger.Logger) *PostgresReviewRepo {
 	return &PostgresReviewRepo{appLogger: appLogger, db: db}
+}
+
+func (r *PostgresReviewRepo) GetFilmByID(ctx context.Context, id domain.FilmID) (domain.Film, error) {
+	var film domain.Film
+	if err := r.db.QueryRowContext(ctx, getFilmQuery, id).Scan(&film.ID); errors.Is(err, sql.ErrNoRows) {
+		return domain.Film{}, domain.ErrFilmNotFound
+	} else if err != nil {
+		return domain.Film{}, fmt.Errorf("get film %d: %w", id, err)
+	}
+
+	return film, nil
 }
 
 type rowScanner interface {
@@ -106,7 +119,7 @@ func (r *PostgresReviewRepo) Update(ctx context.Context, id domain.ReviewID, cha
 	if err != nil {
 		return nil, fmt.Errorf("update review %d: %w", id, err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	operationLog.Stage = "query"
 	review, err := scanReview(tx.QueryRowContext(ctx, updateReviewQuery,
@@ -166,10 +179,10 @@ func (r *PostgresReviewRepo) Create(ctx context.Context, authorID domain.UserID,
 	}
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) {
-		if pgErr.Code == storage.UniqueViolation {
+		if pgErr.Code == "23505" {
 			return nil, domain.ErrReviewExists
 		}
-		if pgErr.Code == storage.ForeignKeyViolation && pgErr.ConstraintName == "review_film_id_fkey" {
+		if pgErr.Code == "23503" && pgErr.ConstraintName == "review_film_id_fkey" {
 			return nil, domain.ErrFilmNotFound
 		}
 	}
@@ -185,7 +198,7 @@ func (r *PostgresReviewRepo) ListByFilm(ctx context.Context, filmID domain.FilmI
 	if err != nil {
 		return nil, 0, fmt.Errorf("list reviews: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	var total int
 	operationLog.Stage = "query"
@@ -198,7 +211,7 @@ func (r *PostgresReviewRepo) ListByFilm(ctx context.Context, filmID domain.FilmI
 	if err != nil {
 		return nil, 0, fmt.Errorf("list reviews: %w", err)
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	list := make([]domain.Review, 0)
 	for rows.Next() {
 		review, err := scanReview(rows)

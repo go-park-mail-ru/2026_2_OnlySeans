@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
 	reviewsusecase "github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/usecase"
 	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	"google.golang.org/grpc/codes"
@@ -37,7 +37,6 @@ func (h *Handler) ListReviews(ctx context.Context, req *reviewspb.ListReviewsReq
 		return nil, status.Error(codes.InvalidArgument, "film_id must be positive")
 	}
 	limit := req.GetLimit()
-	// в proto3 неприсланное поле limit имеет нулевое значение
 	if limit == 0 {
 		limit = defaultLimit
 	}
@@ -86,7 +85,6 @@ func (h *Handler) UpdateReview(ctx context.Context, req *reviewspb.UpdateReviewR
 	if int64(int(version)) != version {
 		return nil, rpcError(domain.ErrInvalidVersion)
 	}
-	// проверку авторства и версии выполняет существующий юзкейс
 	input := reviewsusecase.NewUpdateReviewInput(domain.UserID(req.GetUserId()), domain.ReviewID(req.GetReviewId()), fromProtoReviewData(req.GetReview()), int(version))
 	result, err := h.operations.Update(ctx, input)
 	if err != nil {
@@ -113,7 +111,6 @@ func fromProtoReviewData(input *reviewspb.ReviewData) domain.ReviewInput {
 	return domain.ReviewInput{Title: input.GetTitle(), Content: input.GetContent(), ContainsSpoilers: input.GetContainsSpoilers()}
 }
 
-// toProtoReview переводит доменный отзыв в сообщение для gRPC-ответа
 func toProtoReview(review domain.Review) *reviewspb.Review {
 	return &reviewspb.Review{
 		Id: int64(review.ID), AuthorId: int64(review.AuthorID), FilmId: int64(review.FilmID),

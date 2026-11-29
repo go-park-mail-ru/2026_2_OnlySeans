@@ -3,7 +3,7 @@ package usecase
 import (
 	"strings"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
 )
 
 type CreateReviewInput struct {

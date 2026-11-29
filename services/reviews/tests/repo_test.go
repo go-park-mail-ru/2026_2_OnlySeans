@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
 	reviews "github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/repository"
 )
 
