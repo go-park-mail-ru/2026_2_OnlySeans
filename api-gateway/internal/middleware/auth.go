@@ -53,36 +53,23 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		return cached.session, cached.err
 	}
 
-	var cookie *http.Cookie
-	var session authclient.SessionInfo
-
-	var err error
-	for _, candidate := range sessioncookie.Candidates(r) {
-		session, err = m.authClient.CheckSession(r.Context(), candidate.Value)
-		if errors.Is(err, authclient.ErrSessionNotFound) {
-			continue
-		}
-
-		if err != nil {
-			return authclient.SessionInfo{}, err
-		}
-
-		cookie = candidate
-
-		break
-	}
-
-	if cookie == nil {
+	sessionID := sessioncookie.Get(r)
+	if sessionID == "" {
 		return authclient.SessionInfo{}, authclient.ErrSessionNotFound
 	}
 
+	session, err := m.authClient.CheckSession(r.Context(), sessionID)
+	if err != nil {
+		return authclient.SessionInfo{}, err
+	}
+
 	if r.URL.Path != "/api/logout" && session.RefreshSupported && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now()) {
-		refreshed, refreshErr := m.authClient.RefreshSession(r.Context(), cookie.Value)
+		refreshed, refreshErr := m.authClient.RefreshSession(r.Context(), sessionID)
 		if refreshErr != nil {
 			return authclient.SessionInfo{}, refreshErr
 		}
 
-		if refreshed == nil || refreshed.GetId() != cookie.Value || refreshed.GetExpiresAt() == nil ||
+		if refreshed == nil || refreshed.GetId() != sessionID || refreshed.GetExpiresAt() == nil ||
 			!refreshed.GetExpiresAt().AsTime().After(time.Now()) {
 			return authclient.SessionInfo{}, authclient.ErrInternal
 		}
@@ -91,7 +78,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		session.Role = refreshed.GetRole()
 		session.ExpiresAt = refreshed.GetExpiresAt().AsTime()
 		session.LastRefreshedAt = refreshed.GetLastRefreshedAt().AsTime()
-		sessioncookie.Set(w, cookie.Value, session.ExpiresAt, m.CookieSecure)
+		sessioncookie.Set(w, sessionID, session.ExpiresAt, m.CookieSecure)
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")

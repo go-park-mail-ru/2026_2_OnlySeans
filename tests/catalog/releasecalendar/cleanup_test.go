@@ -276,17 +276,17 @@ func (s *routedStorage) Endpoint() string { return s.location }
 func TestCleanupUsesOwnerEndpoint(t *testing.T) {
 	db := cleanupDB(t)
 	id := cleanupFile(t, db, "owner.png")
-	execCleanup(t, db, `UPDATE file SET storage_bucket='avatars',storage_endpoint='user-storage' WHERE id=$1`, id)
+	execCleanup(t, db, `UPDATE file SET storage_bucket='avatars',storage_endpoint='http://user-storage' WHERE id=$1`, id)
 	execCleanup(t, db, `UPDATE account SET avatar_file_id=$1 WHERE id=1`, id)
 	execCleanup(t, db, `UPDATE account SET avatar_file_id=NULL WHERE id=1`)
 
-	wrong := &routedStorage{location: "catalog-storage"}
+	wrong := &routedStorage{location: "http://catalog-storage"}
 	done, err := filecleanup.New(db, wrong).ProcessOne(t.Context())
 	require.NoError(t, err)
 	require.False(t, done)
 	require.Empty(t, wrong.keys)
 
-	owner := &routedStorage{location: "user-storage"}
+	owner := &routedStorage{location: "http://user-storage"}
 	done, err = filecleanup.New(db, owner).ProcessOne(t.Context())
 	require.NoError(t, err)
 	require.True(t, done)
@@ -298,7 +298,7 @@ func TestLegacyLocationsAreResolvedBeforeDeletingMetadata(t *testing.T) {
 	id := cleanupFile(t, db, "legacy.png")
 	execCleanup(t, db, `INSERT INTO file_cleanup_queue(file_id) VALUES($1)`, id)
 
-	owner := &routedStorage{location: "user-storage"}
+	owner := &routedStorage{location: "http://user-storage"}
 	done, err := filecleanup.New(db, owner).ProcessOne(t.Context())
 	require.NoError(t, err)
 	require.False(t, done)
@@ -308,12 +308,12 @@ func TestLegacyLocationsAreResolvedBeforeDeletingMetadata(t *testing.T) {
 
 	locations := []filecleanup.Location{
 		{
-			Endpoint: "catalog-storage",
+			Endpoint: "http://catalog-storage",
 			Bucket:   "covers",
 			Exists:   func(context.Context, string) (bool, error) { return false, nil },
 		},
 		{
-			Endpoint: "user-storage",
+			Endpoint: "http://user-storage",
 			Bucket:   "avatars",
 			Exists:   func(context.Context, string) (bool, error) { return true, nil },
 		},
@@ -376,23 +376,23 @@ func TestBackfillPreservesKnownLocation(t *testing.T) {
 		foundEndpoint string
 		resolved      bool
 	}{
-		{name: "object only in another bucket", bucket: "catalog", foundBucket: "avatars", foundEndpoint: "storage"},
-		{name: "object in recorded bucket", bucket: "catalog", foundBucket: "catalog", foundEndpoint: "storage", resolved: true},
-		{name: "object only at another endpoint", endpoint: "catalog-storage", foundBucket: "catalog", foundEndpoint: "user-storage"},
-		{name: "object at recorded endpoint", endpoint: "catalog-storage", foundBucket: "catalog", foundEndpoint: "catalog-storage", resolved: true},
+		{name: "object only in another bucket", bucket: "catalog", foundBucket: "avatars", foundEndpoint: "http://storage"},
+		{name: "object in recorded bucket", bucket: "catalog", foundBucket: "catalog", foundEndpoint: "http://storage", resolved: true},
+		{name: "object only at another endpoint", endpoint: "http://catalog-storage", foundBucket: "catalog", foundEndpoint: "http://user-storage"},
+		{name: "object at recorded endpoint", endpoint: "http://catalog-storage", foundBucket: "catalog", foundEndpoint: "http://catalog-storage", resolved: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			db := cleanupDB(t)
-			execCleanup(t, db, `UPDATE file SET storage_bucket='seed',storage_endpoint='seed-storage' WHERE storage_key IS NOT NULL`)
+			execCleanup(t, db, `UPDATE file SET storage_bucket='seed',storage_endpoint='http://seed-storage' WHERE storage_key IS NOT NULL`)
 			execCleanup(t, db, `DELETE FROM object_deletion_queue`)
 			id := cleanupFile(t, db, "same-key.png")
 			execCleanup(t, db, `UPDATE file SET storage_bucket=$2,storage_endpoint=$3 WHERE id=$1`, id, tc.bucket, tc.endpoint)
 			execCleanup(t, db, `INSERT INTO object_deletion_queue(storage_key,bucket,storage_endpoint) VALUES('same-key.png',$1,$2)`, tc.bucket, tc.endpoint)
-			execCleanup(t, db, `INSERT INTO object_deletion_queue(storage_key,bucket,storage_endpoint) VALUES('same-key.png','other-bucket','other-storage')`)
+			execCleanup(t, db, `INSERT INTO object_deletion_queue(storage_key,bucket,storage_endpoint) VALUES('same-key.png','other-bucket','http://other-storage')`)
 
 			locations := []filecleanup.Location{}
 
-			for _, endpoint := range []string{"storage", "catalog-storage", "user-storage"} {
+			for _, endpoint := range []string{"http://storage", "http://catalog-storage", "http://user-storage"} {
 				for _, bucket := range []string{"catalog", "avatars"} {
 					locations = append(locations, filecleanup.Location{Endpoint: endpoint, Bucket: bucket, Exists: func(_ context.Context, key string) (bool, error) {
 						require.Equal(t, "same-key.png", key)
@@ -440,7 +440,7 @@ func TestBackfillPreservesKnownLocation(t *testing.T) {
 			require.Equal(t, bucket, queueBucket)
 			require.Equal(t, endpoint, queueEndpoint)
 			var count int
-			require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE bucket='other-bucket' AND storage_endpoint='other-storage'`).Scan(&count))
+			require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE bucket='other-bucket' AND storage_endpoint='http://other-storage'`).Scan(&count))
 			require.Equal(t, 1, count)
 		})
 	}
@@ -448,7 +448,7 @@ func TestBackfillPreservesKnownLocation(t *testing.T) {
 
 func TestBackfillDoesNotMergeLocationsForSameKey(t *testing.T) {
 	db := cleanupDB(t)
-	execCleanup(t, db, `UPDATE file SET storage_bucket='seed',storage_endpoint='seed-storage' WHERE storage_key IS NOT NULL`)
+	execCleanup(t, db, `UPDATE file SET storage_bucket='seed',storage_endpoint='http://seed-storage' WHERE storage_key IS NOT NULL`)
 	execCleanup(t, db, `DELETE FROM object_deletion_queue`)
 
 	for _, bucket := range []string{"catalog", "avatars"} {
@@ -456,14 +456,14 @@ func TestBackfillDoesNotMergeLocationsForSameKey(t *testing.T) {
 	}
 
 	resolved, unresolved, err := filecleanup.ResolveLegacy(t.Context(), db, []filecleanup.Location{
-		{Bucket: "catalog", Endpoint: "catalog-storage", Exists: func(context.Context, string) (bool, error) { return true, nil }},
-		{Bucket: "avatars", Endpoint: "user-storage", Exists: func(context.Context, string) (bool, error) { return true, nil }},
+		{Bucket: "catalog", Endpoint: "http://catalog-storage", Exists: func(context.Context, string) (bool, error) { return true, nil }},
+		{Bucket: "avatars", Endpoint: "http://user-storage", Exists: func(context.Context, string) (bool, error) { return true, nil }},
 	})
 	require.NoError(t, err)
 	require.Equal(t, 2, resolved)
 	require.Zero(t, unresolved)
 	var count int
-	require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE (bucket='catalog' AND storage_endpoint='catalog-storage') OR (bucket='avatars' AND storage_endpoint='user-storage')`).Scan(&count))
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE (bucket='catalog' AND storage_endpoint='http://catalog-storage') OR (bucket='avatars' AND storage_endpoint='http://user-storage')`).Scan(&count))
 	require.Equal(t, 2, count)
 }
 
@@ -478,7 +478,7 @@ func TestCleanupExternalPosterChecksReferencesWithoutS3(t *testing.T) {
 	execCleanup(t, db, `UPDATE person SET photo_file_id=$1 WHERE id=1`, id)
 	execCleanup(t, db, `DELETE FROM film_file WHERE file_id=$1`, id)
 
-	storage := &routedStorage{location: "catalog-storage"}
+	storage := &routedStorage{location: "http://catalog-storage"}
 	worker := filecleanup.New(db, storage)
 	done, err := worker.ProcessOne(t.Context())
 	require.NoError(t, err)
@@ -497,4 +497,29 @@ func TestCleanupExternalPosterChecksReferencesWithoutS3(t *testing.T) {
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue`).Scan(&count))
 	require.Zero(t, count)
 	require.Empty(t, storage.keys)
+}
+
+func TestBackfillRepairsBlankStoredEndpoints(t *testing.T) {
+	db := cleanupDB(t)
+	execCleanup(t, db, `UPDATE file SET storage_bucket='seed',storage_endpoint='http://seed-storage' WHERE storage_key IS NOT NULL`)
+	execCleanup(t, db, `DELETE FROM object_deletion_queue`)
+
+	for _, endpoint := range []string{"", "   "} {
+		key := "blank-" + fmt.Sprint(len(endpoint)) + ".png"
+		id := cleanupFile(t, db, key)
+		execCleanup(t, db, `UPDATE file SET storage_bucket='catalog',storage_endpoint=$2 WHERE id=$1`, id, endpoint)
+		execCleanup(t, db, `INSERT INTO object_deletion_queue(bucket,storage_key,storage_endpoint) VALUES('catalog',$1,$2)`, key, endpoint)
+	}
+
+	resolved, unresolved, err := filecleanup.ResolveLegacy(t.Context(), db, []filecleanup.Location{{
+		Endpoint: "http://storage", Bucket: "catalog", Exists: func(context.Context, string) (bool, error) { return true, nil },
+	}})
+	require.NoError(t, err)
+	require.Equal(t, 2, resolved)
+	require.Zero(t, unresolved)
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM file WHERE storage_bucket='catalog' AND storage_endpoint='http://storage'`).Scan(&count))
+	require.Equal(t, 2, count)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM object_deletion_queue WHERE bucket='catalog' AND storage_endpoint='http://storage'`).Scan(&count))
+	require.Equal(t, 2, count)
 }

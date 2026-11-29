@@ -34,6 +34,7 @@ func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role 
 	if err != nil {
 		return domain.Session{}, err
 	}
+
 	now := time.Now()
 	expiresAt := now.Add(s.sessionTTL)
 

@@ -146,13 +146,13 @@ func TestRegisterStages(t *testing.T) {
 		{
 			name:       "load user failure",
 			getErr:     failure,
-			wantStatus: http.StatusInternalServerError,
+			wantStatus: http.StatusCreated,
 			calls:      []string{"create", "get"},
 		},
 		{
 			name:       "session failure",
 			issueErr:   failure,
-			wantStatus: http.StatusInternalServerError,
+			wantStatus: http.StatusCreated,
 			calls:      []string{"create", "get", "session"},
 		},
 	}
@@ -200,6 +200,13 @@ func TestRegisterStages(t *testing.T) {
 
 			if tt.wantStatus != http.StatusCreated {
 				require.Empty(t, response.Result().Cookies())
+				return
+			}
+
+			if tt.getErr != nil || tt.issueErr != nil {
+				require.JSONEq(t, `{"user_id":7,"login_required":true,"message":"Account created. Please log in."}`, response.Body.String())
+				require.Empty(t, response.Result().Cookies())
+
 				return
 			}
 

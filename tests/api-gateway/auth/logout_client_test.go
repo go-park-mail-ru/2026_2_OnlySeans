@@ -85,7 +85,7 @@ func TestMalformedCookieDoesNotBlockLoginOrRegistration(t *testing.T) {
 				var cleared, issued bool
 
 				for _, cookie := range response.Result().Cookies() {
-					if cookie.Name == cookieName && cookie.MaxAge < 0 {
+					if cookie.Name == cookieName && (cookie.MaxAge < 0 || (cookieName == "session_id" && cookie.Value != "broken")) {
 						cleared = true
 					}
 

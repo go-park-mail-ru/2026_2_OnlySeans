@@ -74,6 +74,10 @@ func (h *AuthHandler) Logout(ctx context.Context, req *pb.LogoutRequest) (*pb.Lo
 	}
 
 	err = h.usecase.Logout(ctx, sessionID)
+	if errors.Is(err, domain.ErrSessionNotFound) || errors.Is(err, domain.ErrSessionExpired) {
+		return nil, status.Error(codes.NotFound, domain.ErrSessionNotFound.Error())
+	}
+
 	if err != nil {
 		return nil, grpcutil.ToGRPCError(err)
 	}

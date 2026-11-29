@@ -560,6 +560,13 @@ type Registration struct {
 	Username string `json:"username"`
 }
 
+// RegistrationRequiresLogin Example: {"login_required":true,"message":"Account created. Please log in.","user_id":7}
+type RegistrationRequiresLogin struct {
+	LoginRequired bool   `json:"login_required"`
+	Message       string `json:"message"`
+	UserId        int64  `json:"user_id"`
+}
+
 // ReleaseCalendarItem Карточка календаря без полного описания фильма. Полное описание доступно через GET /api/films/{id}.
 type ReleaseCalendarItem struct {
 	// Film Фильм. Необязательные поля (original_title, duration_min, description, poster_url,
@@ -777,6 +784,11 @@ type ListPersonsParams struct {
 	Offset *Offset `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// RegisterUser201JSONResponseBody defines parameters for RegisterUser.
+type RegisterUser201JSONResponseBody struct {
+	union json.RawMessage
+}
+
 // ListReleasesParams defines parameters for ListReleases.
 type ListReleasesParams struct {
 	Region  *ListReleasesParamsRegion `form:"region,omitempty" json:"region,omitempty"`
@@ -903,6 +915,68 @@ func (t PreferenceInput_Value) MarshalJSON() ([]byte, error) {
 }
 
 func (t *PreferenceInput_Value) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsAuthResponse returns the union data inside the RegisterUser201JSONResponseBody as a AuthResponse
+func (t RegisterUser201JSONResponseBody) AsAuthResponse() (AuthResponse, error) {
+	var body AuthResponse
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAuthResponse overwrites any union data inside the RegisterUser201JSONResponseBody as the provided AuthResponse
+func (t *RegisterUser201JSONResponseBody) FromAuthResponse(v AuthResponse) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAuthResponse performs a merge with any union data inside the RegisterUser201JSONResponseBody, using the provided AuthResponse
+func (t *RegisterUser201JSONResponseBody) MergeAuthResponse(v AuthResponse) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRegistrationRequiresLogin returns the union data inside the RegisterUser201JSONResponseBody as a RegistrationRequiresLogin
+func (t RegisterUser201JSONResponseBody) AsRegistrationRequiresLogin() (RegistrationRequiresLogin, error) {
+	var body RegistrationRequiresLogin
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRegistrationRequiresLogin overwrites any union data inside the RegisterUser201JSONResponseBody as the provided RegistrationRequiresLogin
+func (t *RegisterUser201JSONResponseBody) FromRegistrationRequiresLogin(v RegistrationRequiresLogin) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRegistrationRequiresLogin performs a merge with any union data inside the RegisterUser201JSONResponseBody, using the provided RegistrationRequiresLogin
+func (t *RegisterUser201JSONResponseBody) MergeRegistrationRequiresLogin(v RegistrationRequiresLogin) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RegisterUser201JSONResponseBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RegisterUser201JSONResponseBody) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

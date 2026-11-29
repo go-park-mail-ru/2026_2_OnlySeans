@@ -52,20 +52,16 @@ func run() error {
 		return errors.New("at least one storage location is required")
 	}
 
-	db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
-	if err != nil {
-		return errors.New("cannot open database")
+	locations := make([]filecleanup.Location, len(configs))
+	for i, cfg := range configs {
+		locations[i] = filecleanup.Location{Endpoint: cfg.Endpoint, Bucket: cfg.Bucket}
 	}
 
-	defer func() {
-		if closeErr := db.Close(); closeErr != nil {
-			fmt.Fprintln(os.Stderr, "close database:", closeErr)
-		}
-	}()
+	if err = filecleanup.ValidateLocations(locations); err != nil {
+		return err
+	}
 
-	locations := []filecleanup.Location{}
-
-	for _, cfg := range configs {
+	for i, cfg := range configs {
 		probeEndpoint := cfg.ProbeEndpoint
 		if probeEndpoint == "" {
 			probeEndpoint = cfg.Endpoint
@@ -81,22 +77,31 @@ func run() error {
 			return errors.New("invalid storage client configuration")
 		}
 
-		locations = append(locations, filecleanup.Location{
-			Endpoint: cfg.Endpoint,
-			Bucket:   cfg.Bucket,
-			Exists: func(ctx context.Context, key string) (bool, error) {
-				_, err := client.HeadObject(ctx, &s3.HeadObjectInput{
-					Bucket: aws.String(cfg.Bucket),
-					Key:    aws.String(key),
-				})
-				var missing *types.NotFound
-				if errors.As(err, &missing) {
-					return false, nil
-				}
-				return err == nil, err
-			},
-		})
+		locations[i].Exists = func(ctx context.Context, key string) (bool, error) {
+			_, err := client.HeadObject(ctx, &s3.HeadObjectInput{
+				Bucket: aws.String(cfg.Bucket),
+				Key:    aws.String(key),
+			})
+			var missing *types.NotFound
+
+			if errors.As(err, &missing) {
+				return false, nil
+			}
+
+			return err == nil, err
+		}
 	}
+
+	db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
+	if err != nil {
+		return errors.New("cannot open database")
+	}
+
+	defer func() {
+		if closeErr := db.Close(); closeErr != nil {
+			fmt.Fprintln(os.Stderr, "close database:", closeErr)
+		}
+	}()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()

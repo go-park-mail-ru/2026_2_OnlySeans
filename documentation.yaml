@@ -315,11 +315,16 @@ paths:
       operationId: registerUser
       summary: Регистрация
       description: |-
+        Перед первым запросом нужен контекст браузера: GET /api/authorised устанавливает HttpOnly cookie browser_id
+        (ответ может быть 401). Без browser_id POST возвращает 428 и устанавливает cookie; повторите запрос с ней.
         Создаёт пользователя и сразу открывает сессию. Подтверждать почту не нужно.
         Проверяются пароль, email, имя пользователя, затем ограничения уникальности в БД.
         Тело — один JSON-объект до 1 МиБ. Неизвестные поля, null и лишние значения запрещены.
         Content-Type запроса отдельно не проверяется. Новому пользователю назначается роль reader.
         Пользователь в ответе нужен фронтенду, чтобы сразу показать имя без отдельного запроса.
+        После создания аккаунта возвращается 201, даже если автоматический вход не удался.
+        В этом случае ответ содержит user_id, login_required=true и сообщение о необходимости входа;
+        новая cookie сессии не выдаётся. Повторять регистрацию не нужно — используйте /api/login.
       x-implementation-status: implemented
       security: []
       requestBody:
@@ -330,14 +335,22 @@ paths:
               $ref: '#/components/schemas/Registration'
       responses:
         '201':
-          description: Пользователь зарегистрирован, сессия открыта.
+          description: Аккаунт создан. Сессия открыта либо требуется отдельный вход (login_required=true).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthResponse'
+                oneOf:
+                  - $ref: '#/components/schemas/AuthResponse'
+                  - $ref: '#/components/schemas/RegistrationRequiresLogin'
           headers:
             Set-Cookie:
               $ref: '#/components/headers/SetSessionCookie'
+        '428':
+          description: Контекст браузера не установлен. Сохраните cookie browser_id из Set-Cookie и повторите запрос.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '400':
           $ref: '#/components/responses/BadBody'
         '405':
@@ -353,6 +366,8 @@ paths:
       operationId: loginUser
       summary: Вход
       description: |-
+        Перед первым запросом нужен контекст браузера: GET /api/authorised устанавливает HttpOnly cookie browser_id
+        (ответ может быть 401). Без browser_id POST возвращает 428 и устанавливает cookie; повторите запрос с ней.
         Проверяет формат email, непустой пароль и bcrypt-хеш. Каждый вход создаёт новую сессию,
         старые сессии пользователя остаются действующими.
         Для неизвестной почты и неверного пароля ответ одинаковый: 401.
@@ -375,6 +390,12 @@ paths:
           headers:
             Set-Cookie:
               $ref: '#/components/headers/SetSessionCookie'
+        '428':
+          description: Контекст браузера не установлен. Сохраните cookie browser_id из Set-Cookie и повторите запрос.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '400':
           $ref: '#/components/responses/BadBody'
         '401':
@@ -2066,7 +2087,10 @@ components:
         по Москве. Отдельного HTTP-запроса для продления не требуется.
         При входе и регистрации Set-Cookie содержит session_id и session_id_<UUID> с одним ID.
         При продлении обновляется только session_id_<UUID>, чтобы задержанный ответ не заменял cookie нового входа.
-        Клиенты без cookie jar могут извлечь session_id при входе и отправлять его до выхода или истечения сессии.
+        Вместе с session_id необходимо отправлять HttpOnly cookie browser_id, установленную до входа.
+        Клиенты без cookie jar должны сохранять обе cookie и передавать их в Cookie; browser_id сам по себе не авторизует.
+        Выход отзывает всё поколение сессий этого браузера, включая сессии из задержанных ответов входа.
+        Сессии другого браузера остаются действующими. Старые сессии без привязки к браузеру поддерживаются до истечения срока.
         При смене аккаунта прежние сессии из cookie запроса отзываются.
         Браузер отправляет cookie с credentials: include. HttpOnly закрывает доступ из JavaScript.
   headers:
@@ -2684,6 +2708,22 @@ components:
         id: 1
         email: viewer@example.com
         username: Кинозритель
+    RegistrationRequiresLogin:
+      type: object
+      required: [user_id, login_required, message]
+      properties:
+        user_id:
+          type: integer
+          format: int64
+          minimum: 1
+        login_required:
+          type: boolean
+        message:
+          type: string
+      example:
+        user_id: 7
+        login_required: true
+        message: Account created. Please log in.
     AuthResponse:
       type: object
       properties:

@@ -17,9 +17,8 @@ import (
 )
 
 const (
-	sessionKeyPrefix     = "session:"
-	refreshMaxAttempts   = 8
-	transactionExecIndex = 2
+	sessionKeyPrefix   = "session:"
+	refreshMaxAttempts = 8
 )
 
 const (
@@ -182,11 +181,14 @@ func (s *RedisSessionStore) logOperation(ctx context.Context, operation string, 
 	s.appLogger.InfoContext(ctx, "session operation completed", fields)
 }
 
+// Refresh продлевает сессию, если с последнего обновления наступил новый день (по Москве).
+// Иначе возвращает текущую сессию без изменений.
 func (s *RedisSessionStore) Refresh(ctx context.Context, sessionID uuid.UUID, expiresAt time.Time) (_ *domain.Session, operationErr error) {
 	started := time.Now()
 	defer func() { s.logOperation(ctx, "session.refresh", started, operationErr) }()
 
 	key := sessionKey(sessionID)
+
 	var result *domain.Session
 
 	err := s.client.Dedicated(func(client rueidis.DedicatedClient) error {
@@ -234,17 +236,21 @@ func (s *RedisSessionStore) Refresh(ctx context.Context, sessionID uuid.UUID, ex
 					client.B().Set().Key(key).Value(string(data)).Xx().PxatMillisecondsTimestamp(current.ExpiresAt.UnixMilli()).Build(),
 					client.B().Exec().Build(),
 				)
+
+				retry := false
+
 				for i, reply := range replies {
-					if err = reply.Error(); err != nil {
-						if i == transactionExecIndex && rueidis.IsRedisNil(err) {
+					if replyErr := reply.Error(); replyErr != nil {
+						if i == len(replies)-1 && rueidis.IsRedisNil(replyErr) {
+							retry = true
 							break
 						}
 
-						return err
+						return replyErr
 					}
 				}
 
-				if rueidis.IsRedisNil(err) {
+				if retry {
 					continue
 				}
 			}
