@@ -6,12 +6,13 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	pgutil "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
@@ -26,7 +27,7 @@ const (
 		(SELECT code FROM role WHERE role.id = account.role_id) AS role_code,
 		(SELECT storage_key FROM file WHERE file.id = account.avatar_file_id) AS avatar_filename
 		FROM account
-		WHERE email = $1 AND deleted_at IS NULL
+		WHERE lower(email) = lower($1) AND deleted_at IS NULL
 	`
 
 	getUserByIDQuery = `
@@ -67,6 +68,7 @@ func (r *PostgresUserRepo) CreateUser(ctx context.Context, user domain.User) (_ 
 	var id int64
 
 	operationLog.Stage = "query"
+
 	err := r.db.QueryRowContext(ctx, createUserQuery, user.Email, user.Username, user.PasswordHash).Scan(&id)
 	if err == nil {
 		return id, nil
@@ -74,7 +76,7 @@ func (r *PostgresUserRepo) CreateUser(ctx context.Context, user domain.User) (_ 
 
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == storage.UniqueViolation {
-		if pgErr.ConstraintName == "account_username_key" {
+		if pgErr.ConstraintName == "account_username_key" || pgErr.ConstraintName == "account_username_lower_key" {
 			return 0, domain.ErrUsernameTaken
 		}
 
@@ -144,9 +146,9 @@ func (r *PostgresUserRepo) UpdateProfile(ctx context.Context, userID int64, user
 
 	if errors.As(err, &pgErr) && pgErr.Code == storage.UniqueViolation {
 		switch pgErr.ConstraintName {
-		case "account_username_key":
+		case "account_username_key", "account_username_lower_key":
 			return domain.User{}, domain.ErrUsernameTaken
-		case "account_email_key":
+		case "account_email_key", "account_email_lower_key":
 			return domain.User{}, domain.ErrUserExists
 		}
 	}

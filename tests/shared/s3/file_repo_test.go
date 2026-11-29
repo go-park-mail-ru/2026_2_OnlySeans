@@ -96,7 +96,7 @@ func TestS3StorageUpload(t *testing.T) {
 				options.BaseEndpoint = aws.String("https://storage.example.com")
 				options.UsePathStyle = true
 			})
-			storage, err := shareds3.NewS3Storage(client, "posters", "", time.Minute, nil)
+			storage, err := shareds3.NewS3Storage(client, "posters", "", time.Minute, nil, "")
 			require.NoError(t, err)
 
 			if tc.stream {

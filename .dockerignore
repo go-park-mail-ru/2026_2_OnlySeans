@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+bin
+coverage
+logs
+.vscode
+
+.redis-password

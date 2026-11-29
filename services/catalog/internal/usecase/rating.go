@@ -53,6 +53,10 @@ func (u *ratingUseCase) SetFilmRating(ctx context.Context, userID domain.UserID,
 		return domain.FilmRating{}, domain.ErrUnauthorized
 	}
 
+	if filmID <= 0 {
+		return domain.FilmRating{}, ErrInvalidFilmID
+	}
+
 	if score < domain.MinFilmRating || score > domain.MaxFilmRating {
 		return domain.FilmRating{}, domain.InvalidFilmRatingLimitsError()
 	}
@@ -93,10 +97,6 @@ func (u *ratingUseCase) GetMyFilmRating(ctx context.Context, userID domain.UserI
 
 	if userID <= 0 {
 		return nil, domain.ErrUnauthorized
-	}
-
-	if filmID <= 0 {
-		return nil, domain.ErrFilmNotFound
 	}
 
 	if err := u.checkFilm(ctx, filmID); err != nil {

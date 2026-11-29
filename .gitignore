@@ -3,5 +3,7 @@ coverage/
 logs/
 .env
 /bin/
+
+.redis-password
 /.42c/
 AGENTS.md

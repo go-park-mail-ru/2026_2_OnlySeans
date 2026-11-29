@@ -27,6 +27,8 @@ type Handlers struct {
 	Assets          assetsHandler
 	Metrics         http.Handler
 	MetricsObserver middleware.HTTPMetrics
+	Releases        releasesHandler
+	Analytics       analyticsHandler
 }
 
 func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, allowedOrigins []string, appLogger logger.Logger) (http.Handler, error) {
@@ -57,6 +59,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if filmsHandler := handlers.Films; filmsHandler != nil {
 		r.HandleFunc("/api/films", filmsHandler.ListFilms).Methods(http.MethodGet)
 		r.HandleFunc("/api/films/{id}", filmsHandler.GetFilm).Methods(http.MethodGet)
+		r.HandleFunc("/api/genres", filmsHandler.ListGenres).Methods(http.MethodGet)
 		r.HandleFunc("/api/films", middleware.WrapMiddlewares(filmsHandler.CreateFilm, adminMiddlewares)).Methods(http.MethodPost)
 		r.HandleFunc("/api/films/{id}", middleware.WrapMiddlewares(filmsHandler.UpdateFilm, adminMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/api/films/{id}", middleware.WrapMiddlewares(filmsHandler.DeleteFilm, adminMiddlewares)).Methods(http.MethodDelete)
@@ -65,7 +68,22 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/api/collections/{id}", filmsHandler.GetCollection).Methods(http.MethodGet)
 	}
 
-	r.HandleFunc("/api/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)
+	if h := handlers.Releases; h != nil {
+		r.HandleFunc("/api/releases", h.List).Methods(http.MethodGet)
+		r.HandleFunc("/api/releases/featured", h.Featured).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}/releases", h.FilmReleases).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}/releases", middleware.WrapMiddlewares(h.Update, catalogEditorMiddlewares)).Methods(http.MethodPatch)
+		r.HandleFunc("/api/me/release-subscriptions", middleware.WrapMiddlewares(h.Subscriptions, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/me/release-subscriptions/{id}", middleware.WrapMiddlewares(h.Subscribe, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me/release-subscriptions/{id}", middleware.WrapMiddlewares(h.Unsubscribe, authenticatedMiddlewares)).Methods(http.MethodDelete)
+		r.HandleFunc("/api/me/notifications", middleware.WrapMiddlewares(h.Notifications, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/me/notifications/{id}/read", middleware.WrapMiddlewares(h.ReadNotification, authenticatedMiddlewares)).Methods(http.MethodPut)
+	}
+
+	if analyticsHandler := handlers.Analytics; analyticsHandler != nil {
+		r.HandleFunc("/api/admin/analytics/genres", middleware.WrapMiddlewares(analyticsHandler.TopGenres, adminMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/admin/analytics/genres/{slug}/age", middleware.WrapMiddlewares(analyticsHandler.GenreAge, adminMiddlewares)).Methods(http.MethodGet)
+	}
 
 	if reviewsHandler := handlers.Reviews; reviewsHandler != nil {
 		r.HandleFunc("/api/films/{id}/reviews", reviewsHandler.ListFilmReviews).Methods(http.MethodGet)
@@ -73,6 +91,8 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.UpdateReview, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.DeleteReview, authenticatedMiddlewares)).Methods(http.MethodDelete)
 	}
+
+	r.HandleFunc("/api/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)
 
 	if ratingsHandler := handlers.Ratings; ratingsHandler != nil {
 		r.HandleFunc("/api/films/{id}/rating", ratingsHandler.GetFilmRating).Methods(http.MethodGet)
@@ -120,7 +140,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 	r.Use(middleware.CaptureMetricsRoute)
 
-	handler, err := middleware.WithCORSAndCSRF(newOpenAPIHandler(r, handlers.Search, appLogger), allowedOrigins)
+	handler, err := middleware.WithCORSAndCSRF(authMiddleware.OptionalAuthenticate(newOpenAPIHandler(r, handlers.Search, appLogger)), allowedOrigins)
 	if err != nil {
 		return nil, err
 	}

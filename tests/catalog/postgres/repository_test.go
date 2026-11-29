@@ -637,7 +637,7 @@ func TestPosterRepoRead(t *testing.T) {
 				query.WillReturnRows(sqlmock.NewRows([]string{"key", "mime", "size", "external_url"}).AddRow("poster.png", "image/png", 123, nil))
 			}
 
-			repo, err := postgres.NewPosterRepo(db, testLogger(t))
+			repo, err := postgres.NewPosterRepo(db, testLogger(t), "", "")
 			require.NoError(t, err)
 			poster, err := repo.GetPoster(t.Context(), 42)
 			require.ErrorIs(t, err, tc.want)

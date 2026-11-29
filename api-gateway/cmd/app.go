@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
+	analyticshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/analytics"
 	assetshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/assets"
 	authhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	fileshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/files"
@@ -19,12 +20,15 @@ import (
 	libraryhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/library"
 	personshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/persons"
 	ratingshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/ratings"
+	releaseshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/releases"
+	reviewshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/reviews"
 	searchhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/search"
 	userhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/user"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/router"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
 	personsclient "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/personscleint"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/reviewsclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/infrastructure/config"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
@@ -35,13 +39,16 @@ import (
 	pbauth "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 	pbcatalog "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 	pbpersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
+	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	pbuser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
+const catalogResponseMaxBytes = 16 * 1024 * 1024
+
 func run(ctx context.Context) error {
 	cfg := config.Load()
-	if cfg.HTTP.Addr == "" || cfg.AuthServiceAddr == "" || cfg.UserServiceAddr == "" || cfg.PersonsServiceAddr == "" || cfg.CatalogServiceAddr == "" {
-		return errors.New("http.addr, auth_service_addr, user_service_addr, persons_service_addr and catalog_service_addr are required")
+	if cfg.HTTP.Addr == "" || cfg.AuthServiceAddr == "" || cfg.UserServiceAddr == "" || cfg.PersonsServiceAddr == "" || cfg.CatalogServiceAddr == "" || cfg.ReviewsServiceAddr == "" || cfg.ReviewsToken == "" {
+		return errors.New("http and all service addresses and reviews token are required")
 	}
 
 	appLogger, err := logger.NewLogger(os.Stdout, logger.LogLevelType(cfg.Logger.Level), "json")
@@ -94,7 +101,10 @@ func run(ctx context.Context) error {
 	}
 
 	catalogConn, err := grpc.NewClient(cfg.CatalogServiceAddr, transport, requestIDs,
-		grpc.WithDefaultCallOptions(grpc.MaxCallSendMsgSize(int(cfg.HTTP.MaxPosterSize)+(1<<20))),
+		grpc.WithDefaultCallOptions(
+			grpc.MaxCallSendMsgSize(int(cfg.HTTP.MaxPosterSize)+(1<<20)),
+			grpc.MaxCallRecvMsgSize(catalogResponseMaxBytes),
+		),
 	)
 	if err != nil {
 		return fmt.Errorf("create Catalog gRPC client: %w", err)
@@ -102,12 +112,23 @@ func run(ctx context.Context) error {
 
 	defer func() { _ = catalogConn.Close() }()
 
+	reviewsConn, err := grpc.NewClient(
+		cfg.ReviewsServiceAddr,
+		transport,
+		grpc.WithChainUnaryInterceptor(grpcutil.UnaryClientRequestID, reviewsclient.Authorize(cfg.ReviewsToken)),
+	)
+	if err != nil {
+		return fmt.Errorf("create Reviews gRPC client: %w", err)
+	}
+
+	defer func() { _ = reviewsConn.Close() }()
 	authConn.Connect()
 	userConn.Connect()
 	personsConn.Connect()
 	catalogConn.Connect()
 
 	catalogClient := catalogclient.NewCatalogClient(pbcatalog.NewCatalogServiceClient(catalogConn))
+	analyticsHandler := analyticshttp.NewHandler(catalogClient, appLogger)
 
 	filmsHandler, err := filmshttp.NewHandler(catalogClient, appLogger)
 	if err != nil {
@@ -119,12 +140,18 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create ratings handler: %w", err)
 	}
 
+	releasesHandler := releaseshttp.NewHandler(pbcatalog.NewReleaseServiceClient(catalogConn), appLogger)
 	libraryHandler := libraryhttp.NewHandler(catalogClient, appLogger)
 	personalRatingHandler := ratingshttp.NewMyRatingHandler(catalogClient, appLogger)
 
 	postersHandler, err := fileshttp.NewPosterHandler(catalogClient, cfg.HTTP.MaxPosterSize, appLogger)
 	if err != nil {
 		return fmt.Errorf("create posters handler: %w", err)
+	}
+
+	reviewsHandler, err := reviewshttp.NewHandler(reviewsclient.New(reviewspb.NewReviewsServiceClient(reviewsConn)), appLogger)
+	if err != nil {
+		return fmt.Errorf("create reviews handler: %w", err)
 	}
 
 	authClient := authclient.NewAuthClient(pbauth.NewAuthServiceClient(authConn))
@@ -149,6 +176,7 @@ func run(ctx context.Context) error {
 	avatarHandler := userhttp.NewAvatarHandler(userClient, appLogger)
 	searchHandler := searchhttp.NewHandler(catalogSearchClient, personSearchClient, appLogger)
 	authMiddleware := middleware.NewAuthMiddleware(authClient, userClient, appLogger)
+	authMiddleware.CookieSecure = cfg.HTTP.CookieSecure
 
 	appMetrics := metrics.New()
 
@@ -156,6 +184,9 @@ func run(ctx context.Context) error {
 		Metrics:         appMetrics.Handler(),
 		MetricsObserver: appMetrics,
 		Auth:            authHandler,
+		Releases:        releasesHandler,
+		Analytics:       analyticsHandler,
+		Reviews:         reviewsHandler,
 		Search:          searchHandler,
 		Assets:          assetsHandler,
 		Files:           avatarHandler,
@@ -176,16 +207,17 @@ func run(ctx context.Context) error {
 		Addr:              cfg.HTTP.Addr,
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       5 * time.Second,
-		WriteTimeout:      10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      30 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 
 	serverErr := make(chan error, 1)
 
 	go func() {
-		appLogger.Info("Gateway HTTP server starting", map[string]any{"address": server.Addr})
-
+		appLogger.Info("Gateway HTTP server starting", map[string]any{
+			"address": server.Addr,
+		})
 		serverErr <- server.ListenAndServe()
 	}()
 

@@ -3,6 +3,7 @@ package personsclient
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	pbPersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
@@ -54,7 +55,7 @@ func (p *personClient) CreatePerson(ctx context.Context, firstName, lastName str
 		case codes.InvalidArgument:
 			return 0, ErrInvalidArgument
 		default:
-			return 0, ErrInternal
+			return 0, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 
@@ -72,7 +73,7 @@ func (p *personClient) GetByID(ctx context.Context, personID int64) (*pbPersons.
 		case codes.InvalidArgument:
 			return nil, ErrInvalidArgument
 		default:
-			return nil, ErrInternal
+			return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 
@@ -89,7 +90,7 @@ func (p *personClient) ListPersons(ctx context.Context, limit, offset int) (*pbP
 		case codes.InvalidArgument:
 			return nil, ErrInvalidArgument
 		default:
-			return nil, ErrInternal
+			return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 
@@ -116,7 +117,7 @@ func (p *personClient) UpdatePerson(ctx context.Context, personID int64, firstNa
 		case codes.InvalidArgument:
 			return nil, ErrInvalidArgument
 		default:
-			return nil, ErrInternal
+			return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 
@@ -134,7 +135,7 @@ func (p *personClient) GetFilmPersons(ctx context.Context, filmID int64) (*pbPer
 		case codes.InvalidArgument:
 			return nil, ErrInvalidArgument
 		default:
-			return nil, ErrInternal
+			return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 
@@ -152,7 +153,7 @@ func (p *personClient) DeletePerson(ctx context.Context, personID int64) error {
 		case codes.InvalidArgument:
 			return ErrInvalidArgument
 		default:
-			return ErrInternal
+			return fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 
@@ -170,7 +171,7 @@ func (p *personClient) GetPersonCatalog(ctx context.Context, personID int64) (*p
 		case codes.InvalidArgument:
 			return nil, ErrInvalidArgument
 		default:
-			return nil, ErrInternal
+			return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 

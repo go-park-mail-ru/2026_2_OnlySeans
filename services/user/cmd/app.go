@@ -7,6 +7,8 @@ import (
 	"net"
 	"os"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/filecleanup"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awss3 "github.com/aws/aws-sdk-go-v2/service/s3"
 	"google.golang.org/grpc"
@@ -60,7 +62,7 @@ func run(ctx context.Context) error {
 	}
 
 	storage, err := s3.NewS3Storage(
-		s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.AvatarURLLifetime, appLogger, appMetrics,
+		s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.AvatarURLLifetime, appLogger, cfg.S3.Endpoint, appMetrics,
 	)
 	if err != nil {
 		return fmt.Errorf("create S3 storage: %w", err)
@@ -77,8 +79,14 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("check S3 bucket %q: %w", cfg.S3.Bucket, err)
 	}
 
+	workerCtx, stopWorker := context.WithCancel(ctx)
+	workerDone := make(chan struct{})
+
+	go func() { defer close(workerDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
+
+	defer func() { stopWorker(); <-workerDone }()
 	userRepo := userpostgres.NewPostgresUserRepo(db, appLogger, appMetrics)
-	avatarRepo := userpostgres.NewPostgresAvatarRepo(db, appLogger, appMetrics)
+	avatarRepo := userpostgres.NewPostgresAvatarRepo(db, appLogger, cfg.S3.Bucket, cfg.S3.Endpoint, appMetrics)
 	profileRepo := userpostgres.NewProfileRepo(db, appLogger, appMetrics)
 
 	files := users3.NewFileStorage(storage)

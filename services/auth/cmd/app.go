@@ -48,7 +48,7 @@ func run(ctx context.Context) error {
 
 	defer closeMetrics()
 
-	redisClient, err := redis.NewClientWithPing(ctx, cfg.Redis.URL)
+	redisClient, err := redis.NewClientWithPing(ctx, cfg.Redis)
 	if err != nil {
 		return fmt.Errorf("connect to Redis: %w", err)
 	}

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httprequest"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
@@ -17,8 +19,10 @@ import (
 )
 
 const (
-	SessionCookieName = "session_id"
-	roleUser          = "reader"
+	SessionCookieName  = "session_id"
+	roleUser           = "reader"
+	requestBodyField   = "body"
+	authOperationField = "operation"
 )
 
 type AuthHandler struct {
@@ -47,8 +51,8 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	var req registerRequest
 	if err := httprequest.DecodeJSON(w, r, &req); err != nil {
-		httprequest.LogRejected(l, r, "body", err)
-		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid request body", l)
+		httprequest.LogRejected(l, r, requestBodyField, err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, httprequest.ErrInvalidBody.Error(), l)
 
 		return
 	}
@@ -64,18 +68,32 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 	user, err := h.userClient.GetByID(ctx, userID)
 	if err != nil {
-		writeRegisterError(ctx, w, err, l)
+		writeRegistrationWithoutSession(ctx, w, userID, err, l)
 		return
 	}
 
 	session, err := h.authClient.IssueSession(ctx, userID, roleUser)
 	if err != nil {
-		writeRegisterError(ctx, w, err, l)
+		writeRegistrationWithoutSession(ctx, w, userID, err, l)
 		return
 	}
 
-	h.setSessionCookie(w, session.GetId(), session.GetExpiresAt().AsTime())
+	if err := h.startSession(w, r, session.GetId(), session.GetExpiresAt().AsTime()); err != nil {
+		writeRegistrationWithoutSession(ctx, w, userID, err, l)
+		return
+	}
+
 	httpresponse.WriteJSONContext(ctx, w, http.StatusCreated, toAuthResponse(user), l)
+}
+
+func writeRegistrationWithoutSession(ctx context.Context, w http.ResponseWriter, userID int64, err error, appLogger logger.Logger) {
+	logAuthFailure(ctx, appLogger, "register.session", err)
+	w.Header().Set("Cache-Control", "private, no-store")
+	httpresponse.WriteJSONContext(ctx, w, http.StatusCreated, registrationRequiresLoginResponse{
+		UserID:        userID,
+		LoginRequired: true,
+		Message:       "Account created. Please log in.",
+	}, appLogger)
 }
 
 func writeRegisterError(ctx context.Context, w http.ResponseWriter, err error, appLogger logger.Logger) {
@@ -105,8 +123,8 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 	var req loginRequest
 	if err := httprequest.DecodeJSON(w, r, &req); err != nil {
-		httprequest.LogRejected(l, r, "body", err)
-		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid request body", l)
+		httprequest.LogRejected(l, r, requestBodyField, err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, httprequest.ErrInvalidBody.Error(), l)
 
 		return
 	}
@@ -125,7 +143,11 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.setSessionCookie(w, session.GetId(), session.GetExpiresAt().AsTime())
+	if err := h.startSession(w, r, session.GetId(), session.GetExpiresAt().AsTime()); err != nil {
+		writeLoginError(ctx, w, err, l)
+		return
+	}
+
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, toAuthResponse(user), l)
 }
 
@@ -152,40 +174,49 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if cookie, err := r.Cookie(SessionCookieName); err == nil {
-		if err := h.authClient.Logout(ctx, cookie.Value); err != nil {
-			logAuthFailure(ctx, l, "logout", err)
-			httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
-			return
-		}
+	if err := h.revokeSessions(r, ""); err != nil {
+		logAuthFailure(ctx, l, "logout", err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
+
+		return
 	}
 
-	h.clearSessionCookie(w)
+	w.Header().Set("Cache-Control", "private, no-store")
+	sessioncookie.Clear(w, r, h.CookieSecure)
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *AuthHandler) setSessionCookie(w http.ResponseWriter, sessionID string, expiresAt time.Time) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
-		Value:    sessionID,
-		Path:     "/",
-		Expires:  expiresAt,
-		HttpOnly: true,
-		Secure:   h.CookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, sessionID string, expiresAt time.Time) error {
+	w.Header().Set("Cache-Control", "private, no-store")
+
+	if err := h.revokeSessions(r, sessionID); err != nil {
+		return errors.Join(err, h.authClient.Logout(r.Context(), sessionID))
+	}
+
+	sessioncookie.ClearScoped(w, r, sessionID, h.CookieSecure)
+	sessioncookie.SetLogin(w, sessionID, expiresAt, h.CookieSecure)
+
+	return nil
 }
 
-func (h *AuthHandler) clearSessionCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		Secure:   h.CookieSecure,
-		SameSite: http.SameSiteLaxMode,
-	})
+func (h *AuthHandler) revokeSessions(r *http.Request, keep string) error {
+	seen := map[string]bool{keep: true}
+	var result error
+
+	for _, cookie := range sessioncookie.Candidates(r) {
+		if seen[cookie.Value] {
+			continue
+		}
+
+		seen[cookie.Value] = true
+
+		if err := h.authClient.Logout(r.Context(), cookie.Value); err != nil && !errors.Is(err, authclient.ErrSessionNotFound) {
+			result = errors.Join(result, err)
+		}
+	}
+
+	return result
 }
 
 func (h *AuthHandler) Authorised(w http.ResponseWriter, r *http.Request) {
@@ -202,6 +233,7 @@ func (h *AuthHandler) Authorised(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logAuthFailure(ctx, l, "authorised.get_user", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
+
 		return
 	}
 
@@ -223,7 +255,8 @@ func logAuthFailure(ctx context.Context, appLogger logger.Logger, operation stri
 	if appLogger == nil {
 		return
 	}
+
 	fields := grpcutil.ErrorFields(err)
-	fields["operation"] = operation
+	fields[authOperationField] = operation
 	appLogger.ErrorContext(ctx, "authentication request failed", fields)
 }

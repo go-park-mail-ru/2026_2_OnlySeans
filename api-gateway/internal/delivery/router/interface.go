@@ -4,12 +4,18 @@ import "net/http"
 
 type filmsHandler interface {
 	ListFilms(http.ResponseWriter, *http.Request)
+	ListGenres(http.ResponseWriter, *http.Request)
 	GetFilm(http.ResponseWriter, *http.Request)
 	CreateFilm(http.ResponseWriter, *http.Request)
 	UpdateFilm(http.ResponseWriter, *http.Request)
 	DeleteFilm(http.ResponseWriter, *http.Request)
 	ListCollections(http.ResponseWriter, *http.Request)
 	GetCollection(http.ResponseWriter, *http.Request)
+}
+
+type analyticsHandler interface {
+	TopGenres(http.ResponseWriter, *http.Request)
+	GenreAge(http.ResponseWriter, *http.Request)
 }
 
 type reviewsHandler interface {
@@ -66,4 +72,16 @@ type personCatalogHandler interface {
 
 type assetsHandler interface {
 	GetAsset(http.ResponseWriter, *http.Request)
+}
+
+type releasesHandler interface {
+	List(http.ResponseWriter, *http.Request)
+	Featured(http.ResponseWriter, *http.Request)
+	FilmReleases(http.ResponseWriter, *http.Request)
+	Update(http.ResponseWriter, *http.Request)
+	Subscriptions(http.ResponseWriter, *http.Request)
+	Subscribe(http.ResponseWriter, *http.Request)
+	Unsubscribe(http.ResponseWriter, *http.Request)
+	Notifications(http.ResponseWriter, *http.Request)
+	ReadNotification(http.ResponseWriter, *http.Request)
 }

@@ -30,6 +30,13 @@ type authResponse struct {
 	User userResponse `json:"user"`
 }
 
+//easyjson:json
+type registrationRequiresLoginResponse struct {
+	UserID        int64  `json:"user_id"`
+	LoginRequired bool   `json:"login_required"`
+	Message       string `json:"message"`
+}
+
 func toAuthResponse(user *pbUser.User) authResponse {
 	return authResponse{
 		User: userResponse{

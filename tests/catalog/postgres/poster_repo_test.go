@@ -76,7 +76,7 @@ func TestPostgresPosterRepoSave(t *testing.T) {
 				require.NoError(t, db.Close())
 			})
 
-			repo, err := postgres.NewPosterRepo(db, testLogger(t))
+			repo, err := postgres.NewPosterRepo(db, testLogger(t), "", "")
 			require.NoError(t, err)
 
 			poster := domain.PosterFile{

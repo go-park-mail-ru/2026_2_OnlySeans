@@ -4,15 +4,17 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/repository"
-	"github.com/google/uuid"
 )
 
 type SessionUseCase interface {
 	Create(ctx context.Context, userID domain.UserID, role string) (domain.Session, error)
 	Check(ctx context.Context, id uuid.UUID) (domain.Session, error)
 	Delete(ctx context.Context, id uuid.UUID) error
+	Refresh(ctx context.Context, id uuid.UUID) (domain.Session, error)
 }
 
 type sessionUseCase struct {
@@ -34,17 +36,23 @@ func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role 
 		s.metrics.RecordBusinessOutcome("auth.session.create", operationErr == nil)
 	}()
 
-	sessionID := uuid.New()
-	expiresAt := time.Now().Add(s.sessionTTL)
-
-	session := domain.Session{
-		ID:        sessionID,
-		UserID:    userID,
-		Role:      role,
-		ExpiresAt: expiresAt,
+	sessionID, err := uuid.NewV7()
+	if err != nil {
+		return domain.Session{}, err
 	}
 
-	err := s.sessionRepo.Create(ctx, session)
+	now := time.Now()
+	expiresAt := now.Add(s.sessionTTL)
+
+	session := domain.Session{
+		ID:              sessionID,
+		UserID:          userID,
+		Role:            role,
+		ExpiresAt:       expiresAt,
+		LastRefreshedAt: now,
+	}
+
+	err = s.sessionRepo.Create(ctx, session)
 	if err != nil {
 		return domain.Session{}, err
 	}
@@ -61,6 +69,7 @@ func (s *sessionUseCase) Check(ctx context.Context, id uuid.UUID) (_ domain.Sess
 	if err != nil {
 		return domain.Session{}, err
 	}
+
 	if session == nil {
 		return domain.Session{}, domain.ErrSessionNotFound
 	}
@@ -78,4 +87,21 @@ func (s *sessionUseCase) Delete(ctx context.Context, id uuid.UUID) (operationErr
 	}()
 
 	return s.sessionRepo.Delete(ctx, id)
+}
+
+func (s *sessionUseCase) Refresh(ctx context.Context, id uuid.UUID) (domain.Session, error) {
+	session, err := s.sessionRepo.Refresh(ctx, id, time.Now().Add(s.sessionTTL))
+	if err != nil {
+		return domain.Session{}, err
+	}
+
+	if session == nil {
+		return domain.Session{}, domain.ErrSessionNotFound
+	}
+
+	if !session.ExpiresAt.After(time.Now()) {
+		return domain.Session{}, domain.ErrSessionExpired
+	}
+
+	return *session, nil
 }

@@ -17,6 +17,7 @@ import (
 	catalogpostgres "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
 	catalogs3 "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/s3"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/filecleanup"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
@@ -68,7 +69,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create S3 client: %w", err)
 	}
 
-	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger, appMetrics)
+	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger, cfg.S3.Endpoint, appMetrics)
 	if err != nil {
 		return fmt.Errorf("create S3 storage: %w", err)
 	}
@@ -94,7 +95,9 @@ func run(ctx context.Context) error {
 	libraryRepo := catalogpostgres.NewLibraryRepo(db, appLogger, appMetrics)
 	preferencesRepo := catalogpostgres.NewPreferencesRepo(db, appLogger, appMetrics)
 
-	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, appMetrics)
+	analyticsRepo := catalogpostgres.NewAnalyticsRepo(db, appLogger)
+
+	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, cfg.S3.Bucket, cfg.S3.Endpoint, appMetrics)
 	if err != nil {
 		return fmt.Errorf("create poster repository: %w", err)
 	}
@@ -120,12 +123,27 @@ func run(ctx context.Context) error {
 		usecase.NewLibraryUseCase(libraryRepo, appMetrics),
 		usecase.NewPreferencesUseCase(preferencesRepo, appMetrics),
 		posters,
+		usecase.NewAnalyticsUseCase(analyticsRepo),
 	)
 
 	server, err := cataloggrpc.NewServer(handler, cfg.S3.MaxPosterSize, grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("catalog", appLogger)))
 	if err != nil {
 		return fmt.Errorf("create catalog gRPC server: %w", err)
 	}
+
+	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger)
+	releases := usecase.NewReleaseUseCase(releaseRepo, posterStorage)
+	pbcatalog.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases))
+
+	workerCtx, stopWorker := context.WithCancel(ctx)
+	workerDone := make(chan struct{})
+
+	go func() { defer close(workerDone); releases.RunReminders(workerCtx, appLogger) }()
+
+	cleanupDone := make(chan struct{})
+	go func() { defer close(cleanupDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
+
+	defer func() { stopWorker(); <-workerDone; <-cleanupDone }()
 	defer server.Stop()
 
 	personsConn, err := grpc.NewClient(cfg.PersonsServiceAddr, grpc.WithTransportCredentials(insecure.NewCredentials()),

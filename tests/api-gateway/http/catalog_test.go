@@ -25,6 +25,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	analyticshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/analytics"
 	authhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	fileshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/files"
 	filmshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/films"
@@ -49,7 +50,7 @@ type authStub struct {
 }
 
 func (s authStub) CheckSession(context.Context, string) (authclient.SessionInfo, error) {
-	return authclient.SessionInfo{
+	return authclient.SessionInfo{LastRefreshedAt: time.Now(),
 		UserID: 7,
 		Role:   s.role,
 	}, nil
@@ -174,6 +175,7 @@ func testGateway(t *testing.T, expected []rpcExpectation, role string) (http.Han
 		Library:        libraryhttp.NewHandler(client, appLogger),
 		Posters:        posters,
 		PersonCatalog:  people,
+		Analytics:      analyticshttp.NewHandler(client, appLogger),
 	}, middleware.NewAuthMiddleware(auth, users, appLogger), []string{"http://localhost:8000"}, appLogger)
 	require.NoError(t, err)
 
@@ -284,15 +286,26 @@ func TestCatalogHTTPContract(t *testing.T) {
 			name:   "film details",
 			method: http.MethodGet,
 			path:   "/api/films/42",
-			rpc: []rpcExpectation{{
-				method: "GetFilm",
-				request: &pb.GetFilmRequest{
-					FilmId: 42,
+			rpc: []rpcExpectation{
+				{
+					method: "GetFilm",
+					request: &pb.GetFilmRequest{
+						FilmId: 42,
+					},
+					response: &pb.GetFilmResponse{
+						Film: film,
+					},
 				},
-				response: &pb.GetFilmResponse{
-					Film: film,
+				{
+					method: "RecordFilmOpen",
+					request: &pb.RecordFilmOpenRequest{
+						VisitorPublicId: "test_visitor_id_123456",
+						AccountId:       proto.Int64(7),
+						FilmId:          42,
+					},
+					response: &emptypb.Empty{},
 				},
-			}},
+			},
 			status: 200,
 			json:   `{"film":{"id":42,"title":"Film","film_type":"movie","release_year":2020,"age_limit":12,"genres":[]}}`,
 		},
@@ -703,6 +716,22 @@ func TestCatalogHTTPContract(t *testing.T) {
 			json:   `{"error":"age_limit is required: invalid film input"}`,
 		},
 		{
+			name:   "oversized film body",
+			method: http.MethodPost,
+			path:   "/api/films",
+			body:   `{"description":"` + strings.Repeat("x", 1<<20) + `"}`,
+			status: http.StatusRequestEntityTooLarge,
+			json:   `{"error":"request body exceeds 1 MiB"}`,
+		},
+		{
+			name:   "oversized film body after first JSON value",
+			method: http.MethodPut,
+			path:   "/api/films/42",
+			body:   `{"title":"Film"}` + strings.Repeat(" ", 1<<20),
+			status: http.StatusRequestEntityTooLarge,
+			json:   `{"error":"request body exceeds 1 MiB"}`,
+		},
+		{
 			name:      "missing session",
 			method:    http.MethodGet,
 			path:      "/api/me/library",
@@ -724,7 +753,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 			path:   "/api/me/preferences",
 			body:   `{"key":"frame:catalog-view","value":"invalid"}`,
 			status: 400,
-			json:   `{"error":"Проверьте данные запроса."}`,
+			json:   `{"error":"invalid request data"}`,
 		},
 		{
 			name:   "missing film error",
@@ -756,7 +785,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 				err: status.Error(codes.NotFound, "film not found"),
 			}},
 			status: 404,
-			json:   `{"error":"Фильм не найден."}`,
+			json:   `{"error":"film not found"}`,
 		},
 		{
 			name:        "oversized poster error",
@@ -818,6 +847,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 					Value: "test-session",
 				})
 			}
+			request.AddCookie(&http.Cookie{Name: filmshttp.VisitorCookieName, Value: "test_visitor_id_123456"})
 
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, request)

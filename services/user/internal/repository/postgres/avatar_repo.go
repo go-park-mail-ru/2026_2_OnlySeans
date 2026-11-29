@@ -43,14 +43,18 @@ const (
 )
 
 type PostgresAvatarRepo struct {
+	endpoint   string
+	bucket     string
 	db         pgutil.DB
 	operations storage.OperationRecorder
 }
 
 var _ repository.AvatarRepository = (*PostgresAvatarRepo)(nil)
 
-func NewPostgresAvatarRepo(db pgutil.DB, appLogger logger.Logger, observers ...storage.ExternalObserver) *PostgresAvatarRepo {
-	return &PostgresAvatarRepo{db: db, operations: storage.NewOperationRecorder(appLogger, observers...)}
+func NewPostgresAvatarRepo(db pgutil.DB, appLogger logger.Logger, bucket, endpoint string, observers ...storage.ExternalObserver) *PostgresAvatarRepo {
+	return &PostgresAvatarRepo{
+		db: db, bucket: bucket, endpoint: endpoint, operations: storage.NewOperationRecorder(appLogger, observers...),
+	}
 }
 
 func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file domain.AvatarFile) (operationErr error) {
@@ -68,16 +72,33 @@ func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file 
 	defer tx.Rollback()
 
 	var accountID int64
+
 	err = tx.QueryRowContext(ctx, lockAvatarAccountQuery, userID).Scan(&accountID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.ErrUserNotFound
 	}
+
 	if err != nil {
 		return fmt.Errorf("lock avatar account: %w", err)
 	}
 
 	var fileID int64
-	err = tx.QueryRowContext(ctx, insertAvatarFileQuery, file.Filename, file.ContentType, file.Size, accountID).Scan(&fileID)
+	query := insertAvatarFileQuery
+	args := []any{file.Filename, file.ContentType, file.Size, accountID}
+
+	if r.bucket != "" {
+		query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket) VALUES($1,$2,$3,$4,$5) RETURNING id`
+
+		args = append(args, r.bucket)
+
+		if r.endpoint != "" {
+			query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket,storage_endpoint) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`
+
+			args = append(args, r.endpoint)
+		}
+	}
+
+	err = tx.QueryRowContext(ctx, query, args...).Scan(&fileID)
 	if err != nil {
 		return fmt.Errorf("insert avatar file: %w", err)
 	}
@@ -85,9 +106,11 @@ func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file 
 	if _, err := tx.ExecContext(ctx, attachAvatarQuery, fileID, accountID); err != nil {
 		return fmt.Errorf("attach avatar to account: %w", err)
 	}
+
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit avatar transaction: %w: %w", domain.ErrCommitUnknown, err)
 	}
+
 	return nil
 }
 
@@ -101,13 +124,16 @@ func (r *PostgresAvatarRepo) GetAvatar(ctx context.Context, userID int64) (_ *do
 
 	var filename, contentType sql.NullString
 	var size sql.NullInt64
+
 	err := r.db.QueryRowContext(ctx, getAvatarQuery, userID).Scan(&filename, &contentType, &size)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrUserNotFound
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("get account avatar: %w", err)
 	}
+
 	if !filename.Valid {
 		return nil, domain.ErrAvatarNotFound
 	}
@@ -128,12 +154,15 @@ func (r *PostgresAvatarRepo) DeleteAvatar(ctx context.Context, userID int64) (op
 	}()
 
 	var accountID int64
+
 	err := r.db.QueryRowContext(ctx, detachAvatarQuery, userID).Scan(&accountID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.ErrUserNotFound
 	}
+
 	if err != nil {
 		return fmt.Errorf("detach account avatar: %w", err)
 	}
+
 	return nil
 }

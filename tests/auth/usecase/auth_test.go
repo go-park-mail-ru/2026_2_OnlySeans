@@ -15,44 +15,31 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
-func TestLoginPreservesEmailCase(t *testing.T) {
+func TestLoginTrimsEmailBeforeLookup(t *testing.T) {
 	tests := []struct {
 		name        string
-		storedEmail string
 		email       string
 		lookupEmail string
-		wantErr     error
 	}{
 		{
 			name:        "mixed case",
-			storedEmail: "Mixed@example.test",
 			email:       "Mixed@example.test",
 			lookupEmail: "Mixed@example.test",
 		},
 		{
 			name:        "lower case",
-			storedEmail: "reader@example.test",
 			email:       "reader@example.test",
 			lookupEmail: "reader@example.test",
 		},
 		{
 			name:        "upper case",
-			storedEmail: "READER@EXAMPLE.TEST",
 			email:       "READER@EXAMPLE.TEST",
 			lookupEmail: "READER@EXAMPLE.TEST",
 		},
 		{
 			name:        "surrounding whitespace",
-			storedEmail: "Mixed@example.test",
 			email:       "  Mixed@example.test\t",
 			lookupEmail: "Mixed@example.test",
-		},
-		{
-			name:        "different case remains a different email",
-			storedEmail: "Mixed@example.test",
-			email:       "mixed@example.test",
-			lookupEmail: "mixed@example.test",
-			wantErr:     domain.ErrInvalidCredentials,
 		},
 	}
 	for _, tt := range tests {
@@ -72,30 +59,15 @@ func TestLoginPreservesEmailCase(t *testing.T) {
 				Role:   string(user.Role),
 			}
 
-			var lookupErr error
-			if tt.wantErr != nil {
-				lookupErr = domain.ErrUserNotFound
-			}
-
-			users.EXPECT().GetUserByEmail(t.Context(), tt.lookupEmail).Return(user, lookupErr)
-
-			if tt.wantErr == nil {
-				gomock.InOrder(
-					verifier.EXPECT().Verify("Password1", "stored hash").Return(nil),
-					sessions.EXPECT().Create(t.Context(), user.ID, string(user.Role)).Return(session, nil),
-				)
-			}
+			gomock.InOrder(
+				users.EXPECT().GetUserByEmail(t.Context(), tt.lookupEmail).Return(user, nil),
+				verifier.EXPECT().Verify("Password1", "stored hash").Return(nil),
+				sessions.EXPECT().Create(t.Context(), user.ID, string(user.Role)).Return(session, nil),
+			)
 
 			uc := usecase.NewAuthUseCase(users, sessions, verifier, metrics.New())
 
 			got, err := uc.Login(t.Context(), tt.email, "Password1")
-			if tt.wantErr != nil {
-				require.ErrorIs(t, err, tt.wantErr)
-				require.Nil(t, got)
-
-				return
-			}
-
 			require.NoError(t, err)
 			require.Equal(t, &session, got)
 		})

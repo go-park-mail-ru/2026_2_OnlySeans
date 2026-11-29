@@ -91,11 +91,17 @@ func (h *CatalogHandler) GetPersonCatalog(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	cache := make(map[int64]json.RawMessage, len(result.GetFilms()))
 	for _, credit := range result.GetFilms() {
-		film, err := h.films.GetFilmJSON(r.Context(), credit.GetFilmId())
-		if err != nil {
-			writePersonError(r.Context(), w, err, h.appLogger)
-			return
+		film, ok := cache[credit.GetFilmId()]
+		if !ok {
+			var err error
+			film, err = h.films.GetFilmJSON(r.Context(), credit.GetFilmId())
+			if err != nil {
+				writePersonError(r.Context(), w, err, h.appLogger)
+				return
+			}
+			cache[credit.GetFilmId()] = film
 		}
 
 		films = append(films, catalogFilmDTO{

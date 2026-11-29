@@ -40,11 +40,9 @@ SELECT pg_temp.expect(3, 'обратная пара в similar_film запрещ
            (SELECT max(similar_film_id) FROM similar_film),
            (SELECT min(film_id) FROM similar_film)), true);
 
-SELECT pg_temp.expect(4, 'повторный прокат разрешён',
-    format($sql$INSERT INTO film_release (film_id, country_id, release_type, release_date)
-                VALUES (%s, %s, 'cinema', DATE '2030-01-01')$sql$,
-           (SELECT film_id FROM film_release LIMIT 1),
-           (SELECT country_id FROM film_release LIMIT 1)), false);
+SELECT pg_temp.expect(4, 'некорректная дата премьеры в РФ запрещена',
+    format($sql$UPDATE film SET russia_premiere_date = DATE '1800-01-01' WHERE id = %s$sql$,
+           (SELECT id FROM film LIMIT 1)), true);
 
 SELECT pg_temp.expect(5, 'два постера с одним sort_order запрещены',
     format($sql$INSERT INTO film_file (film_id, file_id, file_role, sort_order)
@@ -198,8 +196,8 @@ SELECT pg_temp.expect(24, 'блокировка после окончания п
 SELECT pg_temp.expect(25, 'самоблокировка запрещена',
     format($sql$INSERT INTO account_ban (account_id, moderator_id, reason, active_during)
                 VALUES (%s, %s, 'Проверка', tstzrange(now(), now() + interval '1 day'))$sql$,
-           (SELECT moderator_id FROM account_ban LIMIT 1),
-           (SELECT moderator_id FROM account_ban LIMIT 1)), true);
+           (SELECT account_id FROM account_ban LIMIT 1),
+           (SELECT account_id FROM account_ban LIMIT 1)), true);
 
 SELECT pg_temp.expect(26, 'правка фильма пишет версию',
     format('UPDATE film SET title = title || %L WHERE id = %s', ' (ред.)',

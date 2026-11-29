@@ -35,11 +35,13 @@ const (
 )
 
 type PosterRepo struct {
+	endpoint   string
+	bucket     string
 	operations storage.OperationRecorder
 	db         *sql.DB
 }
 
-func NewPosterRepo(db *sql.DB, appLogger logger.Logger, observers ...storage.ExternalObserver) (*PosterRepo, error) {
+func NewPosterRepo(db *sql.DB, appLogger logger.Logger, bucket, endpoint string, observers ...storage.ExternalObserver) (*PosterRepo, error) {
 	if db == nil {
 		return nil, errors.New("poster database is nil")
 	}
@@ -49,6 +51,7 @@ func NewPosterRepo(db *sql.DB, appLogger logger.Logger, observers ...storage.Ext
 	}
 
 	return &PosterRepo{
+		bucket: bucket, endpoint: endpoint,
 		operations: storage.NewOperationRecorder(appLogger, observers...),
 		db:         db,
 	}, nil
@@ -91,15 +94,23 @@ func (r *PosterRepo) SavePoster(
 
 	var fileID int64
 	operationLog.Stage = "query"
+	query := insertPosterFileQuery
+	args := []any{poster.Filename, poster.ContentType, poster.Size, userID}
 
-	err = tx.QueryRowContext(
-		ctx,
-		insertPosterFileQuery,
-		poster.Filename,
-		poster.ContentType,
-		poster.Size,
-		userID,
-	).Scan(&fileID)
+	if r.bucket != "" {
+		query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket) VALUES($1,$2,$3,$4,$5) RETURNING id`
+
+		args = append(args, r.bucket)
+
+		if r.endpoint != "" {
+			query = `INSERT INTO file(storage_key,mime_type,size_bytes,created_by,storage_bucket,storage_endpoint) VALUES($1,$2,$3,$4,$5,$6) RETURNING id`
+
+			args = append(args, r.endpoint)
+		}
+	}
+
+	err = tx.QueryRowContext(ctx, query, args...).Scan(&fileID)
+
 	if err != nil {
 		return fmt.Errorf("insert poster metadata: %w", err)
 	}

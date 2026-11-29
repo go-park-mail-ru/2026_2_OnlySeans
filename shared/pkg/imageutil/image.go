@@ -17,7 +17,7 @@ var (
 const (
 	MaxDimension       = 2000
 	MaxAvatarSize      = 5 << 20
-	maxAvatarDimension = 4096
+	maxAvatarDimension = 2048
 )
 
 func Validate(data []byte) (string, error) {

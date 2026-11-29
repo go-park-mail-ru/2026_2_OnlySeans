@@ -78,7 +78,9 @@ func TestLoginErrors(t *testing.T) {
 				}, tt.userErr).Times(tt.userCalls)
 			}
 
-			if tt.verifyCalls != 0 {
+			if errors.Is(tt.userErr, domain.ErrUserNotFound) {
+				verifier.EXPECT().Verify(tt.password, gomock.Not("stored hash")).Return(passwordutil.ErrPasswordMismatch)
+			} else if tt.verifyCalls != 0 {
 				verifier.EXPECT().Verify(tt.password, "stored hash").Return(tt.verifyErr).Times(tt.verifyCalls)
 			}
 

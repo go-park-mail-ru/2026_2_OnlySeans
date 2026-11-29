@@ -60,11 +60,9 @@ WITH query_words AS (
         FROM film_rating AS fr
         WHERE fr.film_id = f.id AND ($18::boolean OR $15::double precision IS NOT NULL OR $16::double precision IS NOT NULL)
     ) AS rating ON true
-    LEFT JOIN LATERAL (
-        SELECT min(fr.release_date) AS release_date
-        FROM film_release AS fr
-        WHERE fr.film_id = f.id AND ($18 OR $13::date IS NOT NULL OR $14::date IS NOT NULL)
-    ) AS release ON true
+    CROSS JOIN LATERAL (
+        SELECT LEAST(f.world_premiere_date, f.russia_premiere_date) AS release_date
+    ) AS release
     LEFT JOIN LATERAL (
         SELECT count(*) AS review_count
         FROM review AS r

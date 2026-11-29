@@ -80,3 +80,15 @@ func TestLogin(t *testing.T) {
 		})
 	}
 }
+
+func TestLogoutMapsRevokedOrMismatchedBrowserSessions(t *testing.T) {
+	for _, failure := range []error{domain.ErrSessionNotFound, domain.ErrSessionExpired} {
+		t.Run(failure.Error(), func(t *testing.T) {
+			uc := mocks.NewMockAuthUseCase(gomock.NewController(t))
+			id := uuid.New()
+			uc.EXPECT().Logout(t.Context(), id).Return(fmt.Errorf("delete: %w", failure))
+			_, err := authgrpc.NewAuthHandler(uc).Logout(t.Context(), &pb.LogoutRequest{SessionId: id.String()})
+			require.Equal(t, codes.NotFound, status.Code(err))
+		})
+	}
+}

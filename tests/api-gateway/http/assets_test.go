@@ -41,6 +41,13 @@ func TestGatewayStaticAssets(t *testing.T) {
 			wantCalls:  1,
 		},
 		{
+			name:       "person photo",
+			path:       "/static/person/test.jpg",
+			s3Status:   http.StatusOK,
+			wantStatus: http.StatusOK,
+			wantCalls:  1,
+		},
+		{
 			name:       "missing object",
 			path:       "/static/collections/cover.png",
 			s3Status:   http.StatusNotFound,
@@ -68,7 +75,7 @@ func TestGatewayStaticAssets(t *testing.T) {
 				HTTPClient: assetTransport(func(r *http.Request) (*http.Response, error) {
 					calls++
 					require.Equal(t, http.MethodGet, r.Method)
-					require.Equal(t, "/avatars/collections/cover.png", r.URL.Path)
+					require.Equal(t, "/avatars"+strings.TrimPrefix(tt.path, "/static"), r.URL.Path)
 					body := "image-data"
 					if tt.s3Status != http.StatusOK {
 						body = `<Error><Code>NoSuchKey</Code><Message>Not found</Message></Error>`
