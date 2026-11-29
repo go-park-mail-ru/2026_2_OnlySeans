@@ -1,38 +1,37 @@
--- Каталог, который показывает фронтенд: 12 фильмов с постерами из static/posters,
--- их жанры и 4 подборки. Те же данные лежат в бэкенде в памяти (internal/films/seed.go),
--- миграция переносит их в базу, чтобы после переключения на PostgreSQL сайт не изменился.
--- «Побег из Шоушенка» и «Во все тяжкие» уже есть в 000008: им добавляются только постеры.
--- Постер хранится как storage_key 'posters/<имя>.svg', ссылка для фронтенда —
--- '/static/' || storage_key.
-
 INSERT INTO genre (name, slug)
 VALUES ('мультфильм', 'animation'),
        ('приключения', 'adventure'),
-       ('семейный', 'family');
+       ('семейный', 'family')
+ON CONFLICT (slug) DO NOTHING;
 
 -- У сериалов длительность не задаётся: так требует film_duration_series_check.
-INSERT INTO film (title, original_title, film_type, production_year, duration_min,
-                  age_limit, description)
-VALUES ('Зелёная миля', 'The Green Mile', 'movie', 1999, 189, 16,
-        'Надзиратель блока смертников знакомится с заключённым, обладающим необычным даром.'),
-       ('Форрест Гамп', 'Forrest Gump', 'movie', 1994, 142, 12,
-        'История простодушного человека, который оказывается в центре главных событий эпохи.'),
-       ('Интерстеллар', 'Interstellar', 'movie', 2014, 169, 16,
-        'Группа исследователей отправляется через червоточину в поисках нового дома для человечества.'),
-       ('Начало', 'Inception', 'movie', 2010, 148, 12,
-        'Вор, крадущий идеи из снов, получает задание не украсть идею, а внедрить её.'),
-       ('Остров проклятых', 'Shutter Island', 'movie', 2010, 138, 18,
-        'Два пристава расследуют исчезновение пациентки из психиатрической клиники на острове.'),
-       ('Король Лев', 'The Lion King', 'movie', 1994, 88, 0,
-        'Львёнок Симба должен вернуть себе трон, который отнял его коварный дядя.'),
-       ('Один дома', 'Home Alone', 'movie', 1990, 103, 0,
-        'Восьмилетнего Кевина случайно забывают дома, и ему приходится защищать дом от грабителей.'),
-       ('Иван Васильевич меняет профессию', NULL, 'movie', 1973, 88, 6,
-        'Машина времени изобретателя Шурика меняет местами управдома и царя Ивана Грозного.'),
-       ('Джентльмены', 'The Gentlemen', 'movie', 2019, 113, 18,
-        'Наркобарон решает продать свой бизнес, и вокруг сделки начинается большая игра.'),
-       ('Шерлок', 'Sherlock', 'series', 2010, NULL, 12,
-        'Современная версия историй о Шерлоке Холмсе и докторе Ватсоне.');
+WITH inserted_films AS (
+    INSERT INTO film (title, original_title, film_type, production_year, duration_min,
+                      age_limit, description)
+    VALUES ('Зелёная миля', 'The Green Mile', 'movie', 1999, 189, 16,
+            'Надзиратель блока смертников знакомится с заключённым, обладающим необычным даром.'),
+           ('Форрест Гамп', 'Forrest Gump', 'movie', 1994, 142, 12,
+            'История простодушного человека, который оказывается в центре главных событий эпохи.'),
+           ('Интерстеллар', 'Interstellar', 'movie', 2014, 169, 16,
+            'Группа исследователей отправляется через червоточину в поисках нового дома для человечества.'),
+           ('Начало', 'Inception', 'movie', 2010, 148, 12,
+            'Вор, крадущий идеи из снов, получает задание не украсть идею, а внедрить её.'),
+           ('Остров проклятых', 'Shutter Island', 'movie', 2010, 138, 18,
+            'Два пристава расследуют исчезновение пациентки из психиатрической клиники на острове.'),
+           ('Король Лев', 'The Lion King', 'movie', 1994, 88, 0,
+            'Львёнок Симба должен вернуть себе трон, который отнял его коварный дядя.'),
+           ('Один дома', 'Home Alone', 'movie', 1990, 103, 0,
+            'Восьмилетнего Кевина случайно забывают дома, и ему приходится защищать дом от грабителей.'),
+           ('Иван Васильевич меняет профессию', NULL, 'movie', 1973, 88, 6,
+            'Машина времени изобретателя Шурика меняет местами управдома и царя Ивана Грозного.'),
+           ('Джентльмены', 'The Gentlemen', 'movie', 2019, 113, 18,
+            'Наркобарон решает продать свой бизнес, и вокруг сделки начинается большая игра.'),
+           ('Шерлок', 'Sherlock', 'series', 2010, NULL, 12,
+            'Современная версия историй о Шерлоке Холмсе и докторе Ватсоне.')
+    RETURNING id, title
+)
+INSERT INTO demo_films (id, title)
+SELECT id, title FROM inserted_films;
 
 INSERT INTO file (storage_key, mime_type, size_bytes)
 VALUES ('posters/shawshank-redemption.svg', 'image/svg+xml', 1287),
@@ -46,17 +45,20 @@ VALUES ('posters/shawshank-redemption.svg', 'image/svg+xml', 1287),
        ('posters/ivan-vasilievich.svg', 'image/svg+xml', 1329),
        ('posters/the-gentlemen.svg', 'image/svg+xml', 1061),
        ('posters/sherlock.svg', 'image/svg+xml', 1137),
-       ('posters/breaking-bad.svg', 'image/svg+xml', 1230);
+       ('posters/breaking-bad.svg', 'image/svg+xml', 1230)
+ON CONFLICT (storage_key) DO NOTHING;
 
--- Постеры из 000008 у «Шоушенка» и «Во все тяжкие» сдвигаются на 10 позиций,
--- чтобы первым шёл постер, файл которого есть в static/posters. Сдвиг на 10,
--- а не на 1: ограничение film_file_order_key проверяется сразу для каждой строки,
--- и сдвиг на 1 столкнул бы позиции 1 и 2.
-UPDATE film_file
-   SET sort_order = sort_order + 10
- WHERE file_role = 'poster'
-   AND film_id IN (SELECT id FROM film
-                    WHERE original_title IN ('The Shawshank Redemption', 'Breaking Bad'));
+WITH saved AS (
+    INSERT INTO dev_seed_poster_order (version, stage, film_id, file_id, created_at, old_order, shifted_order)
+    SELECT 1, 13, film_id, file_id, created_at, sort_order, sort_order + 10
+    FROM film_file
+    WHERE file_role = 'poster' AND film_id IN (:demo_shawshank_id, :demo_breaking_bad_id)
+    RETURNING film_id, file_id, shifted_order
+)
+UPDATE film_file AS poster
+SET sort_order = saved.shifted_order
+FROM saved
+WHERE (poster.film_id, poster.file_id) = (saved.film_id, saved.file_id);
 
 INSERT INTO film_file (film_id, file_id, file_role, sort_order)
 SELECT f.id, fl.id, 'poster', 1
@@ -73,7 +75,7 @@ SELECT f.id, fl.id, 'poster', 1
                ('Шерлок', 'posters/sherlock.svg'),
                ('Во все тяжкие', 'posters/breaking-bad.svg'))
            AS v (title, storage_key)
-       JOIN film AS f ON f.title = v.title
+       JOIN demo_films AS f ON f.title = v.title
        JOIN file AS fl ON fl.storage_key = v.storage_key;
 
 INSERT INTO film_genre (film_id, genre_id)
@@ -92,7 +94,7 @@ SELECT f.id, g.id
                ('Джентльмены', 'crime'), ('Джентльмены', 'comedy'),
                ('Шерлок', 'crime'), ('Шерлок', 'drama'), ('Шерлок', 'thriller'))
            AS v (title, slug)
-       JOIN film AS f ON f.title = v.title
+       JOIN demo_films AS f ON f.title = v.title
        JOIN genre AS g ON g.slug = v.slug;
 
 INSERT INTO collection (title, slug, description)
@@ -123,4 +125,4 @@ SELECT c.id, f.id, v.position
                ('weekend-series', 'Во все тяжкие', 2))
            AS v (slug, title, position)
        JOIN collection AS c ON c.slug = v.slug
-       JOIN film AS f ON f.title = v.title;
+       JOIN demo_films AS f ON f.title = v.title;

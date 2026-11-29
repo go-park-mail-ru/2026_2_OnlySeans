@@ -16,6 +16,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/tests/testutil"
 )
 
 func isolatedCalendarDatabase(t *testing.T, dsn string) *sql.DB {
@@ -23,6 +24,8 @@ func isolatedCalendarDatabase(t *testing.T, dsn string) *sql.DB {
 
 	admin, err := sql.Open("pgx", dsn)
 	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, admin.Close()) })
+	testutil.EnsureBtreeGist(t, admin)
 
 	schema := fmt.Sprintf("calendar_test_%d", time.Now().UnixNano())
 	_, err = admin.Exec("CREATE SCHEMA " + schema)
@@ -30,7 +33,6 @@ func isolatedCalendarDatabase(t *testing.T, dsn string) *sql.DB {
 	t.Cleanup(func() {
 		_, err := admin.Exec("DROP SCHEMA " + schema + " CASCADE")
 		require.NoError(t, err)
-		require.NoError(t, admin.Close())
 	})
 
 	parsed, err := url.Parse(dsn)

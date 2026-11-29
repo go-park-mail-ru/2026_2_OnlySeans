@@ -6,14 +6,16 @@ VALUES ('драма', 'drama'),
        ('триллер', 'thriller'),
        ('боевик', 'action'),
        ('мелодрама', 'romance'),
-       ('документальный', 'documentary');
+       ('документальный', 'documentary')
+ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO country (name, iso_code)
 VALUES ('США', 'US'),
        ('Россия', 'RU'),
        ('Великобритания', 'GB'),
        ('Франция', 'FR'),
-       ('Япония', 'JP');
+       ('Япония', 'JP')
+ON CONFLICT (iso_code) DO NOTHING;
 
 INSERT INTO role_type (code, title)
 VALUES ('actor', 'актёр'),
@@ -21,7 +23,8 @@ VALUES ('actor', 'актёр'),
        ('writer', 'сценарист'),
        ('producer', 'продюсер'),
        ('composer', 'композитор'),
-       ('operator', 'оператор');
+       ('operator', 'оператор')
+ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO account (role_id, email, username, password_hash, first_name)
 SELECT r.id, v.email, v.username,
@@ -40,7 +43,6 @@ SELECT v.storage_key, v.mime_type, v.size_bytes, a.id
                ('poster/shawshank-2.jpg', 'image/jpeg', 176128),
                ('still/shawshank-roof.jpg', 'image/jpeg', 240640),
                ('poster/breaking-bad-1.jpg', 'image/jpeg', 198656),
-               ('person/freeman.jpg', 'image/jpeg', 95232),
                ('cover/films-about-freedom.jpg', 'image/jpeg', 132096),
                ('avatar/anna.png', 'image/png', 40960))
            AS v (storage_key, mime_type, size_bytes)
@@ -154,40 +156,43 @@ SELECT f.id, 1, v.episode_number, v.title, v.duration_min, v.release_date
            AS v (episode_number, title, duration_min, release_date)
  WHERE f.id = :demo_breaking_bad_id;
 
-INSERT INTO person (first_name, last_name, birth_date)
-VALUES ('Тим', 'Роббинс', DATE '1958-10-16'),
-       ('Морган', 'Фриман', DATE '1937-06-01'),
-       ('Фрэнк', 'Дарабонт', DATE '1959-01-28'),
-       ('Брайан', 'Крэнстон', DATE '1956-03-07');
-
-UPDATE person AS p
-   SET photo_file_id = f.id
-  FROM file AS f
- WHERE p.last_name = 'Фриман' AND f.storage_key = 'person/freeman.jpg';
+WITH inserted_people AS (
+    INSERT INTO person (first_name, last_name, birth_date)
+    VALUES ('Тим', 'Роббинс', DATE '1958-10-16'),
+           ('Морган', 'Фриман', DATE '1937-06-01'),
+           ('Фрэнк', 'Дарабонт', DATE '1959-01-28'),
+           ('Брайан', 'Крэнстон', DATE '1956-03-07')
+    RETURNING id, last_name
+)
+SELECT max(id) FILTER (WHERE last_name = 'Роббинс') AS demo_robbins_id,
+       max(id) FILTER (WHERE last_name = 'Фриман') AS demo_freeman_id,
+       max(id) FILTER (WHERE last_name = 'Дарабонт') AS demo_darabont_id,
+       max(id) FILTER (WHERE last_name = 'Крэнстон') AS demo_cranston_id
+FROM inserted_people \gset
 
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, 'Энди Дюфрейн'
   FROM film AS f, person AS p, role_type AS r
  WHERE f.id = :demo_shawshank_id
-   AND p.last_name = 'Роббинс' AND r.code = 'actor';
+   AND p.id = :demo_robbins_id AND r.code = 'actor';
 
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, 'Эллис Бойд Реддинг'
   FROM film AS f, person AS p, role_type AS r
  WHERE f.id = :demo_shawshank_id
-   AND p.last_name = 'Фриман' AND r.code = 'actor';
+   AND p.id = :demo_freeman_id AND r.code = 'actor';
 
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, NULL
   FROM film AS f, person AS p, role_type AS r
  WHERE f.id = :demo_shawshank_id
-   AND p.last_name = 'Дарабонт' AND r.code = 'director';
+   AND p.id = :demo_darabont_id AND r.code = 'director';
 
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, 'Уолтер Уайт'
   FROM film AS f, person AS p, role_type AS r
  WHERE f.id = :demo_breaking_bad_id
-   AND p.last_name = 'Крэнстон' AND r.code = 'actor';
+   AND p.id = :demo_cranston_id AND r.code = 'actor';
 
 INSERT INTO film_rating (account_id, film_id, score)
 SELECT a.id, f.id, 10
@@ -242,7 +247,7 @@ INSERT INTO folder_item (folder_id, person_id)
 SELECT fo.id, p.id
   FROM folder AS fo
        JOIN account AS a ON a.id = fo.account_id
-       JOIN person AS p ON p.last_name = 'Фриман'
+       JOIN person AS p ON p.id = :demo_freeman_id
  WHERE a.username = 'anna' AND fo.folder_type = 'person';
 
 INSERT INTO release_subscription (account_id, film_id)
@@ -293,3 +298,7 @@ SELECT target.id, moder.id, 'Оскорбления в обсуждении фи
        tstzrange(now(), now() + interval '7 days')
   FROM account AS target, account AS moder
  WHERE target.username = 'ivan' AND moder.username = 'moderator';
+
+INSERT INTO demo_films (id, title)
+SELECT id, title FROM film
+WHERE id IN (:demo_shawshank_id, :demo_dune_id, :demo_breaking_bad_id);
