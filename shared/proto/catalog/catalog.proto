@@ -42,6 +42,9 @@ message Genre {
     int64 id = 1;
     string name = 2;
     string slug = 3;
+    int32 movies = 4;
+    int32 series = 5;
+    repeated int32 years = 6;
 }
 
 message Film {
@@ -215,6 +218,7 @@ message SetSavedRequest {
 message Preferences {
     optional bool sidebar_collapsed = 1;
     optional string catalog_view = 2;
+    optional bool hide_adult_search = 3;
 }
 
 message GetPreferencesRequest {
@@ -230,6 +234,7 @@ message SavePreferenceRequest {
     oneof update {
         bool sidebar_collapsed = 2;
         string catalog_view = 3;
+        bool hide_adult_search = 4;
     }
 }
 

@@ -16,6 +16,7 @@ service UserService {
     rpc GetByEmail(GetByEmailRequest) returns (GetByEmailResponse);
     rpc GetProfile(GetProfileRequest) returns (GetProfileResponse);
     rpc GetAvatarURLByFilename(GetAvatarURLByFilenameRequest) returns (GetAvatarURLResponse);
+    rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
 }
 
 message User {
@@ -77,6 +78,14 @@ message DeleteAvatarRequest {
 
 message DeleteAvatarResponse {}
 
+message ChangePasswordRequest {
+    int64 user_id = 1;
+    string current_password = 2;
+    string new_password = 3;
+}
+
+message ChangePasswordResponse {}
+
 message GetAvatarURLByFilenameRequest {
     string filename = 1;
 }
@@ -101,6 +110,15 @@ message GetProfileResponse {
     repeated ProfileFilm favorites = 3;
     repeated ProfileFilm ratings = 4;
     int64 reviews = 5;
+    ProfileReview latest_review = 6;
+}
+
+message ProfileReview {
+    int64 film_id = 1;
+    string film_title = 2;
+    string title = 3;
+    string content = 4;
+    int32 score = 5;
 }
 
 message ProfileFilm {

@@ -403,7 +403,7 @@ func TestAuthenticateRefreshesOnlyOnNewDay(t *testing.T) {
 
 		cookies := w.Result().Cookies()
 		require.Len(t, cookies, 1)
-		require.Equal(t, sessioncookie.ScopedName("session"), cookies[0].Name)
+		require.Equal(t, sessioncookie.Name, cookies[0].Name)
 		require.Equal(t, "session", cookies[0].Value)
 		require.True(t, expires.Equal(cookies[0].Expires))
 	}
@@ -512,7 +512,7 @@ func TestAuthenticateSendsConfirmedExpiryExceptOnLogout(t *testing.T) {
 			}
 
 			require.Len(t, cookies, 1)
-			require.Equal(t, sessioncookie.ScopedName("session"), cookies[0].Name)
+			require.Equal(t, sessioncookie.Name, cookies[0].Name)
 			require.True(t, expiry.Equal(cookies[0].Expires))
 		})
 	}
@@ -611,7 +611,7 @@ func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 
 	cookies := response.Cookies()
 	require.Len(t, cookies, 1)
-	require.Equal(t, sessioncookie.ScopedName("session"), cookies[0].Name)
+	require.Equal(t, sessioncookie.Name, cookies[0].Name)
 	require.True(t, expiry.Equal(cookies[0].Expires))
 
 	timer := time.NewTimer(time.Until(initialExpiry) + 20*time.Millisecond)
@@ -629,5 +629,48 @@ func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 	require.Equal(t, 204, response.StatusCode)
 	require.Equal(t, 1, refreshes)
 	require.Len(t, jar.Cookies(address), 1)
-	require.Equal(t, sessioncookie.ScopedName("session"), jar.Cookies(address)[0].Name)
+	require.Equal(t, sessioncookie.Name, jar.Cookies(address)[0].Name)
+}
+
+func TestMigrateSessionCookies(t *testing.T) {
+	expires := time.Now().Add(24 * time.Hour).UTC().Truncate(time.Second)
+	const id = "old-session"
+	for _, tc := range []struct {
+		name    string
+		primary bool
+		scoped  bool
+	}{
+		{"primary only stays untouched", true, false},
+		{"existing pair becomes one", true, true},
+		{"scoped session survives migration", false, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := sessionClient{check: func(_ context.Context, got string) (authclient.SessionInfo, error) {
+				require.Equal(t, id, got)
+				return authclient.SessionInfo{UserID: 7, RefreshSupported: true, LastRefreshedAt: time.Now(), ExpiresAt: expires}, nil
+			}}
+			req := httptest.NewRequest(http.MethodGet, "/api/me/profile", nil)
+			if tc.primary {
+				req.AddCookie(&http.Cookie{Name: sessioncookie.Name, Value: id})
+			}
+			if tc.scoped {
+				req.AddCookie(&http.Cookie{Name: sessioncookie.ScopedName(id), Value: id})
+			}
+			w := httptest.NewRecorder()
+			guard := middleware.NewAuthMiddleware(client, nil, nil)
+			guard.Authenticate(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })(w, req)
+			require.Equal(t, http.StatusNoContent, w.Code)
+			cookies := w.Result().Cookies()
+			if !tc.scoped {
+				require.Empty(t, cookies)
+				return
+			}
+			require.Len(t, cookies, 2)
+			require.Equal(t, sessioncookie.ScopedName(id), cookies[0].Name)
+			require.Negative(t, cookies[0].MaxAge)
+			require.Equal(t, sessioncookie.Name, cookies[1].Name)
+			require.Equal(t, id, cookies[1].Value)
+			require.True(t, expires.Equal(cookies[1].Expires))
+		})
+	}
 }

@@ -25,7 +25,7 @@ func TestGenreFilterAndDictionary(t *testing.T) {
 		{
 			method:   "ListGenres",
 			request:  &emptypb.Empty{},
-			response: &pb.ListGenresResponse{Genres: []*pb.Genre{{Id: 1, Name: "драма", Slug: "drama"}}},
+			response: &pb.ListGenresResponse{Genres: []*pb.Genre{{Id: 1, Name: "драма", Slug: "drama", Movies: 8, Series: 3, Years: []int32{2025, 2024}}}},
 		},
 	}, "admin")
 
@@ -38,7 +38,7 @@ func TestGenreFilterAndDictionary(t *testing.T) {
 	response = httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	require.Equal(t, http.StatusOK, response.Code)
-	require.JSONEq(t, `{"genres":[{"id":1,"name":"драма","slug":"drama"}]}`, response.Body.String())
+	require.JSONEq(t, `{"genres":[{"id":1,"name":"драма","slug":"drama","movies":8,"series":3,"years":[2025,2024]}]}`, response.Body.String())
 	verify()
 }
 

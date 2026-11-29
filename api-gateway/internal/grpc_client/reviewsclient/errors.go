@@ -2,6 +2,7 @@ package reviewsclient
 
 import (
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/premiere"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -23,6 +24,7 @@ var mappedErrors = []struct {
 	cause error
 	code  codes.Code
 }{
+	{premiere.ErrUnreleased, codes.FailedPrecondition},
 	{ErrInvalidTitle, codes.InvalidArgument},
 	{ErrInvalidContent, codes.InvalidArgument},
 	{ErrInvalidVersion, codes.InvalidArgument},

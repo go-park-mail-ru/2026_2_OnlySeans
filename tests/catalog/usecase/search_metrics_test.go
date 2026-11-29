@@ -21,7 +21,7 @@ func TestFilmSearchRecordsValidationFailures(t *testing.T) {
 	require.ErrorIs(t, err, searchquery.ErrInvalidInput)
 	_, err = search.SuggestFilms(t.Context(), usecase.SuggestFilmsInput{})
 	require.ErrorIs(t, err, searchquery.ErrInvalidInput)
-	_, err = search.CountFilms(t.Context(), usecase.CountFilmsInput{})
+	_, err = search.CountFilms(t.Context(), usecase.CountFilmsInput{Criteria: usecase.FilmSearchCriteria{Query: "a"}})
 	require.ErrorIs(t, err, searchquery.ErrInvalidInput)
 
 	res := httptest.NewRecorder()

@@ -11,7 +11,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
 )
 
-func TestSetWritesScopedSessionCookie(t *testing.T) {
+func TestSetWritesPrimarySessionCookie(t *testing.T) {
 	expires := time.Now().Add(72 * time.Hour).Truncate(time.Second)
 
 	response := httptest.NewRecorder()
@@ -21,7 +21,7 @@ func TestSetWritesScopedSessionCookie(t *testing.T) {
 	require.Len(t, cookies, 1)
 
 	cookie := cookies[0]
-	require.Equal(t, sessioncookie.ScopedName("abc"), cookie.Name)
+	require.Equal(t, sessioncookie.Name, cookie.Name)
 	require.Equal(t, "abc", cookie.Value)
 	require.Equal(t, "/", cookie.Path)
 	require.True(t, expires.Equal(cookie.Expires))

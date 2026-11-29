@@ -11,6 +11,8 @@ var (
 	ErrInvalidEmail       = errors.New("invalid email")
 	ErrInvalidUsername    = errors.New("invalid username")
 	ErrInvalidPassword    = errors.New("invalid password")
+	ErrWrongPassword      = errors.New("wrong current password")
+	ErrPasswordChanged    = errors.New("password changed concurrently")
 	ErrInvalidImage       = errors.New("invalid image")
 	ErrAvatarNotFound     = errors.New("avatar not found")
 	ErrInvalidAvatarName  = errors.New("invalid avatar filename")

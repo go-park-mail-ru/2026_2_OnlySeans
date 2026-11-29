@@ -5,6 +5,9 @@ generate:
   gorilla-server: true
 output-options:
   exclude-operation-ids:
+  - listGenres
+  - getStaticAsset
+  - searchMyFilms
   - listFilmReviews
   - createFilmReview
   - updateReview

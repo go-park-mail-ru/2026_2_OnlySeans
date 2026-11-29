@@ -29,7 +29,15 @@ const (
         SELECT a.id, a.email, a.username, a.created_at,
             (SELECT storage_key FROM file WHERE id = a.avatar_file_id),
             (SELECT count(*) FROM review WHERE account_id = a.id AND deleted_at IS NULL)
-        FROM account AS a WHERE a.id = $1 AND a.deleted_at IS NULL`
+            ,COALESCE(latest.film_id,0),COALESCE(latest.film_title,''),COALESCE(latest.title,''),COALESCE(latest.content,''),COALESCE(latest.score,0)
+        FROM account AS a
+        LEFT JOIN LATERAL (
+            SELECT r.film_id,f.title AS film_title,r.title,r.content,fr.score
+            FROM review r JOIN film f ON f.id=r.film_id
+            LEFT JOIN film_rating fr ON fr.account_id=r.account_id AND fr.film_id=r.film_id
+            WHERE r.account_id=a.id AND r.deleted_at IS NULL
+            ORDER BY r.created_at DESC,r.id DESC LIMIT 1
+        ) latest ON true WHERE a.id = $1 AND a.deleted_at IS NULL`
 
 	profileFilmColumns = `
         f.id, f.title, f.production_year, f.film_type, f.age_limit,
@@ -72,7 +80,7 @@ func (r *ProfileRepo) GetProfile(ctx context.Context, id int64) (_ *domain.Profi
 
 	profile := &domain.Profile{}
 
-	err = tx.QueryRowContext(ctx, getProfileUserQuery, id).Scan(&profile.User.ID, &profile.User.Email, &profile.User.Username, &profile.User.CreatedAt, &profile.User.AvatarFilename, &profile.Reviews)
+	err = tx.QueryRowContext(ctx, getProfileUserQuery, id).Scan(&profile.User.ID, &profile.User.Email, &profile.User.Username, &profile.User.CreatedAt, &profile.User.AvatarFilename, &profile.Reviews, &profile.LatestReview.FilmID, &profile.LatestReview.FilmTitle, &profile.LatestReview.Title, &profile.LatestReview.Content, &profile.LatestReview.Score)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrUserNotFound
 	}

@@ -28,9 +28,11 @@ const (
 )
 
 type Genre struct {
-	ID   GenreID
-	Name string
-	Slug string
+	ID             GenreID
+	Name           string
+	Slug           string
+	Movies, Series int32
+	Years          []int32
 }
 
 type Film struct {

@@ -139,7 +139,7 @@ func fromProtoReviewData(input *reviewspb.ReviewData) domain.ReviewInput {
 
 func toProtoReview(review domain.Review) *reviewspb.Review {
 	return &reviewspb.Review{
-		Id: int64(review.ID), AuthorId: int64(review.AuthorID), FilmId: int64(review.FilmID),
+		Id: int64(review.ID), AuthorId: int64(review.AuthorID), AuthorUsername: review.AuthorUsername, FilmId: int64(review.FilmID),
 		Title: review.Title, Content: review.Content, ContainsSpoilers: review.ContainsSpoilers,
 		Version: int32(review.Version), CreatedAt: timestamppb.New(review.CreatedAt), UpdatedAt: timestamppb.New(review.UpdatedAt),
 	}

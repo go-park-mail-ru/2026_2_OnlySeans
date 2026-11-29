@@ -22,4 +22,5 @@
 \ir ../services/user/db/migrations/000027_required_roles.up.sql
 \ir migrations/000028_film_open_event_type.up.sql
 \ir migrations/000029_search.up.sql
+\ir migrations/000030_premiere_interactions.up.sql
 \ir register_schema.sql

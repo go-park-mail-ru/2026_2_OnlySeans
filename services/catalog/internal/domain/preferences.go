@@ -13,16 +13,28 @@ const (
 
 type Preferences struct {
 	SidebarCollapsed *bool
+	HideAdultSearch  *bool
 	CatalogView      *CatalogView
 }
 
 type PreferenceUpdate struct {
 	SidebarCollapsed *bool
+	HideAdultSearch  *bool
 	CatalogView      *CatalogView
 }
 
 func (update PreferenceUpdate) Validate() error {
-	if (update.SidebarCollapsed == nil) == (update.CatalogView == nil) {
+	count := 0
+	if update.SidebarCollapsed != nil {
+		count++
+	}
+	if update.CatalogView != nil {
+		count++
+	}
+	if update.HideAdultSearch != nil {
+		count++
+	}
+	if count != 1 {
 		return ErrInvalidPreferences
 	}
 

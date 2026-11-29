@@ -15,6 +15,7 @@ tags:
   - name: Авторизация
   - name: Профиль
   - name: Фильмы
+  - name: Жанры
   - name: Подборки
   - name: Рейтинги
   - name: Отзывы
@@ -52,6 +53,63 @@ x-rate-limits:
   description: |-
     Лимитов запросов пока нет. Сервер не возвращает 429 и Retry-After.
 paths:
+  /api/genres:
+    get:
+      tags:
+      - Жанры
+      operationId: listGenres
+      summary: Получить справочник жанров
+      description: Возвращает идентификатор, название, slug, количество фильмов и сериалов, а также годы выпуска для каждого жанра. Сессию передавать необязательно.
+      security: []
+      responses:
+        '200':
+          description: Справочник жанров
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenresResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /static/{key}:
+    get:
+      tags:
+      - Файлы
+      operationId: getStaticAsset
+      summary: Получить объект медиа по ключу
+      description: Ключ может содержать вложенные сегменты. Пустой ключ, .. и недоступный объект возвращают
+        текстовый 404.
+      security: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+        example: posters/film.jpg
+      responses:
+        '200':
+          description: Содержимое объекта
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              example: public, max-age=3600
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Объект недоступен
+          content:
+            text/plain:
+              schema:
+                type: string
   /api/me/profile:
     get:
       tags: [Профиль]
@@ -113,6 +171,55 @@ paths:
                   value: {error: email taken}
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/me/password:
+    put:
+      tags: [Профиль]
+      operationId: changeMyPassword
+      summary: Сменить свой пароль
+      description: |-
+        ID берётся из текущей сессии. Новый пароль содержит 8–32 символа,
+        заглавную латинскую букву и цифру и отличается от текущего.
+        Существующие сессии продолжают действовать.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [current_password, new_password]
+              properties:
+                current_password:
+                  type: string
+                  minLength: 8
+                  maxLength: 32
+                  writeOnly: true
+                new_password:
+                  type: string
+                  minLength: 8
+                  maxLength: 32
+                  writeOnly: true
+      responses:
+        '204':
+          description: Пароль обновлён
+        '400':
+          description: Ошибка тела запроса, нового пароля или wrong current password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Пароль уже изменён другим запросом
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          description: Сервис пользователей недоступен
+        '504':
+          description: Время ожидания сервиса пользователей истекло
   /api/me:
     put:
       tags: [Профиль]
@@ -165,6 +272,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AvatarURLResponse'
+        '204':
+          description: У аккаунта ещё нет аватарки. Ответ без тела.
+          headers:
+            Cache-Control:
+              schema: {type: string}
+              example: no-store
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -204,6 +317,12 @@ paths:
                 $ref: '#/components/schemas/UploadAvatarResponse'
         '400':
           $ref: '#/components/responses/InvalidAvatarUpload'
+        '422':
+          description: Multipart-форма не содержит файла avatar или выбранный файл пуст.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '413':
@@ -301,6 +420,12 @@ paths:
                 $ref: '#/components/schemas/UploadAvatarResponse'
         '400':
           $ref: '#/components/responses/InvalidAvatarUpload'
+        '422':
+          description: Multipart-форма не содержит файла avatar или выбранный файл пуст.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '413':
@@ -410,10 +535,10 @@ paths:
             Set-Cookie:
               description: |-
                 Очищает cookie session_id: Path=/; Max-Age=0; HttpOnly; SameSite=Lax.
-                Secure задаётся полем CookieSecure обработчика, сейчас false.
+                На onlyseans.ru установлен атрибут Secure.
               schema:
                 type: string
-              example: session_id=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax
+              example: session_id=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax
         '401':
           $ref: '#/components/responses/Unauthorized'
         '405':
@@ -874,6 +999,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/FilmRatingInput'
+      x-premiere-rule: Оценку можно поставить со дня первой премьеры.
       responses:
         '200':
           description: Созданная или обновлённая оценка пользователя.
@@ -889,6 +1015,12 @@ paths:
           $ref: '#/components/responses/FilmNotFound'
         '405':
           $ref: '#/components/responses/RouteMethodNotAllowed'
+        '409':
+          description: Фильм ещё не вышел.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
     delete:
@@ -1048,6 +1180,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewInput'
+      x-premiere-rule: Создать отзыв можно со дня первой премьеры.
       responses:
         '201':
           description: Отзыв создан. Возвращается только идентификатор.
@@ -1064,7 +1197,11 @@ paths:
         '405':
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '409':
-          $ref: '#/components/responses/ReviewConflict'
+          description: Фильм ещё не вышел или возник конфликт отзыва.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/reviews/{id}:
@@ -1099,6 +1236,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewUpdateInput'
+      x-premiere-rule: Изменить отзыв можно со дня первой премьеры.
       responses:
         '200':
           description: Отзыв после изменения.
@@ -1117,7 +1255,11 @@ paths:
         '405':
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '409':
-          $ref: '#/components/responses/ReviewVersionConflict'
+          description: Фильм ещё не вышел или возник конфликт отзыва.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
     delete:
@@ -1340,6 +1482,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SavedFilmInput'
+      x-premiere-rule: Добавление в watched доступно со дня первой премьеры. Избранное, просмотр позже и удаление доступны до неё.
       responses:
         '200':
           description: Успешный ответ
@@ -1353,6 +1496,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           description: Объект не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Фильм ещё не вышел.
           content:
             application/json:
               schema:
@@ -2106,6 +2255,7 @@ paths:
       x-implementation-status: implemented
       description: |-
         Возвращает страницу карточек и счётчики всех вкладок.
+        Пустой q (`?q=`) фильтрует весь каталог: persons=0, total=movies+series.
         Поиск по названию и имени учитывает сохранённый оригинал, регистр игнорируется.
         Поиск по названию и отдельный поиск людей допускают опечатки.
         Для совпадения через участника длина q должна быть не меньше трёх символов,
@@ -2117,7 +2267,7 @@ paths:
         Запись должна содержать драму или криминал. Любое исключение имеет приоритет.
       security: []
       parameters:
-        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/CatalogueSearchQuery'
         - $ref: '#/components/parameters/SearchMatch'
         - $ref: '#/components/parameters/SearchFilmType'
         - $ref: '#/components/parameters/SearchGenreInclude'
@@ -2141,12 +2291,12 @@ paths:
           description: |-
             relevance — релевантность, popularity — число неудалённых отзывов,
             rating — средняя пользовательская оценка, release_date — первый известный релиз,
-            added_at — дата добавления. Порядок от большего или нового к меньшему или старому.
+            title - по русскому алфавиту, added_at - дата добавления. Порядок от большего или нового к меньшему или старому.
             При сортировке по дате выхода и рейтингу отсутствующие значения идут последними.
             При равенстве используется ID по возрастанию.
           schema:
             type: string
-            enum: [relevance, popularity, rating, release_date, added_at]
+            enum: [relevance, popularity, rating, release_date, added_at, title]
             default: relevance
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Offset'
@@ -2159,6 +2309,77 @@ paths:
                 $ref: '#/components/schemas/SearchFilmsResponse'
         '400':
           $ref: '#/components/responses/InvalidSearchRequest'
+        '405':
+          $ref: '#/components/responses/RouteMethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '504':
+          description: Search request timed out.
+  /api/me/search/films:
+    get:
+      tags: [Поиск]
+      operationId: searchMyFilms
+      summary: Поиск фильмов и сериалов в личных списках
+      description: |-
+        Аккаунт определяется по сессии. only оставляет фильмы из списка, hide исключает их.
+        Все выбранные условия применяются вместе до подсчёта фильмов и сериалов и разбиения на страницы.
+        Счётчик людей относится к текстовому запросу и не зависит от личных списков.
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CatalogueSearchQuery'
+        - $ref: '#/components/parameters/SearchMatch'
+        - $ref: '#/components/parameters/SearchFilmType'
+        - $ref: '#/components/parameters/SearchGenreInclude'
+        - $ref: '#/components/parameters/SearchGenreExclude'
+        - $ref: '#/components/parameters/SearchGenreMode'
+        - $ref: '#/components/parameters/SearchCountryInclude'
+        - $ref: '#/components/parameters/SearchCountryExclude'
+        - $ref: '#/components/parameters/SearchCountryMode'
+        - $ref: '#/components/parameters/SearchYearFrom'
+        - $ref: '#/components/parameters/SearchYearTo'
+        - $ref: '#/components/parameters/SearchReleaseFrom'
+        - $ref: '#/components/parameters/SearchReleaseTo'
+        - $ref: '#/components/parameters/SearchRatingFrom'
+        - $ref: '#/components/parameters/SearchRatingTo'
+        - $ref: '#/components/parameters/SearchAgeRatings'
+        - $ref: '#/components/parameters/SearchRoleInclude'
+        - $ref: '#/components/parameters/SearchRoleExclude'
+        - $ref: '#/components/parameters/SearchRoleMode'
+        - name: sort
+          in: query
+          description: |-
+            relevance — релевантность, popularity — число неудалённых отзывов,
+            rating — средняя пользовательская оценка, release_date — первый известный релиз,
+            title - по русскому алфавиту, added_at - дата добавления. Порядок от большего или нового к меньшему или старому.
+            При сортировке по дате выхода и рейтингу отсутствующие значения идут последними.
+            При равенстве используется ID по возрастанию.
+          schema:
+            type: string
+            enum: [relevance, popularity, rating, release_date, added_at, title]
+            default: relevance
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+        - name: list_favorite
+          in: query
+          schema: {type: string, enum: [only, hide]}
+        - name: list_watched
+          in: query
+          schema: {type: string, enum: [only, hide]}
+        - name: list_watchlater
+          in: query
+          schema: {type: string, enum: [only, hide]}
+      responses:
+        '200':
+          description: Страница фильмов и сериалов со счётчиками.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchFilmsResponse'
+        '400':
+          $ref: '#/components/responses/InvalidSearchRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '405':
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
@@ -2231,22 +2452,19 @@ components:
         ID серверной сессии — UUID. Новые сессии действуют 72 часа.
         Middleware продлевает действующую сессию на 72 часа при первом авторизованном запросе нового дня
         по Москве. Отдельного HTTP-запроса для продления не требуется.
-        При входе и регистрации Set-Cookie содержит session_id и session_id_<UUID> с одним ID.
-        При продлении обновляется только session_id_<UUID>, чтобы задержанный ответ не заменял cookie нового входа.
-        Клиенты без cookie jar должны сохранять обе cookie и передавать их в Cookie.
-        После истечения session_id авторизация использует действующую cookie с ID сессии в имени.
-        При выходе отзываются сессии из cookie запроса и очищаются обе cookie.
+        При входе и регистрации сервер задаёт одну cookie session_id. При продлении меняется её срок.
+        Старая дополнительная cookie удаляется при использовании действующей сессии.
+        При выходе сервер отзывает сессию и очищает cookie.
         Браузер отправляет cookie с credentials: include. HttpOnly закрывает доступ из JavaScript.
   headers:
     SetSessionCookie:
       description: |-
-        При входе и регистрации выдаются cookie session_id и session_id_<UUID> с одинаковым значением.
-        Обе cookie: Path=/; Expires (через 72 часа); HttpOnly; SameSite=Lax.
-        Secure задаётся полем CookieSecure обработчика, сейчас false. Domain и Max-Age не задаются.
+        Cookie session_id имеет Path=/, HttpOnly, SameSite=Lax и Expires по сроку сессии.
+        На onlyseans.ru установлен атрибут Secure.
       schema:
         type: string
       example: session_id=12345678-1234-4234-8234-123456789abc; Path=/;
-        Expires=Fri, 02 Oct 2026 09:00:00 GMT; HttpOnly; SameSite=Lax
+        Expires=Fri, 02 Oct 2026 09:00:00 GMT; HttpOnly; Secure; SameSite=Lax
   parameters:
     PersonID:
       name: id
@@ -2286,6 +2504,15 @@ components:
         type: string
         minLength: 2
         maxLength: 200
+    CatalogueSearchQuery:
+      name: q
+      in: query
+      required: true
+      description: Пустая строка для фильтрации каталога или поисковая строка из 2–200 Unicode-символов после удаления пробелов по краям. Один символ недопустим.
+      schema:
+        type: string
+        maxLength: 200
+        pattern: '^$|^.{2,200}$'
     SearchMatch:
       name: match
       in: query
@@ -2713,6 +2940,9 @@ components:
         - type: object
           required: [age_limit, rating, review_count, release_date, added_at]
           properties:
+            description:
+              type: string
+              description: Описание фильма для карточки списка.
             age_limit:
               type: integer
               enum: [0, 6, 12, 16, 18]
@@ -2872,6 +3102,7 @@ components:
           enum:
           - frame:sidebar-collapsed
           - frame:catalog-view
+          - frame:hide-adult-search
         value:
           oneOf:
           - type: boolean
@@ -3015,6 +3246,16 @@ components:
         reviews:
           type: integer
           minimum: 0
+        latest_review:
+          type: object
+          description: Последний опубликованный отзыв владельца профиля. Поле отсутствует, если отзывов нет.
+          required: [film_id, film_title, title, content, score]
+          properties:
+            film_id: {type: integer, format: int64}
+            film_title: {type: string}
+            title: {type: string}
+            content: {type: string}
+            score: {type: integer, minimum: 0, maximum: 10, description: Ноль означает отсутствие оценки.}
     ProfileFilm:
       type: object
       required: [id, title, year, type, age_limit, genres, poster, average]
@@ -3280,6 +3521,25 @@ components:
         - error
       example:
         error: invalid email or password
+    GenresResponse:
+      type: object
+      required:
+      - genres
+      properties:
+        genres:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/Genre'
+            - type: object
+              required: [movies, series, years]
+              properties:
+                movies: {type: integer, minimum: 0}
+                series: {type: integer, minimum: 0}
+                years:
+                  type: array
+                  nullable: true
+                  items: {type: integer}
     Genre:
       type: object
       properties:
@@ -3719,6 +3979,9 @@ components:
         id:
           type: integer
           format: int64
+        author_username:
+          type: string
+          description: Текущее имя автора. Пустая строка, если аккаунт удалён.
         author_id:
           type: integer
           format: int64
@@ -3770,6 +4033,8 @@ components:
         review:
           id: 1
           author_id: 1
+          author_username: Киноман
+          version: 1
           film_id: 1
           title: Отлично
           content: Посмотрела фильм два раза, и второй раз понравился даже больше первого.
@@ -3799,6 +4064,8 @@ components:
         reviews:
           - id: 1
             author_id: 1
+            author_username: Киноман
+            version: 1
             film_id: 1
             title: Отлично
             content: Посмотрела фильм два раза, и второй раз понравился даже больше первого.
@@ -4152,7 +4419,7 @@ components:
           example:
             error: 'file not found'
     InvalidAvatarUpload:
-      description: Нет единственного файла avatar, неверен multipart или нарушены требования к изображению.
+      description: Передано несколько файлов avatar, нарушен формат multipart или требования к изображению.
       content:
         application/json:
           schema:

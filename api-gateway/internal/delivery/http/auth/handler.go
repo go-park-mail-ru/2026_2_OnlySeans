@@ -194,8 +194,8 @@ func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, sessi
 		return errors.Join(err, h.authClient.Logout(r.Context(), sessionID))
 	}
 
-	sessioncookie.ClearScoped(w, r, sessionID, h.CookieSecure)
-	sessioncookie.SetLogin(w, sessionID, expiresAt, h.CookieSecure)
+	sessioncookie.ClearScoped(w, sessioncookie.Candidates(r), h.CookieSecure)
+	sessioncookie.Set(w, sessionID, expiresAt, h.CookieSecure)
 
 	return nil
 }

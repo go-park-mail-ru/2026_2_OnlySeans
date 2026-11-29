@@ -247,14 +247,17 @@ func TestPostgresService_FilterFilmsByGenre(t *testing.T) {
 
 func TestPostgresService_ListGenres(t *testing.T) {
 	service, mock := newPostgresService(t)
-	mock.ExpectQuery(`SELECT id, name, slug.*FROM genre.*ORDER BY name`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "slug"}).
-			AddRow(dramaGenre.ID, dramaGenre.Name, dramaGenre.Slug).
-			AddRow(crimeGenre.ID, crimeGenre.Name, crimeGenre.Slug))
+	drama, crime := dramaGenre, crimeGenre
+	drama.Movies, drama.Series, drama.Years = 2, 1, []int32{2023, 2018}
+	crime.Years = []int32{}
+	mock.ExpectQuery(`FROM genre g LEFT JOIN film_genre.*GROUP BY g.id ORDER BY g.name`).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "slug", "movies", "series", "years"}).
+			AddRow(dramaGenre.ID, dramaGenre.Name, dramaGenre.Slug, 2, 1, "[2023,2018]").
+			AddRow(crimeGenre.ID, crimeGenre.Name, crimeGenre.Slug, 0, 0, "[]"))
 
 	genres, err := service.ListGenres(context.Background())
 	require.NoError(t, err)
-	assert.Equal(t, []domain.Genre{dramaGenre, crimeGenre}, genres)
+	assert.Equal(t, []domain.Genre{drama, crime}, genres)
 }
 
 func checkPostgresService_ListFilmsErrors(t *testing.T) {

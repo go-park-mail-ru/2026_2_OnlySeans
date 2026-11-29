@@ -33,6 +33,7 @@ type UserClient interface {
 	GetByID(ctx context.Context, userID int64) (*pbUser.User, error)
 	GetProfile(ctx context.Context, userID int64) (*pbUser.GetProfileResponse, error)
 	UpdateProfile(ctx context.Context, userID int64, email, username string) (*pbUser.User, error)
+	ChangePassword(ctx context.Context, userID int64, current, next string) error
 	GetAvatarURL(ctx context.Context, userID int64) (string, error)
 	GetAvatarURLByFilename(ctx context.Context, filename string) (string, error)
 	UpdateAvatar(ctx context.Context, userID int64, imageData []byte) (string, error)

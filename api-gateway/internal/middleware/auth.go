@@ -59,11 +59,15 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 	sessionID := candidates[0].Value
 	session, err := m.authClient.CheckSession(r.Context(), sessionID)
 	if err != nil {
+		if errors.Is(err, authclient.ErrSessionNotFound) {
+			sessioncookie.ClearScoped(w, candidates, m.CookieSecure)
+		}
 		return authclient.SessionInfo{}, err
 	}
 
 	canSetCookie := r.URL.Path != "/api/logout" && session.RefreshSupported
-	if canSetCookie && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now()) {
+	renew := canSetCookie && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now())
+	if renew {
 		refreshed, refreshErr := m.authClient.RefreshSession(r.Context(), sessionID)
 		if refreshErr != nil {
 			return authclient.SessionInfo{}, refreshErr
@@ -80,7 +84,11 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		session.LastRefreshedAt = refreshed.GetLastRefreshedAt().AsTime()
 	}
 
-	if canSetCookie && session.ExpiresAt.After(time.Now()) {
+	// Resend the confirmed expiry on a session check to recover a lost renewal response.
+	// Ordinary same-day requests do not write the browser cookie.
+	migrate := candidates[0].Name != sessioncookie.Name || len(candidates) > 1
+	if canSetCookie && (renew || migrate || r.URL.Path == "/api/authorised") && session.ExpiresAt.After(time.Now()) {
+		sessioncookie.ClearScoped(w, candidates, m.CookieSecure)
 		sessioncookie.Set(w, sessionID, session.ExpiresAt, m.CookieSecure)
 	}
 

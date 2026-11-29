@@ -52,6 +52,11 @@ func (h *AvatarHandler) GetMyAvatarURL(w http.ResponseWriter, r *http.Request) {
 	}
 
 	url, err := h.userClient.GetAvatarURL(r.Context(), userID)
+	if err == nil && url == "" {
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	h.writeAvatarURL(w, r, url, err)
 }
 
@@ -113,7 +118,12 @@ func (h *AvatarHandler) saveAvatar(w http.ResponseWriter, r *http.Request, statu
 		return
 	}
 
-	if len(r.MultipartForm.File[avatarFieldName]) != 1 {
+	files := r.MultipartForm.File[avatarFieldName]
+	if len(files) == 0 {
+		httpresponse.WriteErrorContext(ctx, w, http.StatusUnprocessableEntity, "avatar file is required", h.appLogger)
+		return
+	}
+	if len(files) > 1 {
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "exactly one avatar file is required", h.appLogger)
 		return
 	}
@@ -139,7 +149,7 @@ func (h *AvatarHandler) saveAvatar(w http.ResponseWriter, r *http.Request, statu
 		return
 	}
 	if len(imageData) == 0 {
-		h.writeAvatarError(w, r, userclient.ErrInvalidArgument)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusUnprocessableEntity, "avatar file is empty", h.appLogger)
 		return
 	}
 

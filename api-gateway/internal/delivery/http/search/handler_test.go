@@ -157,3 +157,62 @@ func newSearchRouter(t *testing.T, search *Handler) http.Handler {
 
 	return handler
 }
+
+func TestCatalogueFiltersDoNotSearchPersons(t *testing.T) {
+	var request *catalog.SearchFilmsRequest
+	films := searchClient{searchFilms: func(req *catalog.SearchFilmsRequest) (*catalog.SearchFilmsResponse, error) {
+		request = req
+		return &catalog.SearchFilmsResponse{Counts: &catalog.FilmSearchCounts{Movies: 27, Series: 3}}, nil
+	}}
+	// A nil people client makes an accidental unbounded person count fail this test.
+	handler := newSearchRouter(t, NewHandler(films, nil, nil))
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/search/films?q=&genre_include=drama&country_exclude=US&type=movie&limit=20&offset=20", nil))
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	require.Empty(t, request.GetCriteria().GetQuery())
+	require.Equal(t, []string{"drama"}, request.GetCriteria().GetGenres().GetInclude())
+	require.Equal(t, []string{"US"}, request.GetCriteria().GetCountries().GetExclude())
+	require.EqualValues(t, 20, request.GetPagination().GetOffset())
+	require.Equal(t, catalog.FilmSearchType_FILM_SEARCH_TYPE_MOVIE, request.GetFilmType())
+	require.JSONEq(t, `{"films":[],"counts":{"movies":27,"series":3,"persons":0,"total":30}}`, response.Body.String())
+}
+
+func TestPersonalFilmSearchUsesSessionAndListModes(t *testing.T) {
+	logger, err := logger.NewLogger(io.Discard, logger.LogLevelInfo, "json")
+	require.NoError(t, err)
+	var received *catalog.SearchFilmsRequest
+	handler := NewHandler(searchClient{searchFilms: func(req *catalog.SearchFilmsRequest) (*catalog.SearchFilmsResponse, error) {
+		received = req
+		return &catalog.SearchFilmsResponse{}, nil
+	}}, nil, logger)
+	for _, tc := range []struct {
+		query   string
+		account int64
+		status  int
+	}{
+		{"list_favorite=only", 0, http.StatusUnauthorized},
+		{"list_favorite=only&list_favorite=hide", 7, http.StatusBadRequest},
+		{"list_watchlater=invalid", 7, http.StatusBadRequest},
+		{"list_favorite=only&list_watchlater=only&list_watched=hide", 7, http.StatusOK},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			received = nil
+			r := httptest.NewRequest(http.MethodGet, openapi.MyFilmsPath+"?"+tc.query, nil)
+			if tc.account > 0 {
+				r = r.WithContext(middleware.ContextWithUserID(r.Context(), tc.account))
+			}
+			w := httptest.NewRecorder()
+			handler.SearchFilms(w, r, openapi.SearchFilmsParams{})
+			require.Equal(t, tc.status, w.Code, w.Body.String())
+			if tc.status != http.StatusOK {
+				require.Nil(t, received)
+				return
+			}
+			f := received.GetCriteria().GetLibrary()
+			require.Equal(t, tc.account, f.GetAccountId())
+			require.ElementsMatch(t, []string{"favorite", "watch_later"}, f.GetInclude())
+			require.Equal(t, []string{"watched"}, f.GetExclude())
+			require.Contains(t, w.Header().Get("Cache-Control"), "no-store")
+		})
+	}
+}

@@ -24,6 +24,7 @@ type PreferencesRepo struct {
 }
 
 type preferencesRow struct {
+	HideAdultSearch  *bool               `json:"frame:hide-adult-search"`
 	SidebarCollapsed *bool               `json:"frame:sidebar-collapsed"`
 	CatalogView      *domain.CatalogView `json:"frame:catalog-view"`
 }
@@ -55,6 +56,7 @@ func (r *PreferencesRepo) Preferences(ctx context.Context, user domain.UserID) (
 
 	return domain.Preferences{
 		SidebarCollapsed: row.SidebarCollapsed,
+		HideAdultSearch:  row.HideAdultSearch,
 		CatalogView:      row.CatalogView,
 	}, nil
 }
@@ -76,6 +78,9 @@ func (r *PreferencesRepo) SavePreference(ctx context.Context, user domain.UserID
 	if update.SidebarCollapsed != nil {
 		key = "frame:sidebar-collapsed"
 		value = *update.SidebarCollapsed
+	} else if update.HideAdultSearch != nil {
+		key = "frame:hide-adult-search"
+		value = *update.HideAdultSearch
 	} else {
 		key = "frame:catalog-view"
 		value = *update.CatalogView

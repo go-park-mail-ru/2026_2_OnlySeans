@@ -3,6 +3,8 @@ package router
 import (
 	"net/http"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
 	"github.com/gorilla/mux"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
@@ -41,6 +43,17 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	r.HandleFunc("/api/register", authHandler.Register).Methods(http.MethodPost)
 	r.HandleFunc("/api/login", authHandler.Login).Methods(http.MethodPost)
 	r.HandleFunc("/api/logout", middleware.WrapMiddlewares(authHandler.Logout, authenticatedMiddlewares)).Methods(http.MethodPost)
+
+	if handlers.Search != nil {
+		// Reuse public search parameter decoding after authenticating the session.
+		wrapper := openapi.ServerInterfaceWrapper{
+			Handler: &openAPIAdapter{next: r, search: handlers.Search},
+			ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
+				httpresponse.WriteErrorContext(req.Context(), w, http.StatusBadRequest, err.Error(), appLogger)
+			},
+		}
+		r.HandleFunc(openapi.MyFilmsPath, middleware.WrapMiddlewares(wrapper.SearchFilms, authenticatedMiddlewares)).Methods(http.MethodGet)
+	}
 
 	if filesHandler := handlers.Files; filesHandler != nil {
 		r.HandleFunc("/api/me/avatar", middleware.WrapMiddlewares(filesHandler.GetMyAvatarURL, authenticatedMiddlewares)).Methods(http.MethodGet)
@@ -117,6 +130,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 
 	if h := handlers.Profile; h != nil {
+		r.HandleFunc("/api/me/password", middleware.WrapMiddlewares(h.ChangePassword, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Get, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/api/me", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)

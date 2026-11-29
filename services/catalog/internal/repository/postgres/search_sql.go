@@ -38,10 +38,11 @@ WITH query_words AS (
                WHEN lower(f.title) LIKE lower($3) ESCAPE '!' OR lower(f.original_title) LIKE lower($3) ESCAPE '!' THEN 2
                ELSE 3
            END AS match_kind,
-           GREATEST(word_similarity(lower($1), lower(f.title)),
-                    word_similarity(lower($1), lower(f.original_title))) AS score
+           CASE WHEN $1 = '' THEN 0::real ELSE
+               GREATEST(word_similarity(lower($1), lower(f.title)),
+                        word_similarity(lower($1), lower(f.original_title))) END AS score
     FROM film AS f
-    WHERE lower(f.title) LIKE lower($3) ESCAPE '!' OR lower(f.original_title) LIKE lower($3) ESCAPE '!'
+    WHERE $1 = '' OR lower(f.title) LIKE lower($3) ESCAPE '!' OR lower(f.original_title) LIKE lower($3) ESCAPE '!'
        OR lower(f.title) % lower($1) OR lower(f.original_title) % lower($1)
        OR lower($1) <% lower(f.title) OR lower($1) <% lower(f.original_title)
 ), candidates AS (
@@ -50,11 +51,18 @@ WITH query_words AS (
     SELECT DISTINCT c.film_id, 4, 0::real, false
     FROM credit_matches AS c
     WHERE NOT EXISTS (SELECT 1 FROM title_matches AS t WHERE t.id = c.film_id)
+), personal_lists AS (
+    SELECT i.film_id, array_agg(d.folder_type::text) AS types
+    FROM folder d JOIN folder_item i ON i.folder_id = d.id
+    WHERE $19::bigint > 0 AND d.account_id = $19 AND i.film_id IS NOT NULL
+      AND d.folder_type IN ('favorite', 'watch_later', 'watched')
+    GROUP BY i.film_id
 ), filtered AS (
-    SELECT f.id, f.film_type, f.created_at, c.match_kind, c.score, c.title_match,
+    SELECT f.id, f.title, f.film_type, f.created_at, c.match_kind, c.score, c.title_match,
            rating.average_score, rating.votes, release.release_date, reviews.review_count
     FROM candidates AS c
     JOIN film AS f ON f.id = c.id
+    LEFT JOIN personal_lists AS personal ON personal.film_id = f.id
     LEFT JOIN LATERAL (
         SELECT round(avg(fr.score), 1)::double precision AS average_score, count(*) AS votes
         FROM film_rating AS fr
@@ -68,7 +76,11 @@ WITH query_words AS (
         FROM review AS r
         WHERE $18 AND r.film_id = f.id AND r.deleted_at IS NULL
     ) AS reviews ON true
-    WHERE ($11::integer IS NULL OR f.production_year >= $11)
+    WHERE ($19::bigint = 0 OR (
+          COALESCE(personal.types, '{}'::text[]) @> COALESCE($20::text[], '{}'::text[])
+          AND NOT (COALESCE(personal.types, '{}'::text[]) && COALESCE($21::text[], '{}'::text[]))
+      ))
+      AND ($11::integer IS NULL OR f.production_year >= $11)
       AND ($12::integer IS NULL OR f.production_year <= $12)
       AND ($13::date IS NULL OR release.release_date >= $13)
       AND ($14::date IS NULL OR release.release_date <= $14)
@@ -104,9 +116,9 @@ const filmSearchPage = `
 , page AS (
     SELECT m.*, row_number() OVER (ORDER BY %s, m.id) AS position
     FROM filtered AS m
-    WHERE $19::text = '' OR m.film_type = $19
+    WHERE $22::text = '' OR m.film_type = $22
     ORDER BY position
-    LIMIT $20 OFFSET $21
+    LIMIT $23 OFFSET $24
 )
 SELECT totals.movies, totals.series,
        f.id, coalesce(f.title, ''), f.original_title, coalesce(f.film_type, ''),

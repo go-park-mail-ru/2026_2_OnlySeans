@@ -7,9 +7,12 @@ import (
 )
 
 type genreResponse struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-	Slug string `json:"slug"`
+	ID     int64   `json:"id"`
+	Name   string  `json:"name"`
+	Slug   string  `json:"slug"`
+	Movies int32   `json:"movies"`
+	Series int32   `json:"series"`
+	Years  []int32 `json:"years"`
 }
 
 type genresResponse struct {
@@ -25,7 +28,7 @@ func (h *Handler) ListGenres(w http.ResponseWriter, r *http.Request) {
 
 	genres := make([]genreResponse, len(result.GetGenres()))
 	for i, genre := range result.GetGenres() {
-		genres[i] = genreResponse{ID: genre.GetId(), Name: genre.GetName(), Slug: genre.GetSlug()}
+		genres[i] = genreResponse{ID: genre.GetId(), Name: genre.GetName(), Slug: genre.GetSlug(), Movies: genre.GetMovies(), Series: genre.GetSeries(), Years: genre.GetYears()}
 	}
 
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, genresResponse{Genres: genres}, h.appLogger)

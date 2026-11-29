@@ -71,7 +71,7 @@ INSERT INTO calendar_schema_migrations(version) VALUES(25);
 SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=26) AS migrated \gset
 \if :migrated
 \else
-\ir ../services/catalog/db/migrations/000026_drop_film_release.up.sql
+\ir ../services/catalog/db/migrations/000026_drop_film_release.compat.sql
 INSERT INTO calendar_schema_migrations(version) VALUES(26);
 \endif
 SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=27) AS migrated \gset
@@ -91,5 +91,13 @@ SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=29) AS mig
 \else
 \ir migrations/000029_search.up.sql
 INSERT INTO calendar_schema_migrations(version) VALUES(29);
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=30) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+\ir migrations/000030_premiere_interactions.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(30);
+COMMIT;
 \endif
 SELECT pg_advisory_unlock(2026020019);

@@ -16,7 +16,8 @@ import (
 const (
 	foreignKeyViolation = "23503"
 
-	reviewColumns = `id, account_id, film_id, title, content, contains_spoilers, version, created_at, updated_at`
+	reviewColumns = `id, account_id, film_id, title, content, contains_spoilers, version, created_at, updated_at,
+    COALESCE((SELECT username FROM account WHERE id = review.account_id AND deleted_at IS NULL), '')`
 
 	createReviewQuery = `
 		INSERT INTO review (account_id, film_id, title, content, contains_spoilers)
@@ -94,6 +95,7 @@ func scanReview(row rowScanner) (domain.Review, error) {
 		&review.Version,
 		&review.CreatedAt,
 		&review.UpdatedAt,
+		&review.AuthorUsername,
 	)
 
 	return review, err

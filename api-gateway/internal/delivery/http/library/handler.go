@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/premiere"
 
 	"errors"
 	"net/http"
@@ -38,6 +39,8 @@ func (h *Handler) fail(ctx context.Context, w http.ResponseWriter, err error) {
 	status, message := http.StatusInternalServerError, "internal server error"
 
 	switch {
+	case errors.Is(err, premiere.ErrUnreleased):
+		status, message = http.StatusConflict, premiere.ErrUnreleased.Error()
 	case errors.Is(err, catalogclient.ErrInvalidLibraryData), errors.Is(err, catalogclient.ErrInvalidPreferences), errors.Is(err, catalogclient.ErrInvalidArgument), errors.Is(err, httprequest.ErrInvalidBody):
 		status, message = http.StatusBadRequest, "invalid request data"
 	case errors.Is(err, catalogclient.ErrUnauthorized):

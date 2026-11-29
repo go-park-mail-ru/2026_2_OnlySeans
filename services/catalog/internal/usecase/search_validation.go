@@ -3,6 +3,7 @@ package usecase
 import (
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/searchquery"
@@ -26,7 +27,7 @@ func (in SearchFilmsInput) Validate() error {
 
 	switch in.Sort {
 	case "", FilmSearchSortRelevance, FilmSearchSortPopularity, FilmSearchSortRating,
-		FilmSearchSortReleaseDate, FilmSearchSortAddedAt:
+		FilmSearchSortReleaseDate, FilmSearchSortAddedAt, FilmSearchSortTitle:
 	default:
 		return fmt.Errorf("invalid film sort %q", in.Sort)
 	}
@@ -47,10 +48,15 @@ func (in SuggestFilmsInput) Validate() error {
 }
 
 func (criteria FilmSearchCriteria) Validate() error {
-	if _, err := searchquery.NormalizeQuery(criteria.Query); err != nil {
-		return err
+	if strings.TrimSpace(criteria.Query) != "" {
+		if _, err := searchquery.NormalizeQuery(criteria.Query); err != nil {
+			return err
+		}
 	}
 
+	if err := criteria.validateLibrary(); err != nil {
+		return err
+	}
 	if err := criteria.Match.validate(); err != nil {
 		return err
 	}
@@ -87,6 +93,21 @@ func (criteria FilmSearchCriteria) Validate() error {
 		return fmt.Errorf("age_rating: %w", err)
 	}
 
+	return nil
+}
+
+func (criteria FilmSearchCriteria) validateLibrary() error {
+	lists := criteria.LibraryLists
+	hasFilters := len(lists.Include) > 0 || len(lists.Exclude) > 0
+	if criteria.LibraryAccountID < 0 || (criteria.LibraryAccountID == 0 && hasFilters) {
+		return fmt.Errorf("library filter requires an account")
+	}
+
+	if err := lists.Validate(3, func(value string) bool {
+		return value == "favorite" || value == "watched" || value == "watch_later"
+	}); err != nil {
+		return fmt.Errorf("library filter: %w", err)
+	}
 	return nil
 }
 
