@@ -62,7 +62,8 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		return authclient.SessionInfo{}, err
 	}
 
-	if r.URL.Path != "/api/logout" && session.RefreshSupported && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now()) {
+	canSetCookie := r.URL.Path != "/api/logout" && session.RefreshSupported
+	if canSetCookie && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now()) {
 		refreshed, refreshErr := m.authClient.RefreshSession(r.Context(), sessionID)
 		if refreshErr != nil {
 			return authclient.SessionInfo{}, refreshErr
@@ -77,6 +78,9 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		session.Role = refreshed.GetRole()
 		session.ExpiresAt = refreshed.GetExpiresAt().AsTime()
 		session.LastRefreshedAt = refreshed.GetLastRefreshedAt().AsTime()
+	}
+
+	if canSetCookie && session.ExpiresAt.After(time.Now()) {
 		sessioncookie.Set(w, sessionID, session.ExpiresAt, m.CookieSecure)
 	}
 

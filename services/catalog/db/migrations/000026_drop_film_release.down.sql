@@ -25,11 +25,15 @@ CREATE OR REPLACE TRIGGER film_release_set_updated_at
 DO $$
 BEGIN
     IF to_regclass(format('%I.film_release_archive', current_schema())) IS NOT NULL THEN
+        ALTER TABLE film_release_archive
+            ADD COLUMN IF NOT EXISTS in_last_snapshot boolean NOT NULL DEFAULT true;
+
         INSERT INTO film_release (film_id, country_id, release_type, release_date, created_at, updated_at)
         SELECT a.film_id, a.country_id, a.release_type, a.release_date, a.created_at, a.updated_at
         FROM film_release_archive AS a
         JOIN film AS f ON f.id = a.film_id
         JOIN country AS c ON c.id = a.country_id
+        WHERE a.in_last_snapshot
         ON CONFLICT (film_id, country_id, release_type, release_date) DO NOTHING;
     END IF;
 

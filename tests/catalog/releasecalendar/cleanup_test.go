@@ -132,7 +132,7 @@ func TestPosterReplacementQueuesOnlyDetachedFilesAndRollbackKeepsBinding(t *test
 	require.Equal(t, []string{"first.png", "second.png"}, storage.keys)
 }
 
-func TestReleaseArchiveRestoresAllRows(t *testing.T) {
+func TestReleaseArchiveRestoresLatestSnapshot(t *testing.T) {
 	db := cleanupDB(t)
 	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
 	execCleanup(t, db, `
@@ -142,7 +142,7 @@ func TestReleaseArchiveRestoresAllRows(t *testing.T) {
 		FROM (VALUES (1, 'US', 'world_premiere', '2020-01-01'),
 			(1, 'RU', 'cinema', '2020-02-01'), (1, 'RU', 'cinema', '2025-02-01'),
 			(1, 'US', 'digital', '2022-09-01'), (2, 'US', 'tv', '2020-01-01'),
-			(2, 'RU', 'tv', '2021-01-01')) v(film_id, iso_code, release_type, release_date)
+			(2, 'RU', 'tv', '2021-01-01'), (2, 'RU', 'digital', '2022-01-01')) v(film_id, iso_code, release_type, release_date)
 		JOIN country c USING (iso_code);
 		CREATE TABLE expected_release_history AS TABLE film_release;
 	`)
@@ -158,13 +158,18 @@ func TestReleaseArchiveRestoresAllRows(t *testing.T) {
 	`).Scan(&same))
 	require.True(t, same)
 
+	execCleanup(t, db, `DELETE FROM film_release WHERE film_id=2 AND release_type='digital'`)
 	runCatalogMigrations(t, db, "000026_drop_film_release.up.sql")
 	execCleanup(t, db, `DELETE FROM film WHERE id=1; DELETE FROM country WHERE iso_code='US'`)
 	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
 
 	require.NoError(t, db.QueryRow(`
-		SELECT NOT EXISTS (TABLE film_release_archive EXCEPT TABLE expected_release_history)
-		   AND NOT EXISTS (TABLE expected_release_history EXCEPT TABLE film_release_archive)
+		WITH archived AS (
+			SELECT film_id, country_id, release_type, release_date, created_at, updated_at
+			FROM film_release_archive
+		)
+		SELECT NOT EXISTS (TABLE archived EXCEPT TABLE expected_release_history)
+		   AND NOT EXISTS (TABLE expected_release_history EXCEPT TABLE archived)
 		   AND (SELECT count(*) FROM film_release) = 1
 		   AND EXISTS (SELECT 1 FROM film_release AS r JOIN country AS c ON c.id = r.country_id
 		               WHERE r.film_id = 2 AND c.iso_code = 'RU' AND r.release_date = '2021-01-01')

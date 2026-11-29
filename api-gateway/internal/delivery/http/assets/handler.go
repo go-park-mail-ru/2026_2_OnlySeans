@@ -32,7 +32,10 @@ func isAllowedAssetKey(key string) bool {
 		return false
 	}
 
-	return strings.HasPrefix(key, "posters/") || strings.HasPrefix(key, "avatars/") || strings.HasPrefix(key, "collections/")
+	return strings.HasPrefix(key, "posters/") ||
+		strings.HasPrefix(key, "avatars/") ||
+		strings.HasPrefix(key, "collections/") ||
+		strings.HasPrefix(key, "person/")
 }
 
 func (h *Handler) GetAsset(w http.ResponseWriter, r *http.Request) {

@@ -14,14 +14,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
-
-	authpb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
-
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
+	authpb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
@@ -371,6 +369,7 @@ func TestAuthenticateRefreshesOnlyOnNewDay(t *testing.T) {
 					RefreshSupported: true,
 					UserID:           7,
 					Role:             "reader",
+					ExpiresAt:        expires,
 					LastRefreshedAt:  last,
 				}, nil
 			},
@@ -398,15 +397,15 @@ func TestAuthenticateRefreshesOnlyOnNewDay(t *testing.T) {
 
 		if last.IsZero() || last.Before(time.Now().Add(-time.Hour)) {
 			require.Equal(t, 1, calls)
-
-			require.Len(t, w.Result().Cookies(), 1)
-			require.Equal(t, sessioncookie.ScopedName("session"), w.Result().Cookies()[0].Name)
-			require.Equal(t, "session", w.Result().Cookies()[0].Value)
-			require.True(t, expires.Equal(w.Result().Cookies()[0].Expires))
 		} else {
 			require.Zero(t, calls)
-			require.Empty(t, w.Header().Get("Set-Cookie"))
 		}
+
+		cookies := w.Result().Cookies()
+		require.Len(t, cookies, 1)
+		require.Equal(t, sessioncookie.ScopedName("session"), cookies[0].Name)
+		require.Equal(t, "session", cookies[0].Value)
+		require.True(t, expires.Equal(cookies[0].Expires))
 	}
 }
 
@@ -483,7 +482,7 @@ func TestOptionalAuthenticationAllowsGuestAndRefreshesPublicRequest(t *testing.T
 	require.Len(t, w.Result().Cookies(), 1)
 }
 
-func TestNoCookieIsSetWhenRefreshIsNotNeeded(t *testing.T) {
+func TestAuthenticateSendsConfirmedExpiryExceptOnLogout(t *testing.T) {
 	for _, path := range []string{"/api/authorised", "/api/logout"} {
 		t.Run(path, func(t *testing.T) {
 			expiry := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Second)
@@ -504,8 +503,17 @@ func TestNoCookieIsSetWhenRefreshIsNotNeeded(t *testing.T) {
 			w := httptest.NewRecorder()
 			middleware.NewAuthMiddleware(client, nil, nil).Authenticate(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })(w, req)
 			require.Equal(t, http.StatusNoContent, w.Code)
-			require.Empty(t, w.Result().Cookies())
 			require.Equal(t, "private, no-store", w.Header().Get("Cache-Control"))
+
+			cookies := w.Result().Cookies()
+			if path == "/api/logout" {
+				require.Empty(t, cookies)
+				return
+			}
+
+			require.Len(t, cookies, 1)
+			require.Equal(t, sessioncookie.ScopedName("session"), cookies[0].Name)
+			require.True(t, expiry.Equal(cookies[0].Expires))
 		})
 	}
 }
@@ -533,16 +541,17 @@ type middlewareTransport func(*http.Request) (*http.Response, error)
 
 func (f middlewareTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
-func TestFirstDailyRequestRenewsCookieBeyondInitialExpiry(t *testing.T) {
+func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 	initialExpiry := time.Now().Add(2 * time.Second).UTC().Truncate(time.Second)
 	expiry := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Second)
+	storedExpiry := initialExpiry
 	last := time.Now().Add(-24 * time.Hour)
 	refreshes := 0
 	client := sessionClient{
 		check: func(context.Context, string) (authclient.SessionInfo, error) {
 			return authclient.SessionInfo{
 				UserID:           7,
-				ExpiresAt:        expiry,
+				ExpiresAt:        storedExpiry,
 				LastRefreshedAt:  last,
 				RefreshSupported: true,
 			}, nil
@@ -550,6 +559,7 @@ func TestFirstDailyRequestRenewsCookieBeyondInitialExpiry(t *testing.T) {
 		refresh: func(_ context.Context, id string) (*authpb.Session, error) {
 			refreshes++
 			last = time.Now()
+			storedExpiry = expiry
 			return &authpb.Session{
 				Id:              id,
 				UserId:          7,
@@ -562,7 +572,7 @@ func TestFirstDailyRequestRenewsCookieBeyondInitialExpiry(t *testing.T) {
 	handler := guard.Authenticate(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
 	jar, err := cookiejar.New(nil)
 	require.NoError(t, err)
-	address, err := url.Parse("http://example.test")
+	address, err := url.Parse("http://example.test/api/authorised")
 	require.NoError(t, err)
 	jar.SetCookies(address, []*http.Cookie{{
 		Name:    sessioncookie.Name,
@@ -571,12 +581,20 @@ func TestFirstDailyRequestRenewsCookieBeyondInitialExpiry(t *testing.T) {
 		Expires: initialExpiry,
 	}})
 
+	dropCookie := true
 	browser := &http.Client{
 		Jar: jar,
 		Transport: middlewareTransport(func(r *http.Request) (*http.Response, error) {
-			response := httptest.NewRecorder()
-			handler(response, r)
-			return response.Result(), nil
+			recorder := httptest.NewRecorder()
+			handler(recorder, r)
+			response := recorder.Result()
+
+			if dropCookie {
+				response.Header.Del("Set-Cookie")
+				dropCookie = false
+			}
+
+			return response, nil
 		}),
 	}
 	response, err := browser.Get(address.String())
@@ -584,6 +602,17 @@ func TestFirstDailyRequestRenewsCookieBeyondInitialExpiry(t *testing.T) {
 	require.NoError(t, response.Body.Close())
 	require.Equal(t, 204, response.StatusCode)
 	require.Equal(t, 1, refreshes)
+
+	response, err = browser.Get(address.String())
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+	require.Equal(t, 204, response.StatusCode)
+	require.Equal(t, 1, refreshes)
+
+	cookies := response.Cookies()
+	require.Len(t, cookies, 1)
+	require.Equal(t, sessioncookie.ScopedName("session"), cookies[0].Name)
+	require.True(t, expiry.Equal(cookies[0].Expires))
 
 	timer := time.NewTimer(time.Until(initialExpiry) + 20*time.Millisecond)
 	defer timer.Stop()
@@ -599,7 +628,6 @@ func TestFirstDailyRequestRenewsCookieBeyondInitialExpiry(t *testing.T) {
 	require.NoError(t, response.Body.Close())
 	require.Equal(t, 204, response.StatusCode)
 	require.Equal(t, 1, refreshes)
-	require.Empty(t, response.Cookies())
 	require.Len(t, jar.Cookies(address), 1)
 	require.Equal(t, sessioncookie.ScopedName("session"), jar.Cookies(address)[0].Name)
 }

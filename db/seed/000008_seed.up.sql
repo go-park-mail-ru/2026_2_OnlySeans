@@ -58,19 +58,26 @@ UPDATE account AS a
   FROM file AS f
  WHERE a.username = 'anna' AND f.storage_key = 'avatar/anna.png';
 
-INSERT INTO film (title, original_title, film_type, production_year, duration_min,
-                  age_limit, description)
-VALUES ('Побег из Шоушенка', 'The Shawshank Redemption', 'movie', 1994, 142, 16,
-        'Несправедливо осуждённый банкир проводит в тюрьме Шоушенк два десятилетия, '
-        'сохраняя надежду и обретая друзей.'),
-       ('Дюна: Часть третья', 'Dune: Part Three', 'movie', 2026, 165, 12,
-        'Третья часть экранизации романа Фрэнка Герберта.');
+WITH inserted_films AS (
+    INSERT INTO film (title, original_title, film_type, production_year, duration_min,
+                      age_limit, description)
+    VALUES ('Побег из Шоушенка', 'The Shawshank Redemption', 'movie', 1994, 142, 16,
+            'Несправедливо осуждённый банкир проводит в тюрьме Шоушенк два десятилетия, '
+            'сохраняя надежду и обретая друзей.'),
+           ('Дюна: Часть третья', 'Dune: Part Three', 'movie', 2026, 165, 12,
+            'Третья часть экранизации романа Фрэнка Герберта.')
+    RETURNING id, original_title
+)
+SELECT max(id) FILTER (WHERE original_title = 'The Shawshank Redemption') AS demo_shawshank_id,
+       max(id) FILTER (WHERE original_title = 'Dune: Part Three') AS demo_dune_id
+FROM inserted_films \gset
 
 INSERT INTO film (title, original_title, film_type, production_year, age_limit,
                   description)
 VALUES ('Во все тяжкие', 'Breaking Bad', 'series', 2008, 18,
         'Школьный учитель химии узнаёт о смертельном диагнозе и начинает '
-        'производить метамфетамин, чтобы обеспечить семью.');
+        'производить метамфетамин, чтобы обеспечить семью.')
+RETURNING id AS demo_breaking_bad_id \gset
 
 INSERT INTO film_file (film_id, file_id, file_role, sort_order)
 SELECT f.id, v.file_id, v.file_role, v.sort_order
@@ -88,56 +95,55 @@ SELECT f.id, v.file_id, v.file_role, v.sort_order
              SELECT id, 'trailer', 2
                FROM file WHERE external_url = 'https://video.example.com/shawshank-trailer-2'
             ) AS v ON true
- WHERE f.original_title = 'The Shawshank Redemption';
+ WHERE f.id = :demo_shawshank_id;
 
 INSERT INTO film_file (film_id, file_id, file_role, sort_order)
 SELECT f.id, fl.id, 'poster', 1
   FROM film AS f, file AS fl
- WHERE f.original_title = 'Breaking Bad'
+ WHERE f.id = :demo_breaking_bad_id
    AND fl.storage_key = 'poster/breaking-bad-1.jpg';
 
 INSERT INTO film_genre (film_id, genre_id)
 SELECT f.id, g.id
   FROM film AS f
        JOIN genre AS g ON g.slug IN ('drama', 'crime')
- WHERE f.original_title = 'The Shawshank Redemption';
+ WHERE f.id = :demo_shawshank_id;
 
 INSERT INTO film_genre (film_id, genre_id)
 SELECT f.id, g.id
   FROM film AS f
        JOIN genre AS g ON g.slug IN ('drama', 'crime', 'thriller')
- WHERE f.original_title = 'Breaking Bad';
+ WHERE f.id = :demo_breaking_bad_id;
 
 INSERT INTO film_genre (film_id, genre_id)
 SELECT f.id, g.id
   FROM film AS f
        JOIN genre AS g ON g.slug = 'sci-fi'
- WHERE f.original_title = 'Dune: Part Three';
+ WHERE f.id = :demo_dune_id;
 
 INSERT INTO film_country (film_id, country_id)
 SELECT f.id, c.id
   FROM film AS f
        JOIN country AS c ON c.iso_code = 'US'
- WHERE f.original_title IN ('The Shawshank Redemption', 'Breaking Bad',
-                            'Dune: Part Three');
+ WHERE f.id IN (:demo_shawshank_id, :demo_breaking_bad_id, :demo_dune_id);
 
 INSERT INTO similar_film (film_id, similar_film_id)
 SELECT least(a.id, b.id), greatest(a.id, b.id)
   FROM film AS a, film AS b
- WHERE a.original_title = 'The Shawshank Redemption'
-   AND b.original_title = 'Breaking Bad';
+ WHERE a.id = :demo_shawshank_id
+   AND b.id = :demo_breaking_bad_id;
 
 UPDATE film
    SET world_premiere_date = DATE '1994-09-10',
        russia_premiere_date = DATE '1995-02-16'
- WHERE original_title = 'The Shawshank Redemption';
+ WHERE id = :demo_shawshank_id;
 
 UPDATE film
    SET russia_premiere_date = DATE '2026-12-17'
- WHERE original_title = 'Dune: Part Three';
+ WHERE id = :demo_dune_id;
 
 INSERT INTO season (film_id, season_number, title)
-SELECT id, 1, 'Сезон 1' FROM film WHERE original_title = 'Breaking Bad';
+SELECT id, 1, 'Сезон 1' FROM film WHERE id = :demo_breaking_bad_id;
 
 INSERT INTO episode (film_id, season_number, episode_number, title, duration_min,
                      release_date)
@@ -146,7 +152,7 @@ SELECT f.id, 1, v.episode_number, v.title, v.duration_min, v.release_date
        (VALUES (1, 'Пилот', 58::smallint, DATE '2008-01-20'),
                (2, 'Кошкин угол', 48::smallint, DATE '2008-01-27'))
            AS v (episode_number, title, duration_min, release_date)
- WHERE f.original_title = 'Breaking Bad';
+ WHERE f.id = :demo_breaking_bad_id;
 
 INSERT INTO person (first_name, last_name, birth_date)
 VALUES ('Тим', 'Роббинс', DATE '1958-10-16'),
@@ -162,57 +168,59 @@ UPDATE person AS p
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, 'Энди Дюфрейн'
   FROM film AS f, person AS p, role_type AS r
- WHERE f.original_title = 'The Shawshank Redemption'
+ WHERE f.id = :demo_shawshank_id
    AND p.last_name = 'Роббинс' AND r.code = 'actor';
 
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, 'Эллис Бойд Реддинг'
   FROM film AS f, person AS p, role_type AS r
- WHERE f.original_title = 'The Shawshank Redemption'
+ WHERE f.id = :demo_shawshank_id
    AND p.last_name = 'Фриман' AND r.code = 'actor';
 
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, NULL
   FROM film AS f, person AS p, role_type AS r
- WHERE f.original_title = 'The Shawshank Redemption'
+ WHERE f.id = :demo_shawshank_id
    AND p.last_name = 'Дарабонт' AND r.code = 'director';
 
 INSERT INTO film_person (film_id, person_id, role_type_id, character_name)
 SELECT f.id, p.id, r.id, 'Уолтер Уайт'
   FROM film AS f, person AS p, role_type AS r
- WHERE f.original_title = 'Breaking Bad'
+ WHERE f.id = :demo_breaking_bad_id
    AND p.last_name = 'Крэнстон' AND r.code = 'actor';
 
 INSERT INTO film_rating (account_id, film_id, score)
 SELECT a.id, f.id, 10
   FROM account AS a, film AS f
- WHERE a.username = 'anna' AND f.original_title = 'The Shawshank Redemption';
+ WHERE a.username = 'anna' AND f.id = :demo_shawshank_id;
 
 INSERT INTO film_rating (account_id, film_id, score)
 SELECT a.id, f.id, 9
   FROM account AS a, film AS f
- WHERE a.username = 'ivan' AND f.original_title = 'The Shawshank Redemption';
+ WHERE a.username = 'ivan' AND f.id = :demo_shawshank_id;
 
 UPDATE film_rating AS r
    SET score = 10
   FROM account AS a, film AS f
  WHERE r.account_id = a.id AND r.film_id = f.id
-   AND a.username = 'ivan' AND f.original_title = 'The Shawshank Redemption';
+   AND a.username = 'ivan' AND f.id = :demo_shawshank_id;
 
-INSERT INTO review (account_id, film_id, title, content, contains_spoilers)
-SELECT a.id, f.id, 'Надежда — хорошая вещь',
-       'Фильм о том, что человека нельзя лишить внутренней свободы. '
-       'Актёрская работа Тима Роббинса и Моргана Фримана держит внимание '
-       'все два с лишним часа, а финал остаётся одним из самых сильных в кино.',
-       false
-  FROM account AS a, film AS f
- WHERE a.username = 'anna' AND f.original_title = 'The Shawshank Redemption';
-
+WITH demo_review AS (
+    INSERT INTO review (account_id, film_id, title, content, contains_spoilers)
+    SELECT a.id, :demo_shawshank_id, 'Надежда — хорошая вещь',
+           'Фильм о том, что человека нельзя лишить внутренней свободы. '
+           'Актёрская работа Тима Роббинса и Моргана Фримана держит внимание '
+           'все два с лишним часа, а финал остаётся одним из самых сильных в кино.',
+           false
+    FROM account AS a
+    WHERE a.username = 'anna'
+    RETURNING id
+)
 INSERT INTO moderation_task (review_id, status, source, model_name, model_score,
                              reason, decided_at)
 SELECT r.id, 'approved', 'auto', 'toxicity-ru-v1', 0.031,
        'Токсичности не обнаружено', now()
-  FROM review AS r;
+FROM demo_review AS r;
 
 INSERT INTO folder (account_id, title, folder_type)
 SELECT a.id, t.title, t.folder_type
@@ -220,13 +228,14 @@ SELECT a.id, t.title, t.folder_type
        CROSS JOIN (VALUES ('Избранное', 'favorite'),
                           ('Буду смотреть', 'watch_later'),
                           ('Просмотренные', 'watched'),
-                          ('Любимые персоны', 'person')) AS t (title, folder_type);
+                          ('Любимые персоны', 'person')) AS t (title, folder_type)
+ WHERE a.username IN ('admin', 'moderator', 'editor', 'anna', 'ivan');
 
 INSERT INTO folder_item (folder_id, film_id)
 SELECT fo.id, fi.id
   FROM folder AS fo
        JOIN account AS a ON a.id = fo.account_id
-       JOIN film AS fi ON fi.original_title = 'The Shawshank Redemption'
+       JOIN film AS fi ON fi.id = :demo_shawshank_id
  WHERE a.username = 'anna' AND fo.folder_type = 'favorite';
 
 INSERT INTO folder_item (folder_id, person_id)
@@ -239,7 +248,7 @@ SELECT fo.id, p.id
 INSERT INTO release_subscription (account_id, film_id)
 SELECT a.id, f.id
   FROM account AS a, film AS f
- WHERE a.username = 'anna' AND f.original_title = 'Dune: Part Three';
+ WHERE a.username = 'anna' AND f.id = :demo_dune_id;
 
 INSERT INTO collection (title, slug, description, cover_file_id)
 SELECT 'Фильмы о свободе', 'films-about-freedom',
@@ -251,29 +260,33 @@ INSERT INTO collection_film (collection_id, film_id, position)
 SELECT c.id, f.id, 1
   FROM collection AS c, film AS f
  WHERE c.slug = 'films-about-freedom'
-   AND f.original_title = 'The Shawshank Redemption';
+   AND f.id = :demo_shawshank_id;
 
 INSERT INTO collection_film (collection_id, film_id, position)
 SELECT c.id, f.id, 2
   FROM collection AS c, film AS f
- WHERE c.slug = 'films-about-freedom' AND f.original_title = 'Breaking Bad';
+ WHERE c.slug = 'films-about-freedom' AND f.id = :demo_breaking_bad_id;
 
 INSERT INTO notification (account_id, message)
 SELECT a.id, 'Фильм "Дюна: Часть третья" выходит в прокат 17 декабря.'
   FROM account AS a
  WHERE a.username = 'anna';
 
-INSERT INTO film_discussion (film_id)
-SELECT id FROM film WHERE original_title = 'The Shawshank Redemption';
-
-INSERT INTO discussion_message (discussion_id, account_id, message_text)
-SELECT d.id, a.id, 'Пересматриваю каждый год, и каждый раз как в первый.'
-  FROM film_discussion AS d, account AS a
- WHERE a.username = 'anna';
-
+WITH demo_discussion AS (
+    INSERT INTO film_discussion (film_id)
+    VALUES (:demo_shawshank_id)
+    RETURNING id
+), demo_message AS (
+    INSERT INTO discussion_message (discussion_id, account_id, message_text)
+    SELECT d.id, a.id, 'Пересматриваю каждый год, и каждый раз как в первый.'
+    FROM demo_discussion AS d
+    CROSS JOIN account AS a
+    WHERE a.username = 'anna'
+    RETURNING id
+)
 INSERT INTO moderation_task (message_id, status, source, model_name, model_score)
 SELECT m.id, 'pending', 'auto', 'toxicity-ru-v1', 0.412
-  FROM discussion_message AS m;
+FROM demo_message AS m;
 
 INSERT INTO account_ban (account_id, moderator_id, reason, active_during)
 SELECT target.id, moder.id, 'Оскорбления в обсуждении фильма',
