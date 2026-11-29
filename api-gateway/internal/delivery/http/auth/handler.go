@@ -166,32 +166,46 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if sessionID := sessioncookie.Get(r); sessionID != "" {
-		if err := h.authClient.Logout(ctx, sessionID); err != nil && !errors.Is(err, authclient.ErrSessionNotFound) {
-			logAuthFailure(ctx, l, "logout", err)
-			httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
+	if err := h.revokeSessions(r, ""); err != nil {
+		logAuthFailure(ctx, l, "logout", err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
 
-			return
-		}
+		return
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")
-	sessioncookie.Clear(w, h.CookieSecure)
+	sessioncookie.Clear(w, r, h.CookieSecure)
 
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// startSession ставит куку новой сессии и по возможности гасит старую сессию из куки.
 func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, sessionID string, expiresAt time.Time) {
-	if oldID := sessioncookie.Get(r); oldID != "" && oldID != sessionID {
-		err := h.authClient.Logout(r.Context(), oldID)
-		if err != nil && !errors.Is(err, authclient.ErrSessionNotFound) {
-			logAuthFailure(r.Context(), h.appLogger, "login.revoke_old_session", err)
-		}
+	if err := h.revokeSessions(r, sessionID); err != nil {
+		logAuthFailure(r.Context(), h.appLogger, "login.revoke_old_session", err)
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")
-	sessioncookie.Set(w, sessionID, expiresAt, h.CookieSecure)
+	sessioncookie.ClearScoped(w, r, sessionID, h.CookieSecure)
+	sessioncookie.SetLogin(w, sessionID, expiresAt, h.CookieSecure)
+}
+
+func (h *AuthHandler) revokeSessions(r *http.Request, keep string) error {
+	seen := map[string]bool{keep: true}
+	var result error
+
+	for _, cookie := range sessioncookie.Candidates(r) {
+		if seen[cookie.Value] {
+			continue
+		}
+
+		seen[cookie.Value] = true
+
+		if err := h.authClient.Logout(r.Context(), cookie.Value); err != nil && !errors.Is(err, authclient.ErrSessionNotFound) {
+			result = errors.Join(result, err)
+		}
+	}
+
+	return result
 }
 
 func (h *AuthHandler) Authorised(w http.ResponseWriter, r *http.Request) {

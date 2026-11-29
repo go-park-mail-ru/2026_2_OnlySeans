@@ -10,6 +10,3 @@ DELETE FROM file;
 DELETE FROM role_type WHERE code IN ('actor', 'director', 'writer', 'producer', 'composer', 'operator');
 DELETE FROM country WHERE iso_code IN ('US', 'RU', 'GB', 'FR', 'JP');
 DELETE FROM genre WHERE slug IN ('drama', 'comedy', 'crime', 'sci-fi', 'thriller', 'action', 'romance', 'documentary');
-DELETE FROM role_permission;
-DELETE FROM permission;
-DELETE FROM role;

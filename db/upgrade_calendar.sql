@@ -62,4 +62,28 @@ SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema=curren
 \endif
 INSERT INTO calendar_schema_migrations(version) VALUES(24);
 \endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=25) AS migrated \gset
+\if :migrated
+\else
+\ir ../services/user/db/migrations/000025_case_insensitive_account.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(25);
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=26) AS migrated \gset
+\if :migrated
+\else
+\ir ../services/catalog/db/migrations/000026_drop_film_release.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(26);
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=27) AS migrated \gset
+\if :migrated
+\else
+\ir ../services/user/db/migrations/000027_required_roles.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(27);
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=28) AS migrated \gset
+\if :migrated
+\else
+\ir migrations/000028_film_open_event_type.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(28);
+\endif
 SELECT pg_advisory_unlock(2026020019);

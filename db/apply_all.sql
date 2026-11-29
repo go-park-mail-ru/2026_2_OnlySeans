@@ -9,8 +9,6 @@
 \ir migrations/000009_history.up.sql
 \ir migrations/000010_analytics.up.sql
 \ir ../services/user/db/migrations/000012_account_username.up.sql
-\ir ../services/catalog/db/migrations/000013_catalog_content.up.sql
-\ir ../services/catalog/db/migrations/000014_real_posters.up.sql
 \ir migrations/000015_review_version.up.sql
 \ir ../services/persons/db/migrations/000017_person_catalog_details.up.sql
 \ir ../services/catalog/db/migrations/000018_account_preferences.up.sql
@@ -21,4 +19,6 @@
 \ir migrations/000024_storage_endpoint.up.sql
 \ir ../services/user/db/migrations/000025_case_insensitive_account.up.sql
 \ir ../services/catalog/db/migrations/000026_drop_film_release.up.sql
+\ir ../services/user/db/migrations/000027_required_roles.up.sql
+\ir migrations/000028_film_open_event_type.up.sql
 \ir register_schema.sql

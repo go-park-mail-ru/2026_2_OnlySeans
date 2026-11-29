@@ -62,25 +62,14 @@ func TestPremiereDatesSurviveMigrationRoundTrip(t *testing.T) {
 		t.Skip("set RELEASE_CALENDAR_TEST_DSN for PostgreSQL integration")
 	}
 
-	db := isolatedCalendarDatabase(t, dsn)
-	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS calendar_schema_migrations (version integer PRIMARY KEY)`)
-	require.NoError(t, err)
-
-	_, file, _, ok := runtime.Caller(0)
-	require.True(t, ok)
-
-	root := filepath.Join(filepath.Dir(file), "../../../services/catalog/db/migrations")
+	db := cleanupDB(t)
+	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
 
 	for _, date := range []any{"2027-01-15", nil} {
-		_, err = db.Exec(`UPDATE film SET world_premiere_date=$1,russia_premiere_date=$1 WHERE id=2`, date)
-		require.NoError(t, err)
+		execCleanup(t, db, `UPDATE film SET world_premiere_date=$1,russia_premiere_date=$1 WHERE id=2`, date)
 
-		for _, migration := range []string{"000021_preserve_release_history.down.sql", "000019_release_calendar.down.sql", "000019_release_calendar.up.sql", "000021_preserve_release_history.up.sql"} {
-			source, err := os.ReadFile(filepath.Join(root, migration))
-			require.NoError(t, err)
-			_, err = db.Exec(string(source))
-			require.NoError(t, err, migration)
-		}
+		runCatalogMigrations(t, db, "000021_preserve_release_history.down.sql", "000019_release_calendar.down.sql",
+			"000019_release_calendar.up.sql", "000021_preserve_release_history.up.sql")
 		var world, russia sql.NullString
 		require.NoError(t, db.QueryRow(`SELECT world_premiere_date::text,russia_premiere_date::text FROM film WHERE id=2`).Scan(&world, &russia))
 
@@ -105,7 +94,7 @@ func TestReleaseRangeIncludesLastSupportedDate(t *testing.T) {
 
 func TestDeliveredNotificationSurvivesCalendarRoundTrip(t *testing.T) {
 	db := cleanupDB(t)
-	execCleanup(t, db, `CREATE TABLE IF NOT EXISTS calendar_schema_migrations(version integer PRIMARY KEY)`)
+	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
 	execCleanup(t, db, `UPDATE film SET russia_premiere_date=(now() AT TIME ZONE 'Europe/Moscow')::date WHERE id=2`)
 	execCleanup(t, db, `INSERT INTO release_subscription(account_id,film_id,created_at) VALUES(1,2,now()-interval '2 days') ON CONFLICT DO NOTHING`)
 	repo := postgres.NewReleaseRepo(db, nil)
@@ -115,12 +104,7 @@ func TestDeliveredNotificationSurvivesCalendarRoundTrip(t *testing.T) {
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM notification WHERE account_id=1 AND film_id=2 AND notification_type='release_reminder'`).Scan(&before))
 	require.Equal(t, 1, before)
 
-	_, file, _, _ := runtime.Caller(0)
-	for _, name := range []string{"000019_release_calendar.down.sql", "000019_release_calendar.up.sql"} {
-		source, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../services/catalog/db/migrations", name))
-		require.NoError(t, err)
-		execCleanup(t, db, string(source))
-	}
+	runCatalogMigrations(t, db, "000019_release_calendar.down.sql", "000019_release_calendar.up.sql")
 
 	_, err = repo.DeliverReminders(t.Context(), time.Now().Add(24*time.Hour))
 	require.NoError(t, err)
@@ -155,8 +139,8 @@ func TestFreshAndUnregisteredInstallationsCanUpgradeRepeatedly(t *testing.T) {
 	runUpgrade(t, db)
 	runUpgrade(t, db)
 	var count int
-	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24)`).Scan(&count))
-	require.Equal(t, 5, count)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24,25,26,27,28)`).Scan(&count))
+	require.Equal(t, 9, count)
 }
 func TestObjectDeletionDowngradeWithoutJournal(t *testing.T) {
 	db := cleanupDB(t)

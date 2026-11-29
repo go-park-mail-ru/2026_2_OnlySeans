@@ -36,7 +36,16 @@ func cleanupDB(t *testing.T) *sql.DB {
 		t.Skip("set RELEASE_CALENDAR_TEST_DSN for PostgreSQL integration")
 	}
 
-	return isolatedCalendarDatabase(t, dsn)
+	db := isolatedCalendarDatabase(t, dsn)
+	execCleanup(t, db, `
+		INSERT INTO film (title, film_type, production_year, age_limit)
+		VALUES ('Cleanup fixture', 'movie', 2024, 0), ('Release fixture', 'movie', 2024, 0);
+		INSERT INTO person (first_name, last_name) VALUES ('Cleanup', 'Fixture');
+		INSERT INTO account (role_id, email, username, password_hash)
+		SELECT id, 'fixture@example.test', 'cleanup-fixture', repeat('x',60) FROM role WHERE code='reader';
+	`)
+
+	return db
 }
 func cleanupFile(t *testing.T, db *sql.DB, key string) int64 {
 	t.Helper()
@@ -123,31 +132,44 @@ func TestPosterReplacementQueuesOnlyDetachedFilesAndRollbackKeepsBinding(t *test
 	require.Equal(t, []string{"first.png", "second.png"}, storage.keys)
 }
 
-func TestRetiredPremiereTriggerPreservesRerunsAndCountry(t *testing.T) {
+func TestReleaseArchiveRestoresAllRows(t *testing.T) {
 	db := cleanupDB(t)
-	execCleanup(t, db, `DELETE FROM film_release WHERE film_id=1`)
-	execCleanup(t, db, `INSERT INTO film_release(film_id,country_id,release_type,release_date)
- SELECT 1,id,'world_premiere','2020-01-01' FROM country WHERE iso_code='US'`)
-	execCleanup(t, db, `INSERT INTO film_release(film_id,country_id,release_type,release_date)
- SELECT 1,id,'cinema',d::date FROM country CROSS JOIN unnest(ARRAY['2020-02-01','2025-02-01']) d WHERE iso_code='RU'`)
+	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
+	execCleanup(t, db, `
+		INSERT INTO country (name, iso_code) VALUES ('United States', 'US'), ('Russia', 'RU');
+		INSERT INTO film_release (film_id, country_id, release_type, release_date, created_at, updated_at)
+		SELECT 1, c.id, v.release_type, v.release_date::date, '2020-01-01 UTC', '2020-01-02 UTC'
+		FROM (VALUES ('US', 'world_premiere', '2020-01-01'),
+			('RU', 'cinema', '2020-02-01'), ('RU', 'cinema', '2025-02-01'),
+			('US', 'digital', '2022-09-01')) v(iso_code, release_type, release_date)
+		JOIN country c USING (iso_code);
+		CREATE TABLE expected_release_history AS TABLE film_release;
+	`)
+
+	runCatalogMigrations(t, db, "000026_drop_film_release.up.sql")
+	execCleanup(t, db, `UPDATE film SET world_premiere_date='2027-01-01',russia_premiere_date=NULL WHERE id=1`)
+	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
+
+	var same bool
+	require.NoError(t, db.QueryRow(`
+		SELECT NOT EXISTS (TABLE film_release EXCEPT TABLE expected_release_history)
+		   AND NOT EXISTS (TABLE expected_release_history EXCEPT TABLE film_release)
+	`).Scan(&same))
+	require.True(t, same)
+}
+
+func runCatalogMigrations(t *testing.T, db *sql.DB, names ...string) {
+	t.Helper()
 
 	_, file, _, ok := runtime.Caller(0)
 	require.True(t, ok)
 
 	root := filepath.Join(filepath.Dir(file), "../../../services/catalog/db/migrations")
-	for _, name := range []string{"000021_preserve_release_history.up.sql"} {
+	for _, name := range names {
 		data, err := os.ReadFile(filepath.Join(root, name))
 		require.NoError(t, err)
 		execCleanup(t, db, string(data))
 	}
-
-	execCleanup(t, db, `UPDATE film SET world_premiere_date='2027-01-01',russia_premiere_date=NULL WHERE id=1`)
-	var count int
-	require.NoError(t, db.QueryRow(`SELECT count(*) FROM film_release WHERE film_id=1`).Scan(&count))
-	require.Equal(t, 3, count)
-	var country string
-	require.NoError(t, db.QueryRow(`SELECT c.iso_code FROM film_release r JOIN country c ON c.id=r.country_id WHERE film_id=1 AND release_type='world_premiere'`).Scan(&country))
-	require.Equal(t, "US", country)
 }
 
 type blockingCleanupStorage struct{ started, proceed chan struct{} }
@@ -469,6 +491,13 @@ func TestBackfillDoesNotMergeLocationsForSameKey(t *testing.T) {
 
 func TestCleanupExternalPosterChecksReferencesWithoutS3(t *testing.T) {
 	db := cleanupDB(t)
+	execCleanup(t, db, `
+		WITH poster AS (
+			INSERT INTO file (external_url, mime_type) VALUES ('https://example.test/poster.png', 'image/png')
+			RETURNING id
+		)
+		INSERT INTO film_file (film_id, file_id, file_role) SELECT 1, id, 'poster' FROM poster;
+	`)
 	var id int64
 	require.NoError(t, db.QueryRow(`SELECT file_id FROM film_file JOIN file ON file.id=film_file.file_id WHERE file_role='poster' AND external_url IS NOT NULL AND storage_key IS NULL LIMIT 1`).Scan(&id))
 	execCleanup(t, db, `UPDATE person SET photo_file_id=NULL WHERE id=1 OR photo_file_id=$1`, id)

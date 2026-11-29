@@ -70,7 +70,7 @@ func (h *ProfileHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	user, err := h.userClient.UpdateProfile(ctx, id, body.Email, body.Username)
 	if err != nil {
-		status, message := profileUpdateError(err)
+		status, message := profileUpdateError(err, r.URL.Path == "/api/me/profile")
 		if status == http.StatusInternalServerError && h.appLogger != nil {
 			h.appLogger.ErrorContext(ctx, "update profile failed", map[string]any{"error": err.Error()})
 		}
@@ -84,21 +84,29 @@ func (h *ProfileHandler) Update(w http.ResponseWriter, r *http.Request) {
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, profileUpdateResponse{User: toUserResponse(user)}, h.appLogger)
 }
 
-func profileUpdateError(err error) (int, string) {
+func profileUpdateError(err error, myProfile bool) (int, string) {
 	switch {
 	case errors.Is(err, userclient.ErrInvalidEmail):
-		return http.StatusBadRequest, userclient.ErrInvalidEmail.Error()
+		return http.StatusBadRequest, "Укажите корректную почту."
 	case errors.Is(err, userclient.ErrInvalidUsername):
-		return http.StatusBadRequest, userclient.ErrInvalidUsername.Error()
+		return http.StatusBadRequest, "Имя должно содержать от 2 до 32 допустимых символов."
 	case errors.Is(err, userclient.ErrInvalidArgument):
-		return http.StatusBadRequest, userclient.ErrInvalidArgument.Error()
+		return http.StatusBadRequest, "Проверьте имя и почту."
 	case errors.Is(err, userclient.ErrEmailAlreadyExists):
-		return http.StatusConflict, "email taken"
+		if myProfile {
+			return http.StatusConflict, "email taken"
+		}
+
+		return http.StatusConflict, "Эта почта уже используется."
 	case errors.Is(err, userclient.ErrUsernameTaken):
-		return http.StatusConflict, "username taken"
+		if myProfile {
+			return http.StatusConflict, "username taken"
+		}
+
+		return http.StatusConflict, "Это имя уже используется."
 	case errors.Is(err, userclient.ErrUserNotFound):
 		return http.StatusUnauthorized, middleware.ErrUnauthorized.Error()
 	default:
-		return http.StatusInternalServerError, "internal server error"
+		return http.StatusInternalServerError, "Не удалось сохранить профиль."
 	}
 }

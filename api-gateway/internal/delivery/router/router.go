@@ -15,6 +15,7 @@ type Handlers struct {
 	Releases       releasesHandler
 	Auth           *auth.AuthHandler
 	Films          filmsHandler
+	Reviews        reviewsHandler
 	Persons        personsHandler
 	Files          filesHandler
 	Posters        postersHandler
@@ -24,6 +25,7 @@ type Handlers struct {
 	PersonalRating personalRatingHandler
 	PersonCatalog  personCatalogHandler
 	Assets         assetsHandler
+	Analytics      analyticsHandler
 }
 
 func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, allowedOrigins []string, appLogger logger.Logger) (http.Handler, error) {
@@ -54,6 +56,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if filmsHandler := handlers.Films; filmsHandler != nil {
 		r.HandleFunc("/api/films", filmsHandler.ListFilms).Methods(http.MethodGet)
 		r.HandleFunc("/api/films/{id}", filmsHandler.GetFilm).Methods(http.MethodGet)
+		r.HandleFunc("/api/genres", filmsHandler.ListGenres).Methods(http.MethodGet)
 		r.HandleFunc("/api/films", middleware.WrapMiddlewares(filmsHandler.CreateFilm, adminMiddlewares)).Methods(http.MethodPost)
 		r.HandleFunc("/api/films/{id}", middleware.WrapMiddlewares(filmsHandler.UpdateFilm, adminMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/api/films/{id}", middleware.WrapMiddlewares(filmsHandler.DeleteFilm, adminMiddlewares)).Methods(http.MethodDelete)
@@ -72,6 +75,18 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/api/me/release-subscriptions/{id}", middleware.WrapMiddlewares(h.Unsubscribe, authenticatedMiddlewares)).Methods(http.MethodDelete)
 		r.HandleFunc("/api/me/notifications", middleware.WrapMiddlewares(h.Notifications, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/me/notifications/{id}/read", middleware.WrapMiddlewares(h.ReadNotification, authenticatedMiddlewares)).Methods(http.MethodPut)
+	}
+
+	if analyticsHandler := handlers.Analytics; analyticsHandler != nil {
+		r.HandleFunc("/api/admin/analytics/genres", middleware.WrapMiddlewares(analyticsHandler.TopGenres, adminMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/admin/analytics/genres/{slug}/age", middleware.WrapMiddlewares(analyticsHandler.GenreAge, adminMiddlewares)).Methods(http.MethodGet)
+	}
+
+	if reviewsHandler := handlers.Reviews; reviewsHandler != nil {
+		r.HandleFunc("/api/films/{id}/reviews", reviewsHandler.ListFilmReviews).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}/reviews", middleware.WrapMiddlewares(reviewsHandler.CreateReview, authenticatedMiddlewares)).Methods(http.MethodPost)
+		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.UpdateReview, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.DeleteReview, authenticatedMiddlewares)).Methods(http.MethodDelete)
 	}
 
 	r.HandleFunc("/api/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)
@@ -101,6 +116,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if h := handlers.Profile; h != nil {
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Get, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
 	}
 
 	if h := handlers.PersonalRating; h != nil {

@@ -7,19 +7,17 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
-
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessionpolicy"
 )
 
 const (
-	RoleAdmin         = "admin"
-	RoleEditor        = "editor"
-	sessionCookieName = "session_id"
+	RoleAdmin  = "admin"
+	RoleEditor = "editor"
 )
 
 type Authenticator interface {
@@ -53,11 +51,12 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		return cached.session, cached.err
 	}
 
-	sessionID := sessioncookie.Get(r)
-	if sessionID == "" {
+	candidates := sessioncookie.Candidates(r)
+	if len(candidates) == 0 {
 		return authclient.SessionInfo{}, authclient.ErrSessionNotFound
 	}
 
+	sessionID := candidates[0].Value
 	session, err := m.authClient.CheckSession(r.Context(), sessionID)
 	if err != nil {
 		return authclient.SessionInfo{}, err
@@ -104,6 +103,12 @@ func (m *AuthMiddleware) OptionalAuthenticate(next http.Handler) http.Handler {
 			session: session,
 			err:     err,
 		})
+
+		if err == nil {
+			ctx = ContextWithUserID(ctx, session.UserID)
+			ctx = ContextWithRole(ctx, session.Role)
+		}
+
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

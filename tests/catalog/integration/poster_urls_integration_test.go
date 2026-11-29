@@ -42,8 +42,10 @@ func TestPostgresPosterURLSelection(t *testing.T) {
 		`CREATE TEMP TABLE film_file (film_id bigint, file_id bigint, file_role text, sort_order smallint)`,
 		`CREATE TEMP TABLE genre (id bigint PRIMARY KEY, name text, slug text)`,
 		`CREATE TEMP TABLE film_genre (film_id bigint, genre_id bigint)`,
+		`CREATE TEMP TABLE collection (id bigint PRIMARY KEY, title text, slug text, description text, cover_file_id bigint)`,
 		`CREATE TEMP TABLE collection_film (collection_id bigint, film_id bigint, position smallint)`,
 		`INSERT INTO film VALUES (9, 'Film', NULL, 'movie', 2020, NULL, 0, NULL)`,
+		`INSERT INTO collection VALUES (5, 'Picks', 'picks', NULL, NULL)`,
 		`INSERT INTO collection_film VALUES (5, 9, 1)`,
 	} {
 		_, err := db.ExecContext(ctx, query)

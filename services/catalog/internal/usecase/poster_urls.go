@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository"
@@ -48,13 +47,19 @@ func (r *PosterURLReader) GetFilmByID(ctx context.Context, id domain.FilmID) (do
 	return film, nil
 }
 
-func (r *PosterURLReader) ListFilms(ctx context.Context, limit, offset int) ([]domain.Film, int, error) {
-	films, total, err := r.lister.ListFilms(ctx, limit, offset)
+func (r *PosterURLReader) FilterFilms(ctx context.Context, filter domain.FilmFilter, limit, offset int) ([]domain.Film, int, error) {
+	films, total, err := r.lister.FilterFilms(ctx, filter, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
 
-	return r.attachPosterURLs(films), total, nil
+	films, err = r.attachPosterURLs(ctx, films)
+
+	return films, total, err
+}
+
+func (r *PosterURLReader) ListFilms(ctx context.Context, limit, offset int) ([]domain.Film, int, error) {
+	return r.FilterFilms(ctx, domain.FilmFilter{}, limit, offset)
 }
 
 func (r *PosterURLReader) ListCollections(ctx context.Context, limit, offset int) ([]domain.Collection, int, error) {
@@ -71,23 +76,21 @@ func (r *PosterURLReader) ListCollectionFilms(ctx context.Context, id domain.Col
 		return nil, 0, err
 	}
 
-	return r.attachPosterURLs(films), total, nil
+	films, err = r.attachPosterURLs(ctx, films)
+
+	return films, total, err
 }
 
-func (r *PosterURLReader) attachPosterURLs(films []domain.Film) []domain.Film {
+func (r *PosterURLReader) attachPosterURLs(ctx context.Context, films []domain.Film) ([]domain.Film, error) {
 	result := slices.Clone(films)
 
 	for i := range result {
-		film := &result[i]
-		if film.PosterURL != nil || film.PosterStorageKey == nil {
-			continue
+		if err := r.attachPosterURL(ctx, &result[i]); err != nil {
+			return nil, err
 		}
-
-		url := "/static/" + strings.TrimPrefix(*film.PosterStorageKey, "/")
-		film.PosterURL = &url
 	}
 
-	return result
+	return result, nil
 }
 
 func (r *PosterURLReader) attachPosterURL(ctx context.Context, film *domain.Film) error {

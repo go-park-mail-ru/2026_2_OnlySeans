@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
+	analyticshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/analytics"
 	assetshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/assets"
 	authhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	fileshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/files"
@@ -20,11 +21,13 @@ import (
 	personshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/persons"
 	ratingshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/ratings"
 	releaseshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/releases"
+	reviewshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/reviews"
 	userhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/user"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/router"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
 	personsclient "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/personscleint"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/reviewsclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/infrastructure/config"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
@@ -34,6 +37,7 @@ import (
 	pbauth "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 	pbcatalog "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 	pbpersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
+	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	pbuser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
@@ -41,8 +45,8 @@ const catalogResponseMaxBytes = 16 * 1024 * 1024
 
 func run(ctx context.Context) error {
 	cfg := config.Load()
-	if cfg.HTTP.Addr == "" || cfg.AuthServiceAddr == "" || cfg.UserServiceAddr == "" || cfg.PersonsServiceAddr == "" || cfg.CatalogServiceAddr == "" {
-		return errors.New("http.addr, auth_service_addr, user_service_addr, persons_service_addr and catalog_service_addr are required")
+	if cfg.HTTP.Addr == "" || cfg.AuthServiceAddr == "" || cfg.UserServiceAddr == "" || cfg.PersonsServiceAddr == "" || cfg.CatalogServiceAddr == "" || cfg.ReviewsServiceAddr == "" || cfg.ReviewsToken == "" {
+		return errors.New("http and all service addresses and reviews token are required")
 	}
 
 	appLogger, err := logger.NewLogger(os.Stdout, logger.LogLevelType(cfg.Logger.Level), "json")
@@ -106,7 +110,19 @@ func run(ctx context.Context) error {
 
 	defer func() { _ = catalogConn.Close() }()
 
+	reviewsConn, err := grpc.NewClient(
+		cfg.ReviewsServiceAddr,
+		transport,
+		grpc.WithChainUnaryInterceptor(grpcutil.UnaryClientRequestID, reviewsclient.Authorize(cfg.ReviewsToken)),
+	)
+	if err != nil {
+		return fmt.Errorf("create Reviews gRPC client: %w", err)
+	}
+
+	defer func() { _ = reviewsConn.Close() }()
+
 	catalogClient := catalogclient.NewCatalogClient(pbcatalog.NewCatalogServiceClient(catalogConn))
+	analyticsHandler := analyticshttp.NewHandler(catalogClient, appLogger)
 
 	filmsHandler, err := filmshttp.NewHandler(catalogClient, appLogger)
 	if err != nil {
@@ -125,6 +141,11 @@ func run(ctx context.Context) error {
 	postersHandler, err := fileshttp.NewPosterHandler(catalogClient, cfg.HTTP.MaxPosterSize, appLogger)
 	if err != nil {
 		return fmt.Errorf("create posters handler: %w", err)
+	}
+
+	reviewsHandler, err := reviewshttp.NewHandler(reviewsclient.New(reviewspb.NewReviewsServiceClient(reviewsConn)), appLogger)
+	if err != nil {
+		return fmt.Errorf("create reviews handler: %w", err)
 	}
 
 	authClient := authclient.NewAuthClient(pbauth.NewAuthServiceClient(authConn))
@@ -152,11 +173,13 @@ func run(ctx context.Context) error {
 		Auth:           authHandler,
 		Releases:       releasesHandler,
 		Assets:         assetsHandler,
+		Analytics:      analyticsHandler,
 		Files:          avatarHandler,
 		Profile:        profileHandler,
 		Persons:        personsHandler,
 		PersonCatalog:  personCatalogHandler,
 		Films:          filmsHandler,
+		Reviews:        reviewsHandler,
 		Ratings:        ratingsHandler,
 		PersonalRating: personalRatingHandler,
 		Library:        libraryHandler,

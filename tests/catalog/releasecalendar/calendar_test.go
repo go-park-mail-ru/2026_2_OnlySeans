@@ -65,14 +65,14 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	uc := usecase.NewReleaseUseCase(repo, nil)
 	var user, other, film int64
 	suffix := fmt.Sprint(time.Now().UnixNano())
-	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO account (role_id,email,username,password_hash) SELECT id,$1,$2,repeat('x',60) FROM role ORDER BY id LIMIT 1 RETURNING id`, suffix+"@calendar.test", "c"+suffix).Scan(&user))
+	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO account (role_id,email,username,password_hash) SELECT id,$1,$2,repeat('x',60) FROM role WHERE code='reader' RETURNING id`, suffix+"@calendar.test", "c"+suffix).Scan(&user))
 	t.Cleanup(func() {
 		_, err := db.Exec(`DELETE FROM account_role_history WHERE account_id=$1`, user)
 		require.NoError(t, err)
 		_, err = db.Exec(`DELETE FROM account WHERE id=$1`, user)
 		require.NoError(t, err)
 	})
-	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO account (role_id,email,username,password_hash) SELECT id,$1,$2,repeat('x',60) FROM role ORDER BY id LIMIT 1 RETURNING id`, suffix+"b@calendar.test", "d"+suffix).Scan(&other))
+	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO account (role_id,email,username,password_hash) SELECT id,$1,$2,repeat('x',60) FROM role WHERE code='reader' RETURNING id`, suffix+"b@calendar.test", "d"+suffix).Scan(&other))
 	t.Cleanup(func() {
 		_, err := db.Exec(`DELETE FROM account_role_history WHERE account_id=$1`, other)
 		require.NoError(t, err)
@@ -82,7 +82,7 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO film (title,film_type,production_year,age_limit) VALUES ($1,'movie',2026,12) RETURNING id`, "Calendar test "+suffix).Scan(&film))
 	t.Cleanup(func() { _, err := db.Exec(`DELETE FROM film WHERE id=$1`, film); require.NoError(t, err) })
 	var genre int64
-	require.NoError(t, db.QueryRowContext(ctx, `SELECT id FROM genre ORDER BY id LIMIT 1`).Scan(&genre))
+	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO genre (name, slug) VALUES ('Calendar fixture', 'calendar-fixture') RETURNING id`).Scan(&genre))
 	_, err = db.ExecContext(ctx, `INSERT INTO film_genre (film_id,genre_id) VALUES ($1,$2)`, film, genre)
 	require.NoError(t, err)
 

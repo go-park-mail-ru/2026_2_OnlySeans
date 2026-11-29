@@ -2,7 +2,6 @@ INSERT INTO event_type (code, title)
 VALUES ('page_view', 'Просмотр страницы'),
        ('click', 'Клик по элементу'),
        ('search', 'Поиск'),
-       ('film_open', 'Открытие карточки фильма'),
        ('trailer_play', 'Запуск трейлера'),
        ('folder_add', 'Добавление в папку'),
        ('rating_set', 'Выставление оценки');

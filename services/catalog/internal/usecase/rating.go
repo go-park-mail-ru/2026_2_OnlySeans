@@ -55,6 +55,10 @@ func (u *ratingUseCase) SetFilmRating(ctx context.Context, userID domain.UserID,
 		return domain.FilmRating{}, domain.InvalidFilmRatingLimitsError()
 	}
 
+	if err := u.checkFilm(ctx, filmID); err != nil {
+		return domain.FilmRating{}, err
+	}
+
 	rating, err := u.ratings.SetFilmRating(ctx, userID, filmID, score)
 	if err != nil {
 		return domain.FilmRating{}, fmt.Errorf("set film rating: %w", err)

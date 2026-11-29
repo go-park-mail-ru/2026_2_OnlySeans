@@ -25,6 +25,8 @@ type Config struct {
 	UserServiceAddr    string                    `yaml:"user_service_addr"`
 	PersonsServiceAddr string                    `yaml:"persons_service_addr"`
 	CatalogServiceAddr string                    `yaml:"catalog_service_addr"`
+	ReviewsServiceAddr string                    `yaml:"reviews_service_addr"`
+	ReviewsToken       string                    `yaml:"reviews_token" env:"REVIEWS_GRPC_TOKEN"`
 }
 
 func Load() *Config {

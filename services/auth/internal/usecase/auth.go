@@ -70,7 +70,7 @@ func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role strin
 }
 
 func (u *authUseCase) Login(ctx context.Context, email, password string) (*domain.Session, error) {
-	email = strings.ToLower(strings.TrimSpace(email))
+	email = strings.TrimSpace(email)
 
 	if err := utils.ValidateEmail(email); err != nil {
 		return nil, err

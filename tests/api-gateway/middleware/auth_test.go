@@ -400,7 +400,7 @@ func TestAuthenticateRefreshesOnlyOnNewDay(t *testing.T) {
 			require.Equal(t, 1, calls)
 
 			require.Len(t, w.Result().Cookies(), 1)
-			require.Equal(t, sessioncookie.Name, w.Result().Cookies()[0].Name)
+			require.Equal(t, sessioncookie.ScopedName("session"), w.Result().Cookies()[0].Name)
 			require.Equal(t, "session", w.Result().Cookies()[0].Value)
 			require.True(t, expires.Equal(w.Result().Cookies()[0].Expires))
 		} else {
@@ -601,5 +601,5 @@ func TestFirstDailyRequestRenewsCookieBeyondInitialExpiry(t *testing.T) {
 	require.Equal(t, 1, refreshes)
 	require.Empty(t, response.Cookies())
 	require.Len(t, jar.Cookies(address), 1)
-	require.Equal(t, sessioncookie.Name, jar.Cookies(address)[0].Name)
+	require.Equal(t, sessioncookie.ScopedName("session"), jar.Cookies(address)[0].Name)
 }

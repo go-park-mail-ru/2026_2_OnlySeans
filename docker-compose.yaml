@@ -56,6 +56,7 @@ services:
     volumes:
       - ./db:/schema/db:ro
       - ./services/catalog/db/migrations:/schema/services/catalog/db/migrations:ro
+      - ./services/user/db/migrations:/schema/services/user/db/migrations:ro
     command: ["psql", "-f", "/schema/db/upgrade_calendar.sql"]
     restart: "no"
 
@@ -124,6 +125,30 @@ services:
         if ! aws --endpoint-url http://rustfs:9000 s3api head-bucket --bucket avatars; then
           aws --endpoint-url http://rustfs:9000 s3api create-bucket --bucket avatars
         fi
+
+  reviews:
+    build:
+      context: .
+      dockerfile: services/reviews/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGDATABASE: ${DB_NAME}
+      PGSSLMODE: disable
+      REVIEWS_GRPC_TOKEN: "${REVIEWS_GRPC_TOKEN:-onlyseans-local}"
+    configs:
+      - source: reviews_config
+        target: /app/config.yaml
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/50055'"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
   user:
     build:
@@ -220,11 +245,14 @@ services:
         condition: service_started
       catalog:
         condition: service_started
+      reviews:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      REVIEWS_GRPC_TOKEN: "${REVIEWS_GRPC_TOKEN:-onlyseans-local}"
     configs:
       - source: gateway_config
         target: /app/config.yaml
@@ -290,6 +318,15 @@ configs:
         bucket_check_timeout: 5s
         poster_cleanup_timeout: 5s
       shutdown_timeout: 10s
+  reviews_config:
+    content: |
+      logger:
+        level: info
+      postgres:
+        url: ""
+      grpc:
+        host: "0.0.0.0"
+        port: "50055"
   gateway_config:
     content: |
       s3:
@@ -308,6 +345,7 @@ configs:
       user_service_addr: "user:50051"
       persons_service_addr: "persons:50053"
       catalog_service_addr: "catalog:50054"
+      reviews_service_addr: "reviews:50055"
 
 volumes:
   db_data:

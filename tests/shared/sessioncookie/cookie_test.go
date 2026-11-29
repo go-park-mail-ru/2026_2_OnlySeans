@@ -11,7 +11,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
 )
 
-func TestSetWritesOneSessionCookie(t *testing.T) {
+func TestSetWritesScopedSessionCookie(t *testing.T) {
 	expires := time.Now().Add(72 * time.Hour).Truncate(time.Second)
 
 	response := httptest.NewRecorder()
@@ -21,7 +21,7 @@ func TestSetWritesOneSessionCookie(t *testing.T) {
 	require.Len(t, cookies, 1)
 
 	cookie := cookies[0]
-	require.Equal(t, sessioncookie.Name, cookie.Name)
+	require.Equal(t, sessioncookie.ScopedName("abc"), cookie.Name)
 	require.Equal(t, "abc", cookie.Value)
 	require.Equal(t, "/", cookie.Path)
 	require.True(t, expires.Equal(cookie.Expires))
@@ -30,7 +30,7 @@ func TestSetWritesOneSessionCookie(t *testing.T) {
 	require.Equal(t, http.SameSiteLaxMode, cookie.SameSite)
 }
 
-func TestGet(t *testing.T) {
+func TestCandidates(t *testing.T) {
 	tests := []struct {
 		name   string
 		cookie *http.Cookie
@@ -58,14 +58,21 @@ func TestGet(t *testing.T) {
 				request.AddCookie(tt.cookie)
 			}
 
-			require.Equal(t, tt.want, sessioncookie.Get(request))
+			candidates := sessioncookie.Candidates(request)
+			if tt.want == "" {
+				require.Empty(t, candidates)
+				return
+			}
+
+			require.Len(t, candidates, 1)
+			require.Equal(t, tt.want, candidates[0].Value)
 		})
 	}
 }
 
 func TestClearExpiresSessionCookie(t *testing.T) {
 	response := httptest.NewRecorder()
-	sessioncookie.Clear(response, true)
+	sessioncookie.Clear(response, httptest.NewRequest(http.MethodGet, "/", nil), true)
 
 	cookies := response.Result().Cookies()
 	require.Len(t, cookies, 1)
