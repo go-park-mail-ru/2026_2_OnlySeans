@@ -17,13 +17,18 @@ type PersonSearchRepository interface {
 type PersonSearchUseCase struct {
 	repo      PersonSearchRepository
 	appLogger logger.Logger
+	metrics   BusinessMetrics
 }
 
-func NewPersonSearchUseCase(repo PersonSearchRepository, appLogger logger.Logger) *PersonSearchUseCase {
-	return &PersonSearchUseCase{repo: repo, appLogger: appLogger}
+func NewPersonSearchUseCase(repo PersonSearchRepository, appLogger logger.Logger, metrics BusinessMetrics) *PersonSearchUseCase {
+	return &PersonSearchUseCase{repo: repo, appLogger: appLogger, metrics: metrics}
 }
 
-func (s *PersonSearchUseCase) SearchPersons(ctx context.Context, input SearchPersonsInput) (SearchPersonsOutput, error) {
+func (s *PersonSearchUseCase) SearchPersons(ctx context.Context, input SearchPersonsInput) (_ SearchPersonsOutput, operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("persons.searchPersons", operationErr == nil)
+	}()
+
 	input.Criteria.Query = strings.TrimSpace(input.Criteria.Query)
 	if err := input.Validate(); err != nil {
 		return SearchPersonsOutput{}, fmt.Errorf("%w: %w", searchquery.ErrInvalidInput, err)
@@ -46,7 +51,11 @@ func (s *PersonSearchUseCase) SearchPersons(ctx context.Context, input SearchPer
 	return result, nil
 }
 
-func (s *PersonSearchUseCase) CountPersons(ctx context.Context, input CountPersonsInput) (CountPersonsOutput, error) {
+func (s *PersonSearchUseCase) CountPersons(ctx context.Context, input CountPersonsInput) (_ CountPersonsOutput, operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("persons.countPersons", operationErr == nil)
+	}()
+
 	input.Criteria.Query = strings.TrimSpace(input.Criteria.Query)
 	if err := input.Validate(); err != nil {
 		return CountPersonsOutput{}, fmt.Errorf("%w: %w", searchquery.ErrInvalidInput, err)

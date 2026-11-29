@@ -28,6 +28,7 @@ type UserUseCase interface {
 }
 
 type userUseCase struct {
+	metrics        BusinessMetrics
 	userRepo       repository.UserRepository
 	avatarRepo     repository.AvatarRepository
 	fileStorage    FileStorage
@@ -41,8 +42,10 @@ func NewUserUseCase(
 	files FileStorage,
 	hasher PasswordHasher,
 	appLogger logger.Logger,
+	metrics BusinessMetrics,
 ) UserUseCase {
 	return &userUseCase{
+		metrics:        metrics,
 		userRepo:       users,
 		avatarRepo:     avatars,
 		fileStorage:    files,
@@ -51,7 +54,11 @@ func NewUserUseCase(
 	}
 }
 
-func (u *userUseCase) Create(ctx context.Context, user domain.User, password string) (int64, error) {
+func (u *userUseCase) Create(ctx context.Context, user domain.User, password string) (_ int64, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.create", operationErr == nil)
+	}()
+
 	user.Email = strings.TrimSpace(user.Email)
 	user.Username = strings.TrimSpace(user.Username)
 
@@ -91,7 +98,11 @@ func registrationValidationError(fieldErr, err error) error {
 	return fmt.Errorf("%w: %s", fieldErr, reason)
 }
 
-func (u *userUseCase) GetByID(ctx context.Context, userID int64) (domain.User, error) {
+func (u *userUseCase) GetByID(ctx context.Context, userID int64) (_ domain.User, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.getByID", operationErr == nil)
+	}()
+
 	user, err := u.userRepo.GetUserByID(ctx, userID)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserNotFound) {
@@ -104,7 +115,11 @@ func (u *userUseCase) GetByID(ctx context.Context, userID int64) (domain.User, e
 	return user, nil
 }
 
-func (u *userUseCase) GetByEmail(ctx context.Context, email string) (domain.User, error) {
+func (u *userUseCase) GetByEmail(ctx context.Context, email string) (_ domain.User, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.getByEmail", operationErr == nil)
+	}()
+
 	user, err := u.userRepo.GetUserByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserNotFound) {
@@ -117,7 +132,11 @@ func (u *userUseCase) GetByEmail(ctx context.Context, email string) (domain.User
 	return user, nil
 }
 
-func (u *userUseCase) UpdateProfile(ctx context.Context, userID int64, name, email *string) (domain.User, error) {
+func (u *userUseCase) UpdateProfile(ctx context.Context, userID int64, name, email *string) (_ domain.User, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.updateProfile", operationErr == nil)
+	}()
+
 	if email != nil {
 		value := strings.TrimSpace(*email)
 
@@ -149,7 +168,11 @@ func (u *userUseCase) UpdateProfile(ctx context.Context, userID int64, name, ema
 	return user, nil
 }
 
-func (u *userUseCase) GetAvatarURL(ctx context.Context, userID int64) (string, error) {
+func (u *userUseCase) GetAvatarURL(ctx context.Context, userID int64) (_ string, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.getAvatarURL", operationErr == nil)
+	}()
+
 	avatar, err := u.avatarRepo.GetAvatar(ctx, userID)
 	if err != nil {
 		return "", err
@@ -163,7 +186,11 @@ var (
 	prefixedAvatarFilenamePattern = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpeg|png|gif)$`)
 )
 
-func (u *userUseCase) GetAvatarURLByFilename(ctx context.Context, filename string) (string, error) {
+func (u *userUseCase) GetAvatarURLByFilename(ctx context.Context, filename string) (_ string, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.getAvatarURLByFilename", operationErr == nil)
+	}()
+
 	switch {
 	case avatarFilenamePattern.MatchString(filename):
 		return u.getAvatarURL(ctx, filename)
@@ -183,7 +210,11 @@ func (u *userUseCase) getAvatarURL(ctx context.Context, key string) (string, err
 	return url, err
 }
 
-func (u *userUseCase) UpdateAvatar(ctx context.Context, userID int64, imageData []byte) (string, error) {
+func (u *userUseCase) UpdateAvatar(ctx context.Context, userID int64, imageData []byte) (_ string, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.updateAvatar", operationErr == nil)
+	}()
+
 	if len(imageData) > imageutil.MaxAvatarSize {
 		return "", domain.ErrAvatarTooLarge
 	}
@@ -229,7 +260,11 @@ func (u *userUseCase) UpdateAvatar(ctx context.Context, userID int64, imageData 
 	return filename, nil
 }
 
-func (u *userUseCase) DeleteAvatar(ctx context.Context, userID int64) error {
+func (u *userUseCase) DeleteAvatar(ctx context.Context, userID int64) (operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("user.deleteAvatar", operationErr == nil)
+	}()
+
 	user, err := u.GetByID(ctx, userID)
 	if err != nil {
 		return err

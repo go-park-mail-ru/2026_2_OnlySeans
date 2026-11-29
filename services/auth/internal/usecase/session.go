@@ -16,18 +16,24 @@ type SessionUseCase interface {
 }
 
 type sessionUseCase struct {
+	metrics     BusinessMetrics
 	sessionRepo repository.SessionRepository
 	sessionTTL  time.Duration
 }
 
-func NewSessionUseCase(sr repository.SessionRepository, ttl time.Duration) SessionUseCase {
+func NewSessionUseCase(sr repository.SessionRepository, ttl time.Duration, metrics BusinessMetrics) SessionUseCase {
 	return &sessionUseCase{
+		metrics:     metrics,
 		sessionRepo: sr,
 		sessionTTL:  ttl,
 	}
 }
 
-func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role string) (domain.Session, error) {
+func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role string) (_ domain.Session, operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("auth.session.create", operationErr == nil)
+	}()
+
 	sessionID := uuid.New()
 	expiresAt := time.Now().Add(s.sessionTTL)
 
@@ -46,7 +52,11 @@ func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role 
 	return session, nil
 }
 
-func (s *sessionUseCase) Check(ctx context.Context, id uuid.UUID) (domain.Session, error) {
+func (s *sessionUseCase) Check(ctx context.Context, id uuid.UUID) (_ domain.Session, operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("auth.session.check", operationErr == nil)
+	}()
+
 	session, err := s.sessionRepo.Get(ctx, id)
 	if err != nil {
 		return domain.Session{}, err
@@ -62,6 +72,10 @@ func (s *sessionUseCase) Check(ctx context.Context, id uuid.UUID) (domain.Sessio
 	return *session, nil
 }
 
-func (s *sessionUseCase) Delete(ctx context.Context, id uuid.UUID) error {
+func (s *sessionUseCase) Delete(ctx context.Context, id uuid.UUID) (operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("auth.session.delete", operationErr == nil)
+	}()
+
 	return s.sessionRepo.Delete(ctx, id)
 }

@@ -17,13 +17,15 @@ type RatingUseCase interface {
 }
 
 type ratingUseCase struct {
+	metrics           BusinessMetrics
 	ratings           repository.RatingRepository
 	collectionRatings repository.CollectionFilmRatingRepository
 	films             repository.FilmReader
 }
 
-func NewRatingUseCase(ratings repository.RatingRepository, collectionRatings repository.CollectionFilmRatingRepository, films repository.FilmReader) RatingUseCase {
+func NewRatingUseCase(ratings repository.RatingRepository, collectionRatings repository.CollectionFilmRatingRepository, films repository.FilmReader, metrics BusinessMetrics) RatingUseCase {
 	return &ratingUseCase{
+		metrics:           metrics,
 		ratings:           ratings,
 		collectionRatings: collectionRatings,
 		films:             films,
@@ -42,7 +44,11 @@ func (u *ratingUseCase) checkFilm(ctx context.Context, filmID domain.FilmID) err
 	return nil
 }
 
-func (u *ratingUseCase) SetFilmRating(ctx context.Context, userID domain.UserID, filmID domain.FilmID, score int) (domain.FilmRating, error) {
+func (u *ratingUseCase) SetFilmRating(ctx context.Context, userID domain.UserID, filmID domain.FilmID, score int) (_ domain.FilmRating, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.setFilmRating", operationErr == nil)
+	}()
+
 	if userID <= 0 {
 		return domain.FilmRating{}, domain.ErrUnauthorized
 	}
@@ -63,7 +69,11 @@ func (u *ratingUseCase) SetFilmRating(ctx context.Context, userID domain.UserID,
 	return rating, nil
 }
 
-func (u *ratingUseCase) GetFilmRating(ctx context.Context, filmID domain.FilmID) (domain.FilmRatingSummary, error) {
+func (u *ratingUseCase) GetFilmRating(ctx context.Context, filmID domain.FilmID) (_ domain.FilmRatingSummary, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getFilmRating", operationErr == nil)
+	}()
+
 	if err := u.checkFilm(ctx, filmID); err != nil {
 		return domain.FilmRatingSummary{}, err
 	}
@@ -76,7 +86,11 @@ func (u *ratingUseCase) GetFilmRating(ctx context.Context, filmID domain.FilmID)
 	return summary, nil
 }
 
-func (u *ratingUseCase) GetMyFilmRating(ctx context.Context, userID domain.UserID, filmID domain.FilmID) (*int, error) {
+func (u *ratingUseCase) GetMyFilmRating(ctx context.Context, userID domain.UserID, filmID domain.FilmID) (_ *int, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getMyFilmRating", operationErr == nil)
+	}()
+
 	if userID <= 0 {
 		return nil, domain.ErrUnauthorized
 	}
@@ -97,7 +111,11 @@ func (u *ratingUseCase) GetMyFilmRating(ctx context.Context, userID domain.UserI
 	return score, nil
 }
 
-func (u *ratingUseCase) DeleteFilmRating(ctx context.Context, userID domain.UserID, filmID domain.FilmID) error {
+func (u *ratingUseCase) DeleteFilmRating(ctx context.Context, userID domain.UserID, filmID domain.FilmID) (operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.deleteFilmRating", operationErr == nil)
+	}()
+
 	if userID <= 0 {
 		return domain.ErrUnauthorized
 	}
@@ -113,7 +131,11 @@ func (u *ratingUseCase) DeleteFilmRating(ctx context.Context, userID domain.User
 	return nil
 }
 
-func (u *ratingUseCase) GetCollectionRatings(ctx context.Context, id domain.CollectionID, limit, offset int) ([]domain.FilmRatingSummary, int, error) {
+func (u *ratingUseCase) GetCollectionRatings(ctx context.Context, id domain.CollectionID, limit, offset int) (_ []domain.FilmRatingSummary, _ int, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getCollectionRatings", operationErr == nil)
+	}()
+
 	if id <= 0 {
 		return nil, 0, ErrInvalidCollectionID
 	}

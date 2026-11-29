@@ -21,13 +21,18 @@ type FilmSearchUseCase struct {
 	repo      CatalogSearchRepository
 	posters   PosterURLStorage
 	appLogger logger.Logger
+	metrics   BusinessMetrics
 }
 
-func NewFilmSearchUseCase(repo CatalogSearchRepository, posters PosterURLStorage, appLogger logger.Logger) *FilmSearchUseCase {
-	return &FilmSearchUseCase{repo: repo, posters: posters, appLogger: appLogger}
+func NewFilmSearchUseCase(repo CatalogSearchRepository, posters PosterURLStorage, appLogger logger.Logger, metrics BusinessMetrics) *FilmSearchUseCase {
+	return &FilmSearchUseCase{repo: repo, posters: posters, appLogger: appLogger, metrics: metrics}
 }
 
-func (s *FilmSearchUseCase) SearchFilms(ctx context.Context, input SearchFilmsInput) (SearchFilmsOutput, error) {
+func (s *FilmSearchUseCase) SearchFilms(ctx context.Context, input SearchFilmsInput) (_ SearchFilmsOutput, operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("catalog.searchFilms", operationErr == nil)
+	}()
+
 	input.Criteria.Query = strings.TrimSpace(input.Criteria.Query)
 	if err := input.Validate(); err != nil {
 		return SearchFilmsOutput{}, fmt.Errorf("%w: %w", searchquery.ErrInvalidInput, err)
@@ -58,7 +63,11 @@ func (s *FilmSearchUseCase) SearchFilms(ctx context.Context, input SearchFilmsIn
 	return result, nil
 }
 
-func (s *FilmSearchUseCase) SuggestFilms(ctx context.Context, input SuggestFilmsInput) (SuggestFilmsOutput, error) {
+func (s *FilmSearchUseCase) SuggestFilms(ctx context.Context, input SuggestFilmsInput) (_ SuggestFilmsOutput, operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("catalog.suggestFilms", operationErr == nil)
+	}()
+
 	input.Query = strings.TrimSpace(input.Query)
 	if err := input.Validate(); err != nil {
 		return SuggestFilmsOutput{}, fmt.Errorf("%w: %w", searchquery.ErrInvalidInput, err)
@@ -86,7 +95,11 @@ func (s *FilmSearchUseCase) SuggestFilms(ctx context.Context, input SuggestFilms
 	return result, nil
 }
 
-func (s *FilmSearchUseCase) CountFilms(ctx context.Context, input CountFilmsInput) (CountFilmsOutput, error) {
+func (s *FilmSearchUseCase) CountFilms(ctx context.Context, input CountFilmsInput) (_ CountFilmsOutput, operationErr error) {
+	defer func() {
+		s.metrics.RecordBusinessOutcome("catalog.countFilms", operationErr == nil)
+	}()
+
 	input.Criteria.Query = strings.TrimSpace(input.Criteria.Query)
 	if err := input.Validate(); err != nil {
 		return CountFilmsOutput{}, fmt.Errorf("%w: %w", searchquery.ErrInvalidInput, err)

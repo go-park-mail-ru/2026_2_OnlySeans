@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
@@ -24,6 +25,7 @@ type openAPIAdapter struct {
 
 func newOpenAPIHandler(next http.Handler, search searchHandler, appLogger logger.Logger) http.Handler {
 	routes := mux.NewRouter()
+	routes.Use(middleware.CaptureMetricsRoute)
 	routes.NotFoundHandler = next
 	routes.MethodNotAllowedHandler = next
 

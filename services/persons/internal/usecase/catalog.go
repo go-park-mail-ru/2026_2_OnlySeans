@@ -18,16 +18,22 @@ type CatalogDetails struct {
 }
 
 type catalogUseCase struct {
+	metrics BusinessMetrics
 	persons domain.PersonCatalogRepository
 }
 
-func NewCatalogUseCase(persons domain.PersonCatalogRepository) CatalogUseCase {
+func NewCatalogUseCase(persons domain.PersonCatalogRepository, metrics BusinessMetrics) CatalogUseCase {
 	return &catalogUseCase{
+		metrics: metrics,
 		persons: persons,
 	}
 }
 
-func (u *catalogUseCase) GetFilmPersons(ctx context.Context, filmID int64) ([]domain.PersonCredit, error) {
+func (u *catalogUseCase) GetFilmPersons(ctx context.Context, filmID int64) (_ []domain.PersonCredit, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("persons.getFilmPersons", operationErr == nil)
+	}()
+
 	if filmID <= 0 {
 		return nil, domain.ErrInvalidFilmID
 	}
@@ -40,7 +46,11 @@ func (u *catalogUseCase) GetFilmPersons(ctx context.Context, filmID int64) ([]do
 	return people, nil
 }
 
-func (u *catalogUseCase) GetPersonCatalog(ctx context.Context, personID int64) (CatalogDetails, error) {
+func (u *catalogUseCase) GetPersonCatalog(ctx context.Context, personID int64) (_ CatalogDetails, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("persons.getPersonCatalog", operationErr == nil)
+	}()
+
 	if personID <= 0 {
 		return CatalogDetails{}, domain.ErrInvalidPersonID
 	}

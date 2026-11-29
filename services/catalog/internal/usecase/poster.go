@@ -49,6 +49,7 @@ type PosterOptions struct {
 }
 
 type posterUseCase struct {
+	metrics   BusinessMetrics
 	posters   repository.PosterRepository
 	films     repository.FilmReader
 	storage   PosterStorage
@@ -56,7 +57,7 @@ type posterUseCase struct {
 	appLogger logger.Logger
 }
 
-func NewPosterUseCase(posters repository.PosterRepository, films repository.FilmReader, storage PosterStorage, options PosterOptions, appLogger logger.Logger) (PosterUseCase, error) {
+func NewPosterUseCase(posters repository.PosterRepository, films repository.FilmReader, storage PosterStorage, options PosterOptions, appLogger logger.Logger, metrics BusinessMetrics) (PosterUseCase, error) {
 	if posters == nil || films == nil || storage == nil || appLogger == nil {
 		return nil, errors.New("poster repository, film reader, storage and logger are required")
 	}
@@ -66,6 +67,7 @@ func NewPosterUseCase(posters repository.PosterRepository, films repository.Film
 	}
 
 	return &posterUseCase{
+		metrics:   metrics,
 		posters:   posters,
 		films:     films,
 		storage:   storage,
@@ -74,7 +76,11 @@ func NewPosterUseCase(posters repository.PosterRepository, films repository.Film
 	}, nil
 }
 
-func (u *posterUseCase) UploadPoster(ctx context.Context, input UploadPosterInput) (string, error) {
+func (u *posterUseCase) UploadPoster(ctx context.Context, input UploadPosterInput) (_ string, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.uploadPoster", operationErr == nil)
+	}()
+
 	if input.UserID <= 0 {
 		return "", domain.ErrUnauthorized
 	}
@@ -142,7 +148,11 @@ func (u *posterUseCase) UploadPoster(ctx context.Context, input UploadPosterInpu
 	return filename, nil
 }
 
-func (u *posterUseCase) GetPosterURL(ctx context.Context, filmID domain.FilmID) (string, error) {
+func (u *posterUseCase) GetPosterURL(ctx context.Context, filmID domain.FilmID) (_ string, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getPosterURL", operationErr == nil)
+	}()
+
 	if filmID <= 0 {
 		return "", ErrInvalidPosterFilmID
 	}
@@ -168,7 +178,11 @@ func (u *posterUseCase) GetPosterURL(ctx context.Context, filmID domain.FilmID) 
 	return url, nil
 }
 
-func (u *posterUseCase) DeletePoster(ctx context.Context, filmID domain.FilmID) error {
+func (u *posterUseCase) DeletePoster(ctx context.Context, filmID domain.FilmID) (operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.deletePoster", operationErr == nil)
+	}()
+
 	if filmID <= 0 {
 		return ErrInvalidPosterFilmID
 	}
