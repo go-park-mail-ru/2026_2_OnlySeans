@@ -30,7 +30,7 @@ type UserInfo struct {
 }
 
 type BusinessMetrics interface {
-	RecordBusinessSuccess(operation string)
+	RecordBusinessOutcome(operation string, success bool)
 }
 
 type authUseCase struct {
@@ -51,6 +51,7 @@ func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordV
 
 func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role string) (*domain.Session, error) {
 	createdSession, err := u.sessionUC.Create(ctx, domain.UserID(userID), role)
+	u.metrics.RecordBusinessOutcome("auth.issueSession", err == nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to issue session: %w", err)
 	}
@@ -58,7 +59,11 @@ func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role strin
 	return &createdSession, nil
 }
 
-func (u *authUseCase) Login(ctx context.Context, email, password string) (*domain.Session, error) {
+func (u *authUseCase) Login(ctx context.Context, email, password string) (_ *domain.Session, err error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("auth.login", err == nil)
+	}()
+
 	email = strings.TrimSpace(email)
 
 	if err := utils.ValidateEmail(email); err != nil {
@@ -91,27 +96,26 @@ func (u *authUseCase) Login(ctx context.Context, email, password string) (*domai
 		return nil, fmt.Errorf("failed to create session: %w", err)
 	}
 
-	u.metrics.RecordBusinessSuccess("auth.login")
 	return &createdSession, nil
 }
 
 func (u *authUseCase) Logout(ctx context.Context, sessionID uuid.UUID) error {
 	err := u.sessionUC.Delete(ctx, sessionID)
+	u.metrics.RecordBusinessOutcome("auth.logout", err == nil)
 	if err != nil {
 		return fmt.Errorf("failed to destroy session: %w", err)
 	}
 
-	u.metrics.RecordBusinessSuccess("auth.logout")
 	return nil
 }
 
 func (u *authUseCase) CheckSession(ctx context.Context, sessionID uuid.UUID) (UserInfo, error) {
 	session, err := u.sessionUC.Check(ctx, sessionID)
+	u.metrics.RecordBusinessOutcome("auth.checkSession", err == nil)
 	if err != nil {
 		return UserInfo{}, err
 	}
 
-	u.metrics.RecordBusinessSuccess("auth.checkSession")
 	return UserInfo{
 		UserID: int64(session.UserID),
 		Role:   session.Role,

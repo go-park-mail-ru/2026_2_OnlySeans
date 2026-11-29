@@ -18,6 +18,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/tests/mocks"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/imageutil"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 )
 
 type userRepoStub struct {
@@ -154,7 +155,7 @@ func TestCreateUser(t *testing.T) {
 					return 7, tt.repoErr
 				},
 			}
-			uc := usecase.NewUserUseCase(repo, nil, nil, hasher, nil)
+			uc := usecase.NewUserUseCase(repo, nil, nil, hasher, nil, metrics.New())
 			id, err := uc.Create(t.Context(), domain.User{
 				Email:    tt.email,
 				Username: tt.username,
@@ -275,7 +276,7 @@ func TestAvatarUploadLifecycle(t *testing.T) {
 					return tt.saveErr
 				},
 			}
-			uc := usecase.NewUserUseCase(users, avatars, storage, mocks.NewMockPasswordHasher(gomock.NewController(t)), nil)
+			uc := usecase.NewUserUseCase(users, avatars, storage, mocks.NewMockPasswordHasher(gomock.NewController(t)), nil, metrics.New())
 			filename, err := uc.UpdateAvatar(t.Context(), 7, tt.data)
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.calls, calls)

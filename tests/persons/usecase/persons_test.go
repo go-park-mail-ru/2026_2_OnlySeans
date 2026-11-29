@@ -10,6 +10,7 @@ import (
 	personusecase "github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/usecase"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/tests/mocks"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 
 	"go.uber.org/mock/gomock"
 )
@@ -82,7 +83,7 @@ func TestCreatePersonUseCase(t *testing.T) {
 			expected.LastName = strings.TrimSpace(expected.LastName)
 			repo.EXPECT().Create(gomock.Any(), expected).Return(person.ID, tt.repoErr).Times(tt.wantCalls)
 
-			uc := personusecase.NewPersonUseCase(repo)
+			uc := personusecase.NewPersonUseCase(repo, metrics.New())
 
 			result, err := uc.CreatePerson(context.Background(), tt.input)
 
@@ -137,7 +138,7 @@ func TestGetPersonUseCase(t *testing.T) {
 			person.ID = tt.id
 			repo.EXPECT().GetByID(gomock.Any(), tt.id).Return(person, tt.repoErr).Times(tt.wantCalls)
 
-			uc := personusecase.NewPersonUseCase(repo)
+			uc := personusecase.NewPersonUseCase(repo, metrics.New())
 
 			result, err := uc.GetPersonByID(context.Background(), tt.id)
 
@@ -198,7 +199,7 @@ func TestListPersonsUseCase(t *testing.T) {
 			repo := mocks.NewMockPersonRepository(gomock.NewController(t))
 			repo.EXPECT().List(gomock.Any(), 10, 0).Return(tt.persons, tt.total, tt.repoErr).Times(1)
 
-			uc := personusecase.NewPersonUseCase(repo)
+			uc := personusecase.NewPersonUseCase(repo, metrics.New())
 
 			result, total, err := uc.ListPersons(context.Background(), 10, 0)
 
@@ -284,7 +285,7 @@ func TestUpdatePersonUseCase(t *testing.T) {
 			expected.LastName = strings.TrimSpace(expected.LastName)
 			repo.EXPECT().Update(gomock.Any(), domain.PersonID(1), expected).Return(person, tt.repoErr).Times(tt.wantCalls)
 
-			uc := personusecase.NewPersonUseCase(repo)
+			uc := personusecase.NewPersonUseCase(repo, metrics.New())
 
 			result, err := uc.UpdatePerson(context.Background(), 1, tt.input)
 
@@ -333,7 +334,7 @@ func TestDeletePersonUseCase(t *testing.T) {
 			repo := mocks.NewMockPersonRepository(gomock.NewController(t))
 			repo.EXPECT().Delete(gomock.Any(), tt.id).Return(tt.repoErr).Times(1)
 
-			uc := personusecase.NewPersonUseCase(repo)
+			uc := personusecase.NewPersonUseCase(repo, metrics.New())
 
 			err := uc.DeletePerson(context.Background(), tt.id)
 

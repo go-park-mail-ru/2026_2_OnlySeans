@@ -69,7 +69,7 @@ func run(ctx context.Context) error {
 
 	userClient := grpcclient.New(pbuser.NewUserServiceClient(userConn))
 	sessionRepo := redisrepo.NewRedisSessionStore(redisClient, appLogger, appMetrics)
-	sessions := usecase.NewSessionUseCase(sessionRepo, cfg.SessionTTL)
+	sessions := usecase.NewSessionUseCase(sessionRepo, cfg.SessionTTL, appMetrics)
 	auth := usecase.NewAuthUseCase(userClient, sessions, &password.BcryptPasswordService{}, appMetrics)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("auth", appLogger)))

@@ -84,8 +84,8 @@ func run(ctx context.Context) error {
 	files := users3.NewFileStorage(storage)
 	hasher := &password.BcryptPasswordService{}
 
-	users := usecase.NewUserUseCase(userRepo, avatarRepo, files, hasher, appLogger)
-	profiles := usecase.NewProfileUseCase(profileRepo, files)
+	users := usecase.NewUserUseCase(userRepo, avatarRepo, files, hasher, appLogger, appMetrics)
+	profiles := usecase.NewProfileUseCase(profileRepo, files, appMetrics)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("user", appLogger)), grpc.MaxRecvMsgSize(imageutil.MaxAvatarSize+(1<<20)))
 	pb.RegisterUserServiceServer(server, usergrpc.NewUserHandler(users, profiles))

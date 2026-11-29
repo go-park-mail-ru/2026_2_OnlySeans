@@ -105,17 +105,17 @@ func run(ctx context.Context) error {
 		MaxSize:        cfg.S3.MaxPosterSize,
 		MaxDimension:   cfg.S3.MaxPosterDimension,
 		CleanupTimeout: cfg.S3.PosterCleanupTimeout,
-	}, appLogger)
+	}, appLogger, appMetrics)
 	if err != nil {
 		return fmt.Errorf("create poster use case: %w", err)
 	}
 
 	handler := cataloggrpc.NewCatalogHandler(
-		usecase.NewFilmUseCase(filmsWithPosters, filmsWithPosters, filmsRepo),
-		usecase.NewCollectionUseCase(filmsWithPosters),
-		usecase.NewRatingUseCase(ratingsRepo, ratingsRepo, filmsRepo),
-		usecase.NewLibraryUseCase(libraryRepo),
-		usecase.NewPreferencesUseCase(preferencesRepo),
+		usecase.NewFilmUseCase(filmsWithPosters, filmsWithPosters, filmsRepo, appMetrics),
+		usecase.NewCollectionUseCase(filmsWithPosters, appMetrics),
+		usecase.NewRatingUseCase(ratingsRepo, ratingsRepo, filmsRepo, appMetrics),
+		usecase.NewLibraryUseCase(libraryRepo, appMetrics),
+		usecase.NewPreferencesUseCase(preferencesRepo, appMetrics),
 		posters,
 	)
 

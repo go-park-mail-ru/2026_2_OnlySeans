@@ -14,16 +14,22 @@ type LibraryUseCase interface {
 }
 
 type libraryUseCase struct {
+	metrics BusinessMetrics
 	library repository.LibraryRepository
 }
 
-func NewLibraryUseCase(library repository.LibraryRepository) LibraryUseCase {
+func NewLibraryUseCase(library repository.LibraryRepository, metrics BusinessMetrics) LibraryUseCase {
 	return &libraryUseCase{
+		metrics: metrics,
 		library: library,
 	}
 }
 
-func (u *libraryUseCase) GetLibrary(ctx context.Context, userID domain.UserID) (domain.Library, error) {
+func (u *libraryUseCase) GetLibrary(ctx context.Context, userID domain.UserID) (_ domain.Library, operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.getLibrary", operationErr == nil)
+	}()
+
 	if userID <= 0 {
 		return domain.Library{}, domain.ErrUnauthorized
 	}
@@ -36,7 +42,11 @@ func (u *libraryUseCase) GetLibrary(ctx context.Context, userID domain.UserID) (
 	return library, nil
 }
 
-func (u *libraryUseCase) SetSaved(ctx context.Context, userID domain.UserID, list domain.List, filmID domain.FilmID, saved bool) error {
+func (u *libraryUseCase) SetSaved(ctx context.Context, userID domain.UserID, list domain.List, filmID domain.FilmID, saved bool) (operationErr error) {
+	defer func() {
+		u.metrics.RecordBusinessOutcome("catalog.setSaved", operationErr == nil)
+	}()
+
 	if userID <= 0 {
 		return domain.ErrUnauthorized
 	}

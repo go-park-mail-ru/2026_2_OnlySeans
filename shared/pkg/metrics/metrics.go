@@ -69,9 +69,9 @@ func New() *Metrics {
 	m.businessTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "business_operations_total",
-			Help: "Successfully completed business operations.",
+			Help: "Completed business operations by outcome.",
 		},
-		[]string{"operation"},
+		[]string{"operation", "outcome"},
 	)
 
 	m.registry.MustRegister(m.externalDuration, m.externalTotal, m.businessTotal)
@@ -112,6 +112,12 @@ func (m *Metrics) ObserveExternal(
 	m.externalTotal.WithLabelValues(system, operation, outcome).Inc()
 }
 
-func (m *Metrics) RecordBusinessSuccess(operation string) {
-	m.businessTotal.WithLabelValues(operation).Inc()
+func (m *Metrics) RecordBusinessOutcome(operation string, success bool) {
+	outcome := "failure"
+
+	if success {
+		outcome = "success"
+	}
+
+	m.businessTotal.WithLabelValues(operation, outcome).Inc()
 }

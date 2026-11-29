@@ -50,8 +50,8 @@ func run(ctx context.Context) error {
 	personRepo := personspostgres.NewPersonRepo(db, appLogger, appMetrics)
 	catalogRepo := personspostgres.NewCatalogRepo(db, appLogger, appMetrics)
 
-	persons := usecase.NewPersonUseCase(personRepo)
-	catalog := usecase.NewCatalogUseCase(catalogRepo)
+	persons := usecase.NewPersonUseCase(personRepo, appMetrics)
+	catalog := usecase.NewCatalogUseCase(catalogRepo, appMetrics)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("persons", appLogger)))
 	pb.RegisterPersonServiceServer(server, personsgrpc.NewPersonHandler(persons, catalog))
