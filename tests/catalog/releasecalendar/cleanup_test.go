@@ -138,10 +138,11 @@ func TestReleaseArchiveRestoresAllRows(t *testing.T) {
 	execCleanup(t, db, `
 		INSERT INTO country (name, iso_code) VALUES ('United States', 'US'), ('Russia', 'RU');
 		INSERT INTO film_release (film_id, country_id, release_type, release_date, created_at, updated_at)
-		SELECT 1, c.id, v.release_type, v.release_date::date, '2020-01-01 UTC', '2020-01-02 UTC'
-		FROM (VALUES ('US', 'world_premiere', '2020-01-01'),
-			('RU', 'cinema', '2020-02-01'), ('RU', 'cinema', '2025-02-01'),
-			('US', 'digital', '2022-09-01')) v(iso_code, release_type, release_date)
+		SELECT v.film_id, c.id, v.release_type, v.release_date::date, '2020-01-01 UTC', '2020-01-02 UTC'
+		FROM (VALUES (1, 'US', 'world_premiere', '2020-01-01'),
+			(1, 'RU', 'cinema', '2020-02-01'), (1, 'RU', 'cinema', '2025-02-01'),
+			(1, 'US', 'digital', '2022-09-01'), (2, 'US', 'tv', '2020-01-01'),
+			(2, 'RU', 'tv', '2021-01-01')) v(film_id, iso_code, release_type, release_date)
 		JOIN country c USING (iso_code);
 		CREATE TABLE expected_release_history AS TABLE film_release;
 	`)
@@ -154,6 +155,19 @@ func TestReleaseArchiveRestoresAllRows(t *testing.T) {
 	require.NoError(t, db.QueryRow(`
 		SELECT NOT EXISTS (TABLE film_release EXCEPT TABLE expected_release_history)
 		   AND NOT EXISTS (TABLE expected_release_history EXCEPT TABLE film_release)
+	`).Scan(&same))
+	require.True(t, same)
+
+	runCatalogMigrations(t, db, "000026_drop_film_release.up.sql")
+	execCleanup(t, db, `DELETE FROM film WHERE id=1; DELETE FROM country WHERE iso_code='US'`)
+	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
+
+	require.NoError(t, db.QueryRow(`
+		SELECT NOT EXISTS (TABLE film_release_archive EXCEPT TABLE expected_release_history)
+		   AND NOT EXISTS (TABLE expected_release_history EXCEPT TABLE film_release_archive)
+		   AND (SELECT count(*) FROM film_release) = 1
+		   AND EXISTS (SELECT 1 FROM film_release AS r JOIN country AS c ON c.id = r.country_id
+		               WHERE r.film_id = 2 AND c.iso_code = 'RU' AND r.release_date = '2021-01-01')
 	`).Scan(&same))
 	require.True(t, same)
 }

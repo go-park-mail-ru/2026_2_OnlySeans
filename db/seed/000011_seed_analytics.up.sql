@@ -24,76 +24,53 @@ INSERT INTO visitor (public_id, first_seen_at)
 VALUES ('vis_8fJ2kQpL4nR7xW0a', now() - interval '20 days'),
        ('vis_Zq5TbN1cYv93MdLs', now() - interval '3 days');
 
-INSERT INTO visit (visitor_id, account_id, traffic_source_id, started_at,
-                   finished_at, user_agent, ip_address)
-SELECT v.id, a.id, t.id, now() - interval '3 days',
-       now() - interval '3 days' + interval '14 minutes',
-       'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0', '203.0.113.17'
-  FROM visitor AS v, account AS a, traffic_source AS t
- WHERE v.public_id = 'vis_8fJ2kQpL4nR7xW0a'
-   AND a.username = 'anna'
-   AND t.utm_source = 'vk';
-
-INSERT INTO visit (visitor_id, traffic_source_id, started_at, finished_at,
-                   user_agent, ip_address)
-SELECT v.id, t.id, now() - interval '2 hours',
-       now() - interval '2 hours' + interval '6 minutes',
-       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2) Safari/605.1', '198.51.100.42'
-  FROM visitor AS v, traffic_source AS t
- WHERE v.public_id = 'vis_Zq5TbN1cYv93MdLs'
-   AND t.utm_source = 'telegram';
-
-INSERT INTO analytic_event (visit_id, event_type_id, page_id, occurred_at)
-SELECT vi.id, et.id, p.id, vi.started_at + interval '2 seconds'
-  FROM visit AS vi, event_type AS et, page AS p
- WHERE vi.account_id IS NOT NULL
-   AND et.code = 'page_view'
-   AND p.path = '/';
-
-INSERT INTO analytic_event (visit_id, event_type_id, page_id, film_id, occurred_at)
-SELECT vi.id, et.id, p.id, f.id, vi.started_at + interval '45 seconds'
-  FROM visit AS vi, event_type AS et, page AS p, film AS f
- WHERE vi.account_id IS NOT NULL
-   AND et.code = 'film_open'
-   AND p.path = '/film/:id'
-   AND f.original_title = 'The Shawshank Redemption';
-
-INSERT INTO analytic_event (visit_id, event_type_id, page_id, film_id,
-                            element_code, occurred_at)
-SELECT vi.id, et.id, p.id, f.id, 'trailer_play_button',
-       vi.started_at + interval '70 seconds'
-  FROM visit AS vi, event_type AS et, page AS p, film AS f
- WHERE vi.account_id IS NOT NULL
-   AND et.code = 'click'
-   AND p.path = '/film/:id'
-   AND f.original_title = 'The Shawshank Redemption';
-
-INSERT INTO analytic_event (visit_id, event_type_id, page_id, film_id,
-                            element_code, occurred_at)
-SELECT vi.id, et.id, p.id, f.id, 'add_to_favorite',
-       vi.started_at + interval '3 minutes'
-  FROM visit AS vi, event_type AS et, page AS p, film AS f
- WHERE vi.account_id IS NOT NULL
-   AND et.code = 'folder_add'
-   AND p.path = '/film/:id'
-   AND f.original_title = 'The Shawshank Redemption';
-
-INSERT INTO analytic_event (visit_id, event_type_id, page_id, occurred_at)
-SELECT vi.id, et.id, p.id, vi.started_at + interval '12 seconds'
-  FROM visit AS vi, event_type AS et, page AS p
- WHERE vi.account_id IS NULL
-   AND et.code = 'search'
-   AND p.path = '/search';
-
+WITH signed_in_visit AS (
+    INSERT INTO visit (visitor_id, account_id, traffic_source_id, started_at,
+                       finished_at, user_agent, ip_address)
+    SELECT v.id, a.id, t.id, now() - interval '3 days',
+           now() - interval '3 days' + interval '14 minutes',
+           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0', '203.0.113.17'
+      FROM visitor AS v, account AS a, traffic_source AS t
+     WHERE v.public_id = 'vis_8fJ2kQpL4nR7xW0a'
+       AND a.username = 'anna'
+       AND t.utm_source = 'vk'
+    RETURNING id, started_at
+), anonymous_visit AS (
+    INSERT INTO visit (visitor_id, traffic_source_id, started_at, finished_at,
+                       user_agent, ip_address)
+    SELECT v.id, t.id, now() - interval '2 hours',
+           now() - interval '2 hours' + interval '6 minutes',
+           'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2) Safari/605.1', '198.51.100.42'
+      FROM visitor AS v, traffic_source AS t
+     WHERE v.public_id = 'vis_Zq5TbN1cYv93MdLs'
+       AND t.utm_source = 'telegram'
+    RETURNING id, started_at
+), demo_visits AS (
+    SELECT id, started_at, true AS signed_in FROM signed_in_visit
+    UNION ALL
+    SELECT id, started_at, false AS signed_in FROM anonymous_visit
+), demo_events AS (
+    INSERT INTO analytic_event (visit_id, event_type_id, page_id, film_id, element_code, occurred_at)
+    SELECT vi.id, et.id, p.id, f.id, e.element_code, vi.started_at + e.time_offset
+      FROM demo_visits AS vi
+      JOIN (VALUES
+          (true, 'page_view', '/', NULL, NULL, interval '2 seconds'),
+          (true, 'film_open', '/film/:id', 'The Shawshank Redemption', NULL, interval '45 seconds'),
+          (true, 'click', '/film/:id', 'The Shawshank Redemption', 'trailer_play_button', interval '70 seconds'),
+          (true, 'folder_add', '/film/:id', 'The Shawshank Redemption', 'add_to_favorite', interval '3 minutes'),
+          (false, 'search', '/search', NULL, NULL, interval '12 seconds')
+      ) AS e (signed_in, event_code, page_path, film_title, element_code, time_offset)
+        ON e.signed_in = vi.signed_in
+      JOIN event_type AS et ON et.code = e.event_code
+      JOIN page AS p ON p.path = e.page_path
+      LEFT JOIN film AS f ON f.original_title = e.film_title
+     WHERE e.film_title IS NULL OR f.id IS NOT NULL
+)
 INSERT INTO search_query (visit_id, query_text, result_count)
-SELECT vi.id, 'побег из шоушенка', 1
-  FROM visit AS vi
- WHERE vi.account_id IS NULL;
-
-INSERT INTO search_query (visit_id, query_text, result_count)
-SELECT vi.id, 'фильмы про космос', 0
-  FROM visit AS vi
- WHERE vi.account_id IS NULL;
+SELECT vi.id, q.query_text, q.result_count
+  FROM anonymous_visit AS vi
+ CROSS JOIN (VALUES ('побег из шоушенка', 1), ('фильмы про космос', 0))
+       AS q (query_text, result_count);
 
 INSERT INTO film_rating_daily (film_id, stat_date, rating_count, rating_sum,
                                average_score)

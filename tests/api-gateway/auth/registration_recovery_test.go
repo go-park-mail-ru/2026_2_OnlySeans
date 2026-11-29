@@ -105,3 +105,48 @@ func TestRegistrationRequiresLoginIfSessionCannotBeIssued(t *testing.T) {
 	require.Equal(t, "private, no-store", response.Header().Get("Cache-Control"))
 	require.Empty(t, response.Result().Cookies())
 }
+
+func TestAccountSwitchRequiresRevokingOldSession(t *testing.T) {
+	for _, operation := range []string{"login", "register"} {
+		t.Run(operation, func(t *testing.T) {
+			session := &authpb.Session{Id: "new", UserId: 8, ExpiresAt: timestamppb.New(time.Now().Add(time.Hour))}
+			users := userClientStub{
+				create: func(context.Context, string, string, string) (int64, error) { return 8, nil },
+				get:    func(context.Context, int64) (*userpb.User, error) { return &userpb.User{Id: 8}, nil },
+			}
+			var revoked []string
+
+			auth := authClientStub{
+				issue: func(context.Context, int64, string) (*authpb.Session, error) { return session, nil },
+				login: func(context.Context, string, string) (*authpb.Session, error) { return session, nil },
+				logout: func(_ context.Context, id string) error {
+					revoked = append(revoked, id)
+
+					if id == "old" {
+						return authclient.ErrInternal
+					}
+
+					return nil
+				},
+			}
+			h := authhttp.NewAuthHandler(auth, users, testAuthLogger(t))
+			request := httptest.NewRequest(http.MethodPost, "/api/"+operation, strings.NewReader(registerBody))
+			request.AddCookie(&http.Cookie{Name: sessioncookie.Name, Value: "old"})
+			request.AddCookie(&http.Cookie{Name: sessioncookie.ScopedName("old"), Value: "old"})
+
+			response := httptest.NewRecorder()
+
+			if operation == "register" {
+				h.Register(response, request)
+				require.Equal(t, http.StatusCreated, response.Code)
+				require.JSONEq(t, `{"user_id":8,"login_required":true,"message":"Account created. Please log in."}`, response.Body.String())
+			} else {
+				h.Login(response, request)
+				require.Equal(t, http.StatusInternalServerError, response.Code)
+			}
+
+			require.Empty(t, response.Result().Cookies())
+			require.Equal(t, []string{"old", "new"}, revoked)
+		})
+	}
+}

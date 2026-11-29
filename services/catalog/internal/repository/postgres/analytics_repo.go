@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	visitReuseWindow = `INTERVAL '30 minutes'`
+
 	topGenresByFilmOpensQuery = `
 		SELECT g.id, g.name, g.slug, COUNT(*) AS open_count
 		FROM analytic_event AS ae
@@ -88,7 +90,7 @@ const (
 			FROM visit AS v
 			JOIN upserted_visitor AS uv ON uv.id = v.visitor_id
 			WHERE v.finished_at IS NULL
-				AND v.started_at >= $4::timestamptz - INTERVAL '30 minutes'
+				AND v.started_at >= $4::timestamptz - ` + visitReuseWindow + `
 				AND v.account_id IS NOT DISTINCT FROM $2
 			ORDER BY v.started_at DESC
 			LIMIT 1

@@ -78,7 +78,11 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.startSession(w, r, session.GetId(), session.GetExpiresAt().AsTime())
+	if err := h.startSession(w, r, session.GetId(), session.GetExpiresAt().AsTime()); err != nil {
+		writeRegistrationWithoutSession(ctx, w, userID, err, l)
+		return
+	}
+
 	httpresponse.WriteJSONContext(ctx, w, http.StatusCreated, toAuthResponse(user), l)
 }
 
@@ -139,7 +143,11 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.startSession(w, r, session.GetId(), session.GetExpiresAt().AsTime())
+	if err := h.startSession(w, r, session.GetId(), session.GetExpiresAt().AsTime()); err != nil {
+		writeLoginError(ctx, w, err, l)
+		return
+	}
+
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, toAuthResponse(user), l)
 }
 
@@ -179,14 +187,17 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, sessionID string, expiresAt time.Time) {
+func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request, sessionID string, expiresAt time.Time) error {
+	w.Header().Set("Cache-Control", "private, no-store")
+
 	if err := h.revokeSessions(r, sessionID); err != nil {
-		logAuthFailure(r.Context(), h.appLogger, "login.revoke_old_session", err)
+		return errors.Join(err, h.authClient.Logout(r.Context(), sessionID))
 	}
 
-	w.Header().Set("Cache-Control", "private, no-store")
 	sessioncookie.ClearScoped(w, r, sessionID, h.CookieSecure)
 	sessioncookie.SetLogin(w, sessionID, expiresAt, h.CookieSecure)
+
+	return nil
 }
 
 func (h *AuthHandler) revokeSessions(r *http.Request, keep string) error {

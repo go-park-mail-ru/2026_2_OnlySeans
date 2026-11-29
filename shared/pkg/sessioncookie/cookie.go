@@ -9,8 +9,12 @@ import (
 	"github.com/google/uuid"
 )
 
-const Name = "session_id"
-const prefix = "session_id_"
+const (
+	Name               = "session_id"
+	prefix             = "session_id_"
+	sessionUUIDVersion = 7
+	maxScopedCookies   = 32
+)
 
 func ScopedName(id string) string { return prefix + id }
 
@@ -26,8 +30,8 @@ func Candidates(r *http.Request) []*http.Cookie {
 	sort.Slice(result, func(i, j int) bool {
 		a, ea := uuid.Parse(result[i].Value)
 		b, eb := uuid.Parse(result[j].Value)
-		av := ea == nil && a.Version() == 7
-		bv := eb == nil && b.Version() == 7
+		av := ea == nil && a.Version() == sessionUUIDVersion
+		bv := eb == nil && b.Version() == sessionUUIDVersion
 
 		if av != bv {
 			return av
@@ -36,8 +40,8 @@ func Candidates(r *http.Request) []*http.Cookie {
 		return result[i].Value > result[j].Value
 	})
 
-	if len(result) > 32 {
-		result = result[:32]
+	if len(result) > maxScopedCookies {
+		result = result[:maxScopedCookies]
 	}
 
 	if legacy, err := r.Cookie(Name); err == nil && legacy.Value != "" {

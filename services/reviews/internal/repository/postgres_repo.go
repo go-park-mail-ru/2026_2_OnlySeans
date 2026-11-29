@@ -14,6 +14,8 @@ import (
 )
 
 const (
+	foreignKeyViolation = "23503"
+
 	reviewColumns = `id, account_id, film_id, title, content, contains_spoilers, version, created_at, updated_at`
 
 	createReviewQuery = `
@@ -197,11 +199,11 @@ func (r *PostgresReviewRepo) Create(ctx context.Context, authorID domain.UserID,
 	var pgErr *pgconn.PgError
 
 	if errors.As(err, &pgErr) {
-		if pgErr.Code == "23505" {
+		if pgErr.Code == storage.UniqueViolation {
 			return nil, domain.ErrReviewExists
 		}
 
-		if pgErr.Code == "23503" && pgErr.ConstraintName == "review_film_id_fkey" {
+		if pgErr.Code == foreignKeyViolation && pgErr.ConstraintName == "review_film_id_fkey" {
 			return nil, domain.ErrFilmNotFound
 		}
 	}

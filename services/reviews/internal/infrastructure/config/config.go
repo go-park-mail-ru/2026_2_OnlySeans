@@ -2,11 +2,17 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"strconv"
 	"strings"
 
 	sharedconfig "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/config"
+)
+
+const (
+	minGRPCPort = 1
+	maxGRPCPort = 65535
 )
 
 type Config struct {
@@ -29,8 +35,8 @@ func (c *Config) Validate() error {
 	}
 
 	port, err := strconv.Atoi(c.GRPC.Port)
-	if err != nil || port < 1 || port > 65535 {
-		return errors.New("grpc.port must be between 1 and 65535")
+	if err != nil || port < minGRPCPort || port > maxGRPCPort {
+		return fmt.Errorf("grpc.port must be between %d and %d", minGRPCPort, maxGRPCPort)
 	}
 
 	if strings.TrimSpace(c.BackendToken) == "" {

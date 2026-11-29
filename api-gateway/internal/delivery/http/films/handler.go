@@ -20,11 +20,13 @@ import (
 )
 
 const (
-	defaultLimit     = 20
-	minLimit         = 1
-	maxLimit         = 100
-	defaultOffset    = 0
-	visitorCookieTTL = 365 * 24 * time.Hour
+	defaultLimit       = 20
+	minLimit           = 1
+	maxLimit           = 100
+	defaultOffset      = 0
+	visitorCookieTTL   = 365 * 24 * time.Hour
+	minVisitorIDLength = 16
+	maxVisitorIDLength = 64
 )
 
 const VisitorCookieName = "visitor_id"
@@ -34,6 +36,10 @@ const (
 	offsetParam         = "offset"
 	idVar               = "id"
 	detailsEnabledValue = "true"
+	decimalBase         = 10
+	idBitSize           = 64
+	paginationField     = "pagination"
+	bodyField           = "body"
 )
 
 var (
@@ -128,7 +134,7 @@ type collectionPage struct {
 func (h *Handler) ListFilms(w http.ResponseWriter, r *http.Request) {
 	limit, offset, err := pagination(r)
 	if err != nil {
-		httprequest.LogRejected(h.appLogger, r, "pagination", err)
+		httprequest.LogRejected(h.appLogger, r, paginationField, err)
 		writeError(r.Context(), w, err, h.appLogger)
 
 		return
@@ -167,7 +173,7 @@ func (h *Handler) ListFilms(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) GetFilm(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
-		httprequest.LogRejected(h.appLogger, r, "id", ErrInvalidFilmID)
+		httprequest.LogRejected(h.appLogger, r, idVar, ErrInvalidFilmID)
 		writeError(r.Context(), w, ErrInvalidFilmID, h.appLogger)
 
 		return
@@ -196,7 +202,7 @@ func (h *Handler) GetFilm(w http.ResponseWriter, r *http.Request) {
 }
 
 func ensureVisitorCookie(w http.ResponseWriter, r *http.Request) string {
-	if cookie, err := r.Cookie(VisitorCookieName); err == nil && len(cookie.Value) >= 16 && len(cookie.Value) <= 64 {
+	if cookie, err := r.Cookie(VisitorCookieName); err == nil && len(cookie.Value) >= minVisitorIDLength && len(cookie.Value) <= maxVisitorIDLength {
 		return cookie.Value
 	}
 
@@ -218,7 +224,7 @@ func ensureVisitorCookie(w http.ResponseWriter, r *http.Request) string {
 func (h *Handler) CreateFilm(w http.ResponseWriter, r *http.Request) {
 	input, err := decodeCreateFilm(w, r)
 	if err != nil {
-		httprequest.LogRejected(h.appLogger, r, "body", err)
+		httprequest.LogRejected(h.appLogger, r, bodyField, err)
 		writeError(r.Context(), w, err, h.appLogger)
 
 		return
@@ -238,7 +244,7 @@ func (h *Handler) CreateFilm(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateFilm(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
-		httprequest.LogRejected(h.appLogger, r, "id", ErrInvalidFilmID)
+		httprequest.LogRejected(h.appLogger, r, idVar, ErrInvalidFilmID)
 		writeError(r.Context(), w, ErrInvalidFilmID, h.appLogger)
 
 		return
@@ -246,7 +252,7 @@ func (h *Handler) UpdateFilm(w http.ResponseWriter, r *http.Request) {
 
 	input, err := decodeCreateFilm(w, r)
 	if err != nil {
-		httprequest.LogRejected(h.appLogger, r, "body", err)
+		httprequest.LogRejected(h.appLogger, r, bodyField, err)
 		writeError(r.Context(), w, err, h.appLogger)
 
 		return
@@ -263,7 +269,7 @@ func (h *Handler) UpdateFilm(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) DeleteFilm(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
-		httprequest.LogRejected(h.appLogger, r, "id", ErrInvalidFilmID)
+		httprequest.LogRejected(h.appLogger, r, idVar, ErrInvalidFilmID)
 		writeError(r.Context(), w, ErrInvalidFilmID, h.appLogger)
 
 		return
@@ -280,7 +286,7 @@ func (h *Handler) DeleteFilm(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) ListCollections(w http.ResponseWriter, r *http.Request) {
 	limit, offset, err := pagination(r)
 	if err != nil {
-		httprequest.LogRejected(h.appLogger, r, "pagination", err)
+		httprequest.LogRejected(h.appLogger, r, paginationField, err)
 		writeError(r.Context(), w, err, h.appLogger)
 
 		return
@@ -303,7 +309,7 @@ func (h *Handler) ListCollections(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) GetCollection(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r)
 	if !ok {
-		httprequest.LogRejected(h.appLogger, r, "id", ErrInvalidCollectionID)
+		httprequest.LogRejected(h.appLogger, r, idVar, ErrInvalidCollectionID)
 		writeError(r.Context(), w, ErrInvalidCollectionID, h.appLogger)
 
 		return
@@ -311,7 +317,7 @@ func (h *Handler) GetCollection(w http.ResponseWriter, r *http.Request) {
 
 	limit, offset, err := pagination(r)
 	if err != nil {
-		httprequest.LogRejected(h.appLogger, r, "pagination", err)
+		httprequest.LogRejected(h.appLogger, r, paginationField, err)
 		writeError(r.Context(), w, err, h.appLogger)
 
 		return
@@ -346,7 +352,7 @@ func pagination(r *http.Request) (limit, offset int, err error) {
 }
 
 func pathID(r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(mux.Vars(r)[idVar], 10, 64)
+	id, err := strconv.ParseInt(mux.Vars(r)[idVar], decimalBase, idBitSize)
 	return id, err == nil && id > 0
 }
 
