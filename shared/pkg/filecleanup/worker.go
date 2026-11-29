@@ -47,7 +47,7 @@ func (w *Worker) prepareOne(ctx context.Context) (prepared bool, operationErr er
 	}()
 	var id int64
 
-	err = tx.QueryRowContext(ctx, `SELECT file_id FROM file_cleanup_queue q WHERE ($1='' OR EXISTS(SELECT 1 FROM file f WHERE f.id=q.file_id AND f.storage_endpoint=$1 AND f.storage_bucket IS NOT NULL)) ORDER BY queued_at,file_id LIMIT 1 FOR UPDATE SKIP LOCKED`, w.endpoint()).Scan(&id)
+	err = tx.QueryRowContext(ctx, `SELECT file_id FROM file_cleanup_queue q WHERE ($1='' OR EXISTS(SELECT 1 FROM file f WHERE f.id=q.file_id AND ((f.storage_key IS NULL AND f.external_url IS NOT NULL) OR (f.storage_endpoint=$1 AND f.storage_bucket IS NOT NULL)))) ORDER BY queued_at,file_id LIMIT 1 FOR UPDATE SKIP LOCKED`, w.endpoint()).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}

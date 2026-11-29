@@ -59,6 +59,19 @@ func Set(w http.ResponseWriter, id string, expires time.Time, secure bool) {
 	})
 }
 
+func SetLogin(w http.ResponseWriter, id string, expires time.Time, secure bool) {
+	Set(w, id, expires, secure)
+	http.SetCookie(w, &http.Cookie{
+		Name:     LegacyName,
+		Value:    id,
+		Path:     "/",
+		Expires:  expires,
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
 func Clear(w http.ResponseWriter, r *http.Request, secure bool) {
 	names := map[string]bool{}
 	for _, cookie := range Candidates(r) {

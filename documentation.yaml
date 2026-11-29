@@ -2064,11 +2064,16 @@ components:
         ID серверной сессии — UUID. Новые сессии действуют 72 часа.
         Middleware продлевает действующую сессию на 72 часа при первом авторизованном запросе нового дня
         по Москве. Отдельного HTTP-запроса для продления не требуется.
+        При входе и регистрации Set-Cookie содержит session_id и session_id_<UUID> с одним ID.
+        При продлении обновляется только session_id_<UUID>, чтобы задержанный ответ не заменял cookie нового входа.
+        Клиенты без cookie jar могут извлечь session_id при входе и отправлять его до выхода или истечения сессии.
+        При смене аккаунта прежние сессии из cookie запроса отзываются.
         Браузер отправляет cookie с credentials: include. HttpOnly закрывает доступ из JavaScript.
   headers:
     SetSessionCookie:
       description: |-
-        Cookie session_id: Path=/; Expires (через 72 часа); HttpOnly; SameSite=Lax.
+        При входе и регистрации выдаются cookie session_id и session_id_<UUID> с одинаковым значением.
+        Обе cookie: Path=/; Expires (через 72 часа); HttpOnly; SameSite=Lax.
         Secure задаётся полем CookieSecure обработчика, сейчас false. Domain и Max-Age не задаются.
       schema:
         type: string

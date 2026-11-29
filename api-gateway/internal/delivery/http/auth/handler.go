@@ -78,10 +78,10 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(sessioncookie.Candidates(r)) > 0 {
-		sessioncookie.Clear(w, r, h.CookieSecure)
+	if err = h.replaceSessionCookie(w, r, session.GetId(), session.GetExpiresAt().AsTime()); err != nil {
+		writeRegisterError(ctx, w, err, l)
+		return
 	}
-	h.setSessionCookie(w, session.GetId(), session.GetExpiresAt().AsTime())
 	httpresponse.WriteJSONContext(ctx, w, http.StatusCreated, toAuthResponse(user), l)
 }
 
@@ -132,10 +132,10 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(sessioncookie.Candidates(r)) > 0 {
-		sessioncookie.Clear(w, r, h.CookieSecure)
+	if err = h.replaceSessionCookie(w, r, session.GetId(), session.GetExpiresAt().AsTime()); err != nil {
+		writeLoginError(ctx, w, err, l)
+		return
 	}
-	h.setSessionCookie(w, session.GetId(), session.GetExpiresAt().AsTime())
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, toAuthResponse(user), l)
 }
 
@@ -162,12 +162,11 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	for _, cookie := range sessioncookie.Candidates(r) {
-		if err := h.authClient.Logout(ctx, cookie.Value); err != nil && !errors.Is(err, authclient.ErrSessionNotFound) {
-			logAuthFailure(ctx, l, "logout", err)
-			httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
-			return
-		}
+	if err := h.revokeSessions(r, ""); err != nil {
+		logAuthFailure(ctx, l, "logout", err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, middleware.ErrInternal.Error(), l)
+
+		return
 	}
 
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -176,9 +175,44 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *AuthHandler) setSessionCookie(w http.ResponseWriter, sessionID string, expiresAt time.Time) {
+func (h *AuthHandler) revokeSessions(r *http.Request, keepID string) error {
+	seen := map[string]bool{keepID: true}
+	for _, cookie := range sessioncookie.Candidates(r) {
+		if seen[cookie.Value] {
+			continue
+		}
+
+		seen[cookie.Value] = true
+
+		if err := h.authClient.Logout(r.Context(), cookie.Value); err != nil && !errors.Is(err, authclient.ErrSessionNotFound) {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (h *AuthHandler) replaceSessionCookie(w http.ResponseWriter, r *http.Request, sessionID string, expiresAt time.Time) error {
+	if err := h.revokeSessions(r, sessionID); err != nil {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), time.Second)
+		defer cancel()
+
+		cleanupErr := h.authClient.Logout(ctx, sessionID)
+		if errors.Is(cleanupErr, authclient.ErrSessionNotFound) {
+			cleanupErr = nil
+		}
+
+		return errors.Join(err, cleanupErr)
+	}
+
+	if len(sessioncookie.Candidates(r)) > 0 {
+		sessioncookie.Clear(w, r, h.CookieSecure)
+	}
+
 	w.Header().Set("Cache-Control", "private, no-store")
-	sessioncookie.Set(w, sessionID, expiresAt, h.CookieSecure)
+	sessioncookie.SetLogin(w, sessionID, expiresAt, h.CookieSecure)
+
+	return nil
 }
 
 func (h *AuthHandler) Authorised(w http.ResponseWriter, r *http.Request) {

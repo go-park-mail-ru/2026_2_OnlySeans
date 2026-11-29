@@ -205,8 +205,10 @@ func TestRegisterStages(t *testing.T) {
 
 			require.NotContains(t, strings.ToLower(response.Body.String()), "password")
 			cookies := response.Result().Cookies()
-			require.Len(t, cookies, 1)
+			require.Len(t, cookies, 2)
 			require.Equal(t, "session_id_"+cookies[0].Value, cookies[0].Name)
+			require.Equal(t, "session_id", cookies[1].Name)
+			require.Equal(t, cookies[0].Value, cookies[1].Value)
 			require.Equal(t, "session", cookies[0].Value)
 			require.True(t, cookies[0].HttpOnly)
 			require.True(t, cookies[0].Secure)
@@ -282,7 +284,7 @@ func TestLoginStages(t *testing.T) {
 			}
 
 			if tt.status == http.StatusOK {
-				require.Len(t, response.Result().Cookies(), 1)
+				require.Len(t, response.Result().Cookies(), 2)
 				require.Equal(t, "session", response.Result().Cookies()[0].Value)
 				require.NotContains(t, strings.ToLower(response.Body.String()), "password")
 			} else {

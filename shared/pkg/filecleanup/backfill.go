@@ -13,20 +13,26 @@ type Location struct {
 }
 
 func ResolveLegacy(ctx context.Context, db *sql.DB, locations []Location) (resolved, unresolved int, err error) {
-	rows, err := db.QueryContext(ctx, `SELECT storage_key FROM file WHERE storage_key IS NOT NULL AND (storage_bucket IS NULL OR storage_endpoint IS NULL) UNION SELECT storage_key FROM object_deletion_queue WHERE bucket IS NULL OR storage_endpoint IS NULL`)
+	rows, err := db.QueryContext(ctx, `SELECT storage_key,storage_bucket,storage_endpoint FROM file WHERE storage_key IS NOT NULL AND (storage_bucket IS NULL OR storage_endpoint IS NULL) UNION SELECT storage_key,bucket,storage_endpoint FROM object_deletion_queue WHERE bucket IS NULL OR storage_endpoint IS NULL`)
 	if err != nil {
 		return 0, 0, err
 	}
 
-	keys := []string{}
+	type legacyObject struct {
+		key      string
+		bucket   sql.NullString
+		endpoint sql.NullString
+	}
+
+	objects := []legacyObject{}
 
 	for rows.Next() {
-		var key string
-		if err = rows.Scan(&key); err != nil {
+		var object legacyObject
+		if err = rows.Scan(&object.key, &object.bucket, &object.endpoint); err != nil {
 			break
 		}
 
-		keys = append(keys, key)
+		objects = append(objects, object)
 	}
 
 	scanErr := rows.Err()
@@ -44,11 +50,16 @@ func ResolveLegacy(ctx context.Context, db *sql.DB, locations []Location) (resol
 		return 0, 0, closeErr
 	}
 
-	for _, key := range keys {
+	for _, object := range objects {
 		found := []Location{}
 		seen := map[string]bool{}
 
 		for _, location := range locations {
+			if (object.bucket.Valid && location.Bucket != object.bucket.String) ||
+				(object.endpoint.Valid && location.Endpoint != object.endpoint.String) {
+				continue
+			}
+
 			identity := location.Endpoint + "\n" + location.Bucket
 			if seen[identity] {
 				continue
@@ -56,7 +67,7 @@ func ResolveLegacy(ctx context.Context, db *sql.DB, locations []Location) (resol
 
 			seen[identity] = true
 
-			exists, probeErr := location.Exists(ctx, key)
+			exists, probeErr := location.Exists(ctx, object.key)
 			if probeErr != nil {
 				return resolved, unresolved, fmt.Errorf("inspect legacy storage: %w", probeErr)
 			}
@@ -76,9 +87,9 @@ func ResolveLegacy(ctx context.Context, db *sql.DB, locations []Location) (resol
 			return resolved, unresolved, beginErr
 		}
 
-		_, updateErr := tx.ExecContext(ctx, `UPDATE file SET storage_bucket=$2,storage_endpoint=$3 WHERE storage_key=$1 AND (storage_bucket IS NULL OR storage_endpoint IS NULL)`, key, found[0].Bucket, found[0].Endpoint)
+		_, updateErr := tx.ExecContext(ctx, `UPDATE file SET storage_bucket=COALESCE(storage_bucket,$2),storage_endpoint=COALESCE(storage_endpoint,$3) WHERE storage_key=$1 AND storage_bucket IS NOT DISTINCT FROM $4 AND storage_endpoint IS NOT DISTINCT FROM $5 AND (storage_bucket IS NULL OR storage_endpoint IS NULL)`, object.key, found[0].Bucket, found[0].Endpoint, object.bucket, object.endpoint)
 		if updateErr == nil {
-			_, updateErr = tx.ExecContext(ctx, `UPDATE object_deletion_queue SET bucket=$2,storage_endpoint=$3,next_attempt_at=now() WHERE storage_key=$1 AND (bucket IS NULL OR storage_endpoint IS NULL)`, key, found[0].Bucket, found[0].Endpoint)
+			_, updateErr = tx.ExecContext(ctx, `UPDATE object_deletion_queue SET bucket=COALESCE(bucket,$2),storage_endpoint=COALESCE(storage_endpoint,$3),next_attempt_at=now() WHERE storage_key=$1 AND bucket IS NOT DISTINCT FROM $4 AND storage_endpoint IS NOT DISTINCT FROM $5 AND (bucket IS NULL OR storage_endpoint IS NULL)`, object.key, found[0].Bucket, found[0].Endpoint, object.bucket, object.endpoint)
 		}
 
 		if updateErr != nil {

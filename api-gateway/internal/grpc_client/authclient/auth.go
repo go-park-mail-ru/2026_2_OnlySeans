@@ -100,7 +100,16 @@ func (c *authClient) Logout(ctx context.Context, sessionID string) error {
 		SessionId: sessionID,
 	})
 
-	return err
+	if err != nil {
+		switch status.Code(err) {
+		case codes.NotFound, codes.Unauthenticated, codes.InvalidArgument:
+			return ErrSessionNotFound
+		default:
+			return fmt.Errorf("%w: %w", ErrInternal, err)
+		}
+	}
+
+	return nil
 }
 
 func (c *authClient) CheckSession(ctx context.Context, sessionId string) (SessionInfo, error) {
