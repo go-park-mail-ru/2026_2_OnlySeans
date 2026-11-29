@@ -3,4 +3,5 @@ coverage/
 logs/
 .env
 /bin/
+/.42c/
 AGENTS.md

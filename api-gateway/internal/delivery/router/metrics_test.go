@@ -1,14 +1,14 @@
 package router
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"io"
-
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/stretchr/testify/require"
@@ -34,6 +34,20 @@ func (metricsTestPersons) GetPerson(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+type metricsTestSearch struct{}
+
+func (metricsTestSearch) GetSearchSuggestions(w http.ResponseWriter, _ *http.Request, _ openapi.GetSearchSuggestionsParams) {
+	w.WriteHeader(http.StatusOK)
+}
+
+func (metricsTestSearch) SearchFilms(w http.ResponseWriter, _ *http.Request, _ openapi.SearchFilmsParams) {
+	w.WriteHeader(http.StatusOK)
+}
+
+func (metricsTestSearch) SearchPersons(w http.ResponseWriter, _ *http.Request, _ openapi.SearchPersonsParams) {
+	w.WriteHeader(http.StatusOK)
+}
+
 func TestMetricsRouteTemplates(t *testing.T) {
 	appLogger, err := logger.NewLogger(io.Discard, logger.LogLevelInfo, "json")
 	require.NoError(t, err)
@@ -42,6 +56,7 @@ func TestMetricsRouteTemplates(t *testing.T) {
 	handler, err := NewRouter(Handlers{
 		Auth:            auth.NewAuthHandler(nil, nil, appLogger),
 		Persons:         metricsTestPersons{},
+		Search:          metricsTestSearch{},
 		MetricsObserver: metrics,
 		Metrics: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
@@ -57,6 +72,10 @@ func TestMetricsRouteTemplates(t *testing.T) {
 	}{
 		{http.MethodGet, "/api/persons/1", "/api/persons/{id}", http.StatusOK},
 		{http.MethodGet, "/api/persons/2", "/api/persons/{id}", http.StatusOK},
+		{http.MethodGet, "/api/search/films?q=matrix", "/api/search/films", http.StatusOK},
+		{http.MethodGet, "/api/search/persons?q=reeves", "/api/search/persons", http.StatusOK},
+		{http.MethodGet, "/api/search/suggest?q=matrix", "/api/search/suggest", http.StatusOK},
+		{http.MethodGet, "/api/search/films", "/api/search/films", http.StatusBadRequest},
 		{http.MethodGet, "/missing", "unmatched", http.StatusNotFound},
 		{http.MethodPatch, "/api/persons/1", "unmatched", http.StatusMethodNotAllowed},
 	}
