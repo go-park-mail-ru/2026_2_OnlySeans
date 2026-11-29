@@ -24,9 +24,17 @@ const (
 	defaultOffset = 0
 )
 
+const (
+	idVar           = "id"
+	decimalBase     = 10
+	idBitSize       = 64
+	paginationField = "pagination"
+	bodyField       = "body"
+)
+
 var (
 	ErrInvalidID      = errors.New("id must be a positive integer")
-	ErrInvalidLimit   = errors.New("limit must be an integer from 1 to 100")
+	ErrInvalidLimit   = fmt.Errorf("limit must be an integer from %d to %d", minLimit, maxLimit)
 	ErrInvalidOffset  = errors.New("offset must be a non-negative integer")
 	ErrInvalidVersion = errors.New("version must be positive")
 )
@@ -47,13 +55,13 @@ func NewHandler(client reviewsclient.Client, appLogger logger.Logger) (*Handler,
 func (h *Handler) ListFilmReviews(w http.ResponseWriter, r *http.Request) {
 	filmID, ok := pathID(r)
 	if !ok {
-		h.reject(w, r, "id", ErrInvalidID)
+		h.reject(w, r, idVar, ErrInvalidID)
 		return
 	}
 
 	limit, offset, err := pagination(r)
 	if err != nil {
-		h.reject(w, r, "pagination", err)
+		h.reject(w, r, paginationField, err)
 		return
 	}
 
@@ -74,7 +82,7 @@ func (h *Handler) ListFilmReviews(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) CreateReview(w http.ResponseWriter, r *http.Request) {
 	filmID, ok := pathID(r)
 	if !ok {
-		h.reject(w, r, "id", ErrInvalidID)
+		h.reject(w, r, idVar, ErrInvalidID)
 		return
 	}
 
@@ -86,7 +94,7 @@ func (h *Handler) CreateReview(w http.ResponseWriter, r *http.Request) {
 
 	request, err := decodeReview(w, r)
 	if err != nil {
-		h.reject(w, r, "body", err)
+		h.reject(w, r, bodyField, err)
 		return
 	}
 
@@ -102,7 +110,7 @@ func (h *Handler) CreateReview(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) UpdateReview(w http.ResponseWriter, r *http.Request) {
 	reviewID, ok := pathID(r)
 	if !ok {
-		h.reject(w, r, "id", ErrInvalidID)
+		h.reject(w, r, idVar, ErrInvalidID)
 		return
 	}
 
@@ -114,9 +122,10 @@ func (h *Handler) UpdateReview(w http.ResponseWriter, r *http.Request) {
 
 	request, err := decodeReview(w, r)
 	if err != nil {
-		h.reject(w, r, "body", err)
+		h.reject(w, r, bodyField, err)
 		return
 	}
+
 	if request.Version <= 0 {
 		h.reject(w, r, "version", ErrInvalidVersion)
 		return
@@ -134,7 +143,7 @@ func (h *Handler) UpdateReview(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) DeleteReview(w http.ResponseWriter, r *http.Request) {
 	reviewID, ok := pathID(r)
 	if !ok {
-		h.reject(w, r, "id", ErrInvalidID)
+		h.reject(w, r, idVar, ErrInvalidID)
 		return
 	}
 
@@ -167,7 +176,7 @@ func decodeReview(w http.ResponseWriter, r *http.Request) (reviewRequest, error)
 }
 
 func pathID(r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(mux.Vars(r)["id"], 10, 64)
+	id, err := strconv.ParseInt(mux.Vars(r)[idVar], decimalBase, idBitSize)
 	return id, err == nil && id > 0
 }
 
@@ -192,6 +201,7 @@ func queryInt(r *http.Request, key string, fallback int) (int, bool) {
 	}
 
 	value, err := strconv.Atoi(raw)
+
 	return value, err == nil
 }
 

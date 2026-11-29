@@ -3,14 +3,16 @@ package router
 import (
 	"net/http"
 
+	"github.com/gorilla/mux"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/user"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
-	"github.com/gorilla/mux"
 )
 
 type Handlers struct {
+	Releases       releasesHandler
 	Auth           *auth.AuthHandler
 	Films          filmsHandler
 	Reviews        reviewsHandler
@@ -53,7 +55,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 
 	if filmsHandler := handlers.Films; filmsHandler != nil {
 		r.HandleFunc("/api/films", filmsHandler.ListFilms).Methods(http.MethodGet)
-		r.HandleFunc("/api/films/{id}", middleware.WrapMiddlewares(filmsHandler.GetFilm, []middleware.Middleware{authMiddleware.OptionalAuthenticate})).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}", filmsHandler.GetFilm).Methods(http.MethodGet)
 		r.HandleFunc("/api/genres", filmsHandler.ListGenres).Methods(http.MethodGet)
 		r.HandleFunc("/api/films", middleware.WrapMiddlewares(filmsHandler.CreateFilm, adminMiddlewares)).Methods(http.MethodPost)
 		r.HandleFunc("/api/films/{id}", middleware.WrapMiddlewares(filmsHandler.UpdateFilm, adminMiddlewares)).Methods(http.MethodPut)
@@ -63,12 +65,22 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/api/collections/{id}", filmsHandler.GetCollection).Methods(http.MethodGet)
 	}
 
+	if h := handlers.Releases; h != nil {
+		r.HandleFunc("/api/releases", h.List).Methods(http.MethodGet)
+		r.HandleFunc("/api/releases/featured", h.Featured).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}/releases", h.FilmReleases).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}/releases", middleware.WrapMiddlewares(h.Update, catalogEditorMiddlewares)).Methods(http.MethodPatch)
+		r.HandleFunc("/api/me/release-subscriptions", middleware.WrapMiddlewares(h.Subscriptions, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/me/release-subscriptions/{id}", middleware.WrapMiddlewares(h.Subscribe, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me/release-subscriptions/{id}", middleware.WrapMiddlewares(h.Unsubscribe, authenticatedMiddlewares)).Methods(http.MethodDelete)
+		r.HandleFunc("/api/me/notifications", middleware.WrapMiddlewares(h.Notifications, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/me/notifications/{id}/read", middleware.WrapMiddlewares(h.ReadNotification, authenticatedMiddlewares)).Methods(http.MethodPut)
+	}
+
 	if analyticsHandler := handlers.Analytics; analyticsHandler != nil {
 		r.HandleFunc("/api/admin/analytics/genres", middleware.WrapMiddlewares(analyticsHandler.TopGenres, adminMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/admin/analytics/genres/{slug}/age", middleware.WrapMiddlewares(analyticsHandler.GenreAge, adminMiddlewares)).Methods(http.MethodGet)
 	}
-
-	r.HandleFunc("/api/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)
 
 	if reviewsHandler := handlers.Reviews; reviewsHandler != nil {
 		r.HandleFunc("/api/films/{id}/reviews", reviewsHandler.ListFilmReviews).Methods(http.MethodGet)
@@ -76,6 +88,8 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.UpdateReview, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/api/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.DeleteReview, authenticatedMiddlewares)).Methods(http.MethodDelete)
 	}
+
+	r.HandleFunc("/api/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)
 
 	if ratingsHandler := handlers.Ratings; ratingsHandler != nil {
 		r.HandleFunc("/api/films/{id}/rating", ratingsHandler.GetFilmRating).Methods(http.MethodGet)
@@ -98,23 +112,27 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/api/me/preferences", middleware.WrapMiddlewares(h.Preferences, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/me/preferences", middleware.WrapMiddlewares(h.SavePreference, authenticatedMiddlewares)).Methods(http.MethodPut)
 	}
+
 	if h := handlers.Profile; h != nil {
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Get, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/api/me", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
 	}
+
 	if h := handlers.PersonalRating; h != nil {
 		r.HandleFunc("/api/films/{id}/rating/me", middleware.WrapMiddlewares(h.GetPersonalRating, authenticatedMiddlewares)).Methods(http.MethodGet)
 	}
+
 	if h := handlers.PersonCatalog; h != nil {
 		r.HandleFunc("/api/films/{id}/people", h.GetFilmPersons).Methods(http.MethodGet)
 		r.HandleFunc("/api/people/{id}", h.GetPersonCatalog).Methods(http.MethodGet)
 	}
+
 	if h := handlers.Assets; h != nil {
 		r.HandleFunc("/static/{key:.*}", h.GetAsset).Methods(http.MethodGet)
 	}
 
-	handler, err := middleware.WithCORSAndCSRF(newOpenAPIHandler(r), allowedOrigins)
+	handler, err := middleware.WithCORSAndCSRF(authMiddleware.OptionalAuthenticate(r), allowedOrigins)
 	if err != nil {
 		return nil, err
 	}
@@ -122,5 +140,6 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	handler = middleware.WithSecurityHeaders(handler)
 	handler = middleware.WithRecover(handler, appLogger)
 	handler = middleware.WithLogging(handler, appLogger)
+
 	return middleware.WithRequestID(handler), nil
 }

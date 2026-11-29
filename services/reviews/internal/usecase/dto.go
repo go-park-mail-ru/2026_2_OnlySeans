@@ -66,9 +66,11 @@ func NewListReviewsOutput(reviews []domain.Review, total int) *ListReviewsOutput
 func prepareReview(in domain.ReviewInput) (*domain.ReviewInput, error) {
 	in.Title = strings.TrimSpace(in.Title)
 	in.Content = strings.TrimSpace(in.Content)
+
 	if err := in.Validate(); err != nil {
 		return nil, err
 	}
+
 	return &in, nil
 }
 

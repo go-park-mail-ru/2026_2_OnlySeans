@@ -87,6 +87,7 @@ func (h *Handler) GenreAge(w http.ResponseWriter, r *http.Request) {
 
 	genreSlug := mux.Vars(r)["slug"]
 	result, err := h.client.GenreAge(r.Context(), genreSlug, from, to)
+
 	if err != nil {
 		h.writeError(w, r, err)
 		return

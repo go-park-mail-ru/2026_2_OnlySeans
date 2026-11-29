@@ -51,6 +51,7 @@ func (input ReviewInput) Validate() error {
 	if titleLen < MinReviewTitleLen {
 		return fmt.Errorf("%w: too short, minimum %d characters", ErrInvalidTitle, MinReviewTitleLen)
 	}
+
 	if titleLen > MaxReviewTitleLen {
 		return fmt.Errorf("%w: too long, maximum %d characters", ErrInvalidTitle, MaxReviewTitleLen)
 	}
@@ -59,6 +60,7 @@ func (input ReviewInput) Validate() error {
 	if contentLen < MinReviewContentLen {
 		return fmt.Errorf("%w: too short, minimum %d characters", ErrInvalidContent, MinReviewContentLen)
 	}
+
 	if contentLen > MaxReviewContentLen {
 		return fmt.Errorf("%w: too long, maximum %d characters", ErrInvalidContent, MaxReviewContentLen)
 	}

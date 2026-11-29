@@ -1,11 +1,11 @@
 package films
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httprequest"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
@@ -20,12 +20,9 @@ type createFilmRequest struct {
 	Description   *string `json:"description"`
 }
 
-func decodeCreateFilm(r *http.Request) (*pb.FilmInput, error) {
-	var decoder = json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
+func decodeCreateFilm(w http.ResponseWriter, r *http.Request) (*pb.FilmInput, error) {
 	var req createFilmRequest
-	if err := decoder.Decode(&req); err != nil {
+	if err := httprequest.DecodeJSON(w, r, &req); err != nil {
 		var sizeErr *http.MaxBytesError
 		if errors.As(err, &sizeErr) {
 			return nil, err

@@ -23,7 +23,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, destination any) error {
 	var raw json.RawMessage
 
 	if err := decoder.Decode(&raw); err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidBody, err)
+		return fmt.Errorf("%w: %w", ErrInvalidBody, err)
 	}
 
 	if string(raw) == "null" {
@@ -31,6 +31,10 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, destination any) error {
 	}
 
 	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		if err != nil {
+			return fmt.Errorf("%w: %w", ErrInvalidBody, err)
+		}
+
 		return ErrInvalidBody
 	}
 

@@ -19,17 +19,21 @@ func NewOperations(reviews domain.ReviewRepository, films domain.FilmRepository,
 	if err != nil {
 		return Operations{}, err
 	}
+
 	create, err := NewCreateReviewUseCase(reviews, films, appLogger)
 	if err != nil {
 		return Operations{}, err
 	}
+
 	update, err := NewUpdateReviewUseCase(reviews, appLogger)
 	if err != nil {
 		return Operations{}, err
 	}
+
 	deleteReview, err := NewDeleteReviewUseCase(reviews, appLogger)
 	if err != nil {
 		return Operations{}, err
 	}
+
 	return Operations{List: list.Run, Create: create.Run, Update: update.Run, Delete: deleteReview.Run}, nil
 }

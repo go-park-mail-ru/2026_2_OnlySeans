@@ -53,6 +53,7 @@ func (r *InMemoryReviewRepo) Create(_ context.Context, authorID domain.UserID, f
 	r.byID[review.ID] = review
 	r.byAuthorFilm[key] = review.ID
 	r.nextID++
+
 	return &review, nil
 }
 
@@ -64,6 +65,7 @@ func (r *InMemoryReviewRepo) GetByID(_ context.Context, id domain.ReviewID) (*do
 	if !exists {
 		return nil, domain.ErrReviewNotFound
 	}
+
 	return &review, nil
 }
 
@@ -87,6 +89,7 @@ func (r *InMemoryReviewRepo) Update(_ context.Context, id domain.ReviewID, chang
 	review.UpdatedAt = time.Now()
 
 	r.byID[id] = review
+
 	return &review, nil
 }
 
@@ -95,6 +98,7 @@ func (r *InMemoryReviewRepo) ListByFilm(_ context.Context, filmID domain.FilmID,
 	defer r.mu.Unlock()
 
 	matched := make([]domain.Review, 0)
+
 	for id := r.nextID - 1; id >= 1; id-- {
 		review, exists := r.byID[id]
 		if exists && review.FilmID == filmID {
@@ -105,6 +109,7 @@ func (r *InMemoryReviewRepo) ListByFilm(_ context.Context, filmID domain.FilmID,
 	total := len(matched)
 	start := min(offset, total)
 	end := min(start+limit, total)
+
 	return matched[start:end], total, nil
 }
 
@@ -119,5 +124,6 @@ func (r *InMemoryReviewRepo) Delete(_ context.Context, id domain.ReviewID, _ dom
 
 	delete(r.byID, id)
 	delete(r.byAuthorFilm, reviewKey{authorID: review.AuthorID, filmID: review.FilmID})
+
 	return nil
 }

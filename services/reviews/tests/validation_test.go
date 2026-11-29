@@ -45,6 +45,7 @@ func TestReviewInput_Validate(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.ErrorIs(t, err, tt.wantErr)
 		})
 	}

@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	visitReuseWindow = `INTERVAL '30 minutes'`
+
 	topGenresByFilmOpensQuery = `
 		SELECT g.id, g.name, g.slug, COUNT(*) AS open_count
 		FROM analytic_event AS ae
@@ -88,7 +90,7 @@ const (
 			FROM visit AS v
 			JOIN upserted_visitor AS uv ON uv.id = v.visitor_id
 			WHERE v.finished_at IS NULL
-				AND v.started_at >= $4 - INTERVAL '30 minutes'
+				AND v.started_at >= $4::timestamptz - ` + visitReuseWindow + `
 				AND v.account_id IS NOT DISTINCT FROM $2
 			ORDER BY v.started_at DESC
 			LIMIT 1
@@ -128,14 +130,17 @@ func (r *AnalyticsRepo) TopGenresByFilmOpens(ctx context.Context, from, to time.
 	if err != nil {
 		return nil, fmt.Errorf("query top genres: %w", err)
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	stats := make([]domain.GenreOpenStat, 0)
+
 	for rows.Next() {
 		var stat domain.GenreOpenStat
 		if err := rows.Scan(&stat.GenreID, &stat.Name, &stat.Slug, &stat.OpenCount); err != nil {
 			return nil, fmt.Errorf("scan top genre: %w", err)
 		}
+
 		stats = append(stats, stat)
 	}
 
@@ -154,14 +159,17 @@ func (r *AnalyticsRepo) GenreOpensByAge(ctx context.Context, genreSlug string, f
 	if err != nil {
 		return nil, fmt.Errorf("query genre age: %w", err)
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	stats := make([]domain.AgeGroupOpenStat, 0)
+
 	for rows.Next() {
 		var stat domain.AgeGroupOpenStat
 		if err := rows.Scan(&stat.AgeGroup, &stat.GenreOpenCount, &stat.TotalOpenCount, &stat.Share); err != nil {
 			return nil, fmt.Errorf("scan genre age: %w", err)
 		}
+
 		stats = append(stats, stat)
 	}
 

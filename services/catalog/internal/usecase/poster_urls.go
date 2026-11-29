@@ -53,12 +53,9 @@ func (r *PosterURLReader) FilterFilms(ctx context.Context, filter domain.FilmFil
 		return nil, 0, err
 	}
 
-	result, err := r.attachPosterURLs(ctx, films)
-	if err != nil {
-		return nil, 0, err
-	}
+	films, err = r.attachPosterURLs(ctx, films)
 
-	return result, total, nil
+	return films, total, err
 }
 
 func (r *PosterURLReader) ListFilms(ctx context.Context, limit, offset int) ([]domain.Film, int, error) {
@@ -79,12 +76,9 @@ func (r *PosterURLReader) ListCollectionFilms(ctx context.Context, id domain.Col
 		return nil, 0, err
 	}
 
-	result, err := r.attachPosterURLs(ctx, films)
-	if err != nil {
-		return nil, 0, err
-	}
+	films, err = r.attachPosterURLs(ctx, films)
 
-	return result, total, nil
+	return films, total, err
 }
 
 func (r *PosterURLReader) attachPosterURLs(ctx context.Context, films []domain.Film) ([]domain.Film, error) {

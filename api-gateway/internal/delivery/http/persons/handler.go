@@ -249,7 +249,7 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 
 func writePersonError(ctx context.Context, w http.ResponseWriter, err error, appLogger logger.Logger) {
 	status := http.StatusInternalServerError
-	message := httpresponse.InternalErrorMessage
+	message := "internal server error"
 
 	switch {
 	case errors.Is(err, ErrInvalidID),
@@ -265,6 +265,10 @@ func writePersonError(ctx context.Context, w http.ResponseWriter, err error, app
 		errors.Is(err, personsclient.ErrFilmNotFound):
 		status = http.StatusNotFound
 		message = err.Error()
+	}
+
+	if status == http.StatusInternalServerError && appLogger != nil {
+		appLogger.ErrorContext(ctx, "persons request failed", map[string]any{"error": err.Error()})
 	}
 
 	httpresponse.WriteErrorContext(ctx, w, status, message, appLogger)

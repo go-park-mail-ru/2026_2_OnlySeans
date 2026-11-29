@@ -129,7 +129,7 @@ func checkPostgresUserRepo_CreateUnexpectedError(t *testing.T) {
 func checkPostgresUserRepo_GetByEmail(t *testing.T) {
 	repo, mock := newPostgresUserRepo(t)
 
-	mock.ExpectQuery(`FROM account\s+WHERE email = \$1 AND deleted_at IS NULL`).
+	mock.ExpectQuery(`FROM account\s+WHERE lower\(email\) = lower\(\$1\) AND deleted_at IS NULL`).
 		WithArgs("anna@example.com").
 		WillReturnRows(sqlmock.NewRows(userColumns).AddRow(7, "anna@example.com", "Анна", "hash", "reader", nil))
 

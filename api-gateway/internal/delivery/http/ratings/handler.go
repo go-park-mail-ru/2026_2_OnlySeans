@@ -2,11 +2,8 @@ package ratings
 
 import (
 	"context"
-
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 
@@ -16,20 +13,17 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
-
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
 const (
-	idVar          = "id"
-	maxBodyBytes   = 1 << 20
-	internalErrMsg = "internal server error"
-	defaultLimit   = 20
-	minLimit       = 1
-	maxLimit       = 100
-	defaultOffset  = 0
-	limitParam     = "limit"
-	offsetParam    = "offset"
+	idVar         = "id"
+	defaultLimit  = 20
+	minLimit      = 1
+	maxLimit      = 100
+	defaultOffset = 0
+	limitParam    = "limit"
+	offsetParam   = "offset"
 )
 
 var (
@@ -169,17 +163,8 @@ func (h *Handler) DeleteFilmRating(w http.ResponseWriter, r *http.Request) {
 }
 
 func decodeScore(w http.ResponseWriter, r *http.Request) (int, error) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
 	var request setFilmRatingRequestDTO
-	if err := decoder.Decode(&request); err != nil || request.Score == nil {
-		return 0, ErrInvalidBody
-	}
-
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
+	if err := httprequest.DecodeJSON(w, r, &request); err != nil || request.Score == nil {
 		return 0, ErrInvalidBody
 	}
 
@@ -237,6 +222,6 @@ func writeError(ctx context.Context, w http.ResponseWriter, err error, appLogger
 	case errors.Is(err, catalogclient.ErrRatingNotFound):
 		httpresponse.WriteErrorContext(ctx, w, http.StatusNotFound, catalogclient.ErrRatingNotFound.Error(), appLogger)
 	default:
-		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, internalErrMsg, appLogger)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, "internal server error", appLogger)
 	}
 }

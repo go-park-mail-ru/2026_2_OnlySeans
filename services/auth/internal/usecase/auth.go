@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -22,24 +23,40 @@ type AuthUseCase interface {
 	Login(ctx context.Context, email, password string) (*domain.Session, error)
 	Logout(ctx context.Context, sessionID uuid.UUID) error
 	CheckSession(ctx context.Context, sessionID uuid.UUID) (UserInfo, error)
+	RefreshSession(ctx context.Context, sessionID uuid.UUID) (*domain.Session, error)
 }
 
 type UserInfo struct {
-	UserID int64
-	Role   string
+	ExpiresAt       time.Time
+	LastRefreshedAt time.Time
+	UserID          int64
+	Role            string
+}
+
+type passwordHasher interface {
+	Hash(password string) (string, error)
 }
 
 type authUseCase struct {
 	userClient       UserClient
 	sessionUC        SessionUseCase
 	passwordVerifier domain.PasswordVerifier
+	dummyHash        string
 }
 
 func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordVerifier) AuthUseCase {
+	var dummyHash string
+	if hasher, ok := verifier.(passwordHasher); ok {
+		dummyHash, _ = hasher.Hash("dummy")
+	} else {
+		dummyHash, _ = (&passwordutil.BcryptPasswordService{}).Hash("dummy")
+	}
+
 	return &authUseCase{
 		userClient:       uc,
 		sessionUC:        suc,
 		passwordVerifier: verifier,
+		dummyHash:        dummyHash,
 	}
 }
 
@@ -65,6 +82,7 @@ func (u *authUseCase) Login(ctx context.Context, email, password string) (*domai
 
 	currUser, err := u.userClient.GetUserByEmail(ctx, email)
 	if errors.Is(err, domain.ErrUserNotFound) {
+		_ = u.passwordVerifier.Verify(password, u.dummyHash)
 		return nil, domain.ErrInvalidCredentials
 	}
 
@@ -104,7 +122,18 @@ func (u *authUseCase) CheckSession(ctx context.Context, sessionID uuid.UUID) (Us
 	}
 
 	return UserInfo{
-		UserID: int64(session.UserID),
-		Role:   session.Role,
+		UserID:          int64(session.UserID),
+		ExpiresAt:       session.ExpiresAt,
+		LastRefreshedAt: session.LastRefreshedAt,
+		Role:            session.Role,
 	}, nil
+}
+
+func (u *authUseCase) RefreshSession(ctx context.Context, sessionID uuid.UUID) (*domain.Session, error) {
+	session, err := u.sessionUC.Refresh(ctx, sessionID)
+	if err != nil {
+		return nil, fmt.Errorf("refresh session: %w", err)
+	}
+
+	return &session, nil
 }

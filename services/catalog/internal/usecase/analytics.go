@@ -34,6 +34,7 @@ func (u *analyticsUseCase) TopGenres(ctx context.Context, from, to time.Time, li
 	if from.IsZero() || to.IsZero() || !from.Before(to) {
 		return nil, domain.ErrInvalidAnalyticsPeriod
 	}
+
 	if limit < 1 || limit > maxTopGenresLimit {
 		return nil, domain.ErrInvalidAnalyticsLimit
 	}
@@ -51,6 +52,7 @@ func (u *analyticsUseCase) GenreAge(ctx context.Context, genreSlug string, from,
 	if genreSlug == "" {
 		return nil, domain.ErrInvalidAnalyticsGenreSlug
 	}
+
 	if from.IsZero() || to.IsZero() || !from.Before(to) {
 		return nil, domain.ErrInvalidAnalyticsPeriod
 	}

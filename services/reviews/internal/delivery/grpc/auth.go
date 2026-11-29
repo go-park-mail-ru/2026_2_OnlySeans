@@ -4,12 +4,13 @@ import (
 	"context"
 	"crypto/subtle"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
-	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 )
 
 const (
@@ -26,10 +27,13 @@ func AuthenticateBackend(token string) grpc.UnaryServerInterceptor {
 				return nil, status.Error(codes.Unauthenticated, "reviews backend credentials required")
 			}
 		}
+
 		requestIDs := metadata.ValueFromIncomingContext(ctx, requestIDHeader)
+
 		if len(requestIDs) == 1 {
 			ctx = logger.ContextWithRequestID(ctx, requestIDs[0])
 		}
+
 		return handler(ctx, req)
 	}
 }

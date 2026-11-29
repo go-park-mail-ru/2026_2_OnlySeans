@@ -399,7 +399,7 @@ func TestRatingValidationAndMissingPersonalScore(t *testing.T) {
 			user:     1,
 			film:     0,
 			personal: true,
-			want:     domain.ErrFilmNotFound,
+			want:     usecase.ErrInvalidFilmID,
 		},
 		{
 			name:     "missing personal score",

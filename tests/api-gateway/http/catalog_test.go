@@ -50,7 +50,7 @@ type authStub struct {
 }
 
 func (s authStub) CheckSession(context.Context, string) (authclient.SessionInfo, error) {
-	return authclient.SessionInfo{
+	return authclient.SessionInfo{LastRefreshedAt: time.Now(),
 		UserID: 7,
 		Role:   s.role,
 	}, nil
@@ -716,6 +716,22 @@ func TestCatalogHTTPContract(t *testing.T) {
 			json:   `{"error":"age_limit is required: invalid film input"}`,
 		},
 		{
+			name:   "oversized film body",
+			method: http.MethodPost,
+			path:   "/api/films",
+			body:   `{"description":"` + strings.Repeat("x", 1<<20) + `"}`,
+			status: http.StatusRequestEntityTooLarge,
+			json:   `{"error":"request body exceeds 1 MiB"}`,
+		},
+		{
+			name:   "oversized film body after first JSON value",
+			method: http.MethodPut,
+			path:   "/api/films/42",
+			body:   `{"title":"Film"}` + strings.Repeat(" ", 1<<20),
+			status: http.StatusRequestEntityTooLarge,
+			json:   `{"error":"request body exceeds 1 MiB"}`,
+		},
+		{
 			name:      "missing session",
 			method:    http.MethodGet,
 			path:      "/api/me/library",
@@ -737,7 +753,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 			path:   "/api/me/preferences",
 			body:   `{"key":"frame:catalog-view","value":"invalid"}`,
 			status: 400,
-			json:   `{"error":"Проверьте данные запроса."}`,
+			json:   `{"error":"invalid request data"}`,
 		},
 		{
 			name:   "missing film error",
@@ -769,7 +785,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 				err: status.Error(codes.NotFound, "film not found"),
 			}},
 			status: 404,
-			json:   `{"error":"Фильм не найден."}`,
+			json:   `{"error":"film not found"}`,
 		},
 		{
 			name:        "oversized poster error",

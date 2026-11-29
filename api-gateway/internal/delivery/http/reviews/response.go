@@ -57,6 +57,7 @@ func toReviewDTO(review *reviewspb.Review) reviewDTO {
 	if review.GetCreatedAt() != nil {
 		result.CreatedAt = review.GetCreatedAt().AsTime()
 	}
+
 	if review.GetUpdatedAt() != nil {
 		result.UpdatedAt = review.GetUpdatedAt().AsTime()
 	}

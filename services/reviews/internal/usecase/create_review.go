@@ -23,9 +23,11 @@ func NewCreateReviewUseCase(
 	if reviews == nil {
 		return nil, domain.ErrNilReviewsRepo
 	}
+
 	if films == nil {
 		return nil, domain.ErrNilFilmsRepo
 	}
+
 	if appLogger == nil {
 		return nil, domain.ErrInvalidLogger
 	}
@@ -53,9 +55,11 @@ func (uc *CreateReviewUseCase) Run(ctx context.Context, input CreateReviewInput)
 		logFailure(ctx, uc.appLogger, "get film for review failed", err, map[string]any{
 			"film_id": input.FilmID,
 		})
+
 		if errors.Is(err, domain.ErrFilmNotFound) {
 			return nil, domain.ErrFilmNotFound
 		}
+
 		return nil, fmt.Errorf("get film %d: %w", input.FilmID, err)
 	}
 
@@ -65,6 +69,7 @@ func (uc *CreateReviewUseCase) Run(ctx context.Context, input CreateReviewInput)
 			"user_id": input.AuthorID,
 			"film_id": input.FilmID,
 		})
+
 		return nil, fmt.Errorf("create review: %w", err)
 	}
 

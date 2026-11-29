@@ -25,7 +25,8 @@ func newPostgresReviewRepo(t *testing.T) (domain.ReviewRepository, sqlmock.Sqlmo
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		assert.NoError(t, mock.ExpectationsWereMet())
-		db.Close()
+
+		_ = db.Close()
 	})
 
 	return reviews.NewPostgresReviewRepo(db, nil), mock
@@ -36,11 +37,13 @@ func reviewRows(reviewsToReturn ...domain.Review) *sqlmock.Rows {
 	for _, r := range reviewsToReturn {
 		rows.AddRow(r.ID, r.AuthorID, r.FilmID, r.Title, r.Content, r.ContainsSpoilers, r.Version, r.CreatedAt, r.UpdatedAt)
 	}
+
 	return rows
 }
 
 func storedReview(id domain.ReviewID) domain.Review {
 	created := time.Date(2026, 10, 20, 12, 0, 0, 0, time.UTC)
+
 	return domain.Review{
 		ID:        id,
 		AuthorID:  7,
@@ -221,6 +224,7 @@ func TestPostgresReviewRepo_GetErrors(t *testing.T) {
 			t.Run(method+": "+tt.name, func(t *testing.T) {
 				repo, mock := newPostgresReviewRepo(t)
 				expect := mock.ExpectQuery(c.query)
+
 				if tt.dbErr != nil {
 					expect.WillReturnError(tt.dbErr)
 				} else {
@@ -250,6 +254,7 @@ func TestPostgresReviewRepo_Delete(t *testing.T) {
 			repo, mock := newPostgresReviewRepo(t)
 			expect := mock.ExpectExec(`UPDATE review SET deleted_at = now\(\), deleted_by = \$2`).
 				WithArgs(domain.ReviewID(5), domain.UserID(7))
+
 			if tt.dbErr != nil {
 				expect.WillReturnError(tt.dbErr)
 			} else {
@@ -261,6 +266,7 @@ func TestPostgresReviewRepo_Delete(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.ErrorIs(t, err, tt.wantErr)
 		})
 	}
@@ -352,6 +358,7 @@ func TestPostgresReviewRepo_ListByFilmErrors(t *testing.T) {
 			require.Error(t, err)
 			assert.Nil(t, list)
 			assert.Zero(t, total)
+
 			if tt.wantErr != nil {
 				assert.ErrorIs(t, err, tt.wantErr)
 			}

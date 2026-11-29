@@ -359,14 +359,17 @@ func (s *FilmRepo) ListGenres(ctx context.Context) ([]domain.Genre, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list genres: %w", err)
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	genres := make([]domain.Genre, 0)
+
 	for rows.Next() {
 		var genre domain.Genre
 		if err := rows.Scan(&genre.ID, &genre.Name, &genre.Slug); err != nil {
 			return nil, fmt.Errorf("scan genre: %w", err)
 		}
+
 		genres = append(genres, genre)
 	}
 

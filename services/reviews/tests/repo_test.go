@@ -77,6 +77,7 @@ func TestInMemoryReviewRepo_CreateDuplicate(t *testing.T) {
 				assert.NoError(t, err)
 				return
 			}
+
 			assert.ErrorIs(t, err, tt.wantErr)
 		})
 	}
@@ -156,6 +157,7 @@ func TestInMemoryReviewRepo_ListByFilm(t *testing.T) {
 		_, err := repo.Create(ctx, author, 1, validInput())
 		require.NoError(t, err)
 	}
+
 	_, err := repo.Create(ctx, 1, 2, validInput())
 	require.NoError(t, err)
 
@@ -195,6 +197,7 @@ func TestInMemoryReviewRepo_ListByFilmSkipsDeleted(t *testing.T) {
 		_, err := repo.Create(ctx, author, 1, validInput())
 		require.NoError(t, err)
 	}
+
 	require.NoError(t, repo.Delete(ctx, 2, 2))
 
 	list, total, err := repo.ListByFilm(ctx, 1, 10, 0)
@@ -210,18 +213,19 @@ func TestInMemoryReviewRepo_ConcurrentCreateSameAuthor(t *testing.T) {
 	const attempts = 50
 	errs := make(chan error, attempts)
 	var wg sync.WaitGroup
+
 	for range attempts {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			_, err := repo.Create(ctx, 1, 1, validInput())
 			errs <- err
-		}()
+		})
 	}
+
 	wg.Wait()
 	close(errs)
 
 	var created, duplicates int
+
 	for err := range errs {
 		switch {
 		case err == nil:
@@ -232,6 +236,7 @@ func TestInMemoryReviewRepo_ConcurrentCreateSameAuthor(t *testing.T) {
 			t.Errorf("unexpected error: %v", err)
 		}
 	}
+
 	assert.Equal(t, 1, created, "одновременно создаться должен ровно один отзыв")
 	assert.Equal(t, attempts-1, duplicates)
 }
@@ -242,23 +247,25 @@ func TestInMemoryReviewRepo_ConcurrentAccess(t *testing.T) {
 
 	const authors = 50
 	var wg sync.WaitGroup
+
 	for author := domain.UserID(1); author <= authors; author++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			review, err := repo.Create(ctx, author, 1, validInput())
 			if !assert.NoError(t, err) {
 				return
 			}
+
 			_, err = repo.Update(ctx, review.ID, domain.ReviewUpdate{Input: validInput(), Version: review.Version})
 			assert.NoError(t, err)
 			_, _, err = repo.ListByFilm(ctx, 1, 10, 0)
 			assert.NoError(t, err)
+
 			if author%2 == 0 {
 				assert.NoError(t, repo.Delete(ctx, review.ID, author))
 			}
-		}()
+		})
 	}
+
 	wg.Wait()
 
 	_, total, err := repo.ListByFilm(ctx, 1, 100, 0)
@@ -271,5 +278,6 @@ func reviewIDs(list []domain.Review) []domain.ReviewID {
 	for _, review := range list {
 		ids = append(ids, review.ID)
 	}
+
 	return ids
 }

@@ -20,6 +20,7 @@ func NewDeleteReviewUseCase(
 	if reviews == nil {
 		return nil, domain.ErrNilReviewsRepo
 	}
+
 	if appLogger == nil {
 		return nil, domain.ErrInvalidLogger
 	}
@@ -41,6 +42,7 @@ func (uc *DeleteReviewUseCase) Run(ctx context.Context, input DeleteReviewInput)
 		logFailure(ctx, uc.appLogger, "get review for deletion failed", err, map[string]any{
 			"review_id": input.ReviewID,
 		})
+
 		return fmt.Errorf("get review %d: %w", input.ReviewID, err)
 	}
 
@@ -49,6 +51,7 @@ func (uc *DeleteReviewUseCase) Run(ctx context.Context, input DeleteReviewInput)
 			"user_id":   input.UserID,
 			"review_id": input.ReviewID,
 		})
+
 		return domain.ErrForbidden
 	}
 
@@ -57,6 +60,7 @@ func (uc *DeleteReviewUseCase) Run(ctx context.Context, input DeleteReviewInput)
 			"user_id":   input.UserID,
 			"review_id": input.ReviewID,
 		})
+
 		return fmt.Errorf("delete review %d: %w", input.ReviewID, err)
 	}
 

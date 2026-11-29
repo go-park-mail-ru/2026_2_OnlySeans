@@ -110,10 +110,13 @@ func (c *userClient) GetByID(ctx context.Context, userID int64) (*pbUser.User, e
 
 func (c *userClient) GetProfile(ctx context.Context, userID int64) (*pbUser.GetProfileResponse, error) {
 	resp, err := c.client.GetProfile(ctx, &pbUser.GetProfileRequest{UserId: userID})
-	if status.Code(err) == codes.NotFound {
-		return nil, ErrUserNotFound
+	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return nil, ErrUserNotFound
+		}
+		return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 	}
-	if err != nil || resp.GetUser() == nil || resp.GetCreatedAt() == nil {
+	if resp.GetUser() == nil || resp.GetCreatedAt() == nil {
 		return nil, ErrInternal
 	}
 	return resp, nil
@@ -148,7 +151,7 @@ func (c *userClient) UpdateProfile(ctx context.Context, userID int64, email, use
 			}
 			return nil, ErrInvalidArgument
 		}
-		return nil, ErrInternal
+		return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 	}
 	if resp.GetUser() == nil {
 		return nil, ErrInternal
@@ -221,5 +224,5 @@ func mapAvatarError(err error) error {
 		return ErrAvatarTooLarge
 	}
 
-	return ErrInternal
+	return fmt.Errorf("%w: %w", ErrInternal, err)
 }

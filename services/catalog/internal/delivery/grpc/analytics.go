@@ -17,6 +17,10 @@ func (h *CatalogHandler) TopGenres(ctx context.Context, req *pb.TopGenresRequest
 		return nil, missingRequest()
 	}
 
+	if h.analytics == nil {
+		return nil, status.Error(codes.Unimplemented, "analytics are unavailable")
+	}
+
 	stats, err := h.analytics.TopGenres(ctx, req.GetFrom().AsTime(), req.GetTo().AsTime(), int(req.GetLimit()))
 	if err != nil {
 		return nil, analyticsGRPCError(err)
@@ -33,6 +37,10 @@ func (h *CatalogHandler) TopGenres(ctx context.Context, req *pb.TopGenresRequest
 func (h *CatalogHandler) GenreAge(ctx context.Context, req *pb.GenreAgeRequest) (*pb.GenreAgeResponse, error) {
 	if req == nil || req.GetFrom() == nil || req.GetTo() == nil {
 		return nil, missingRequest()
+	}
+
+	if h.analytics == nil {
+		return nil, status.Error(codes.Unimplemented, "analytics are unavailable")
 	}
 
 	stats, err := h.analytics.GenreAge(ctx, req.GetGenreSlug(), req.GetFrom().AsTime(), req.GetTo().AsTime())
@@ -58,7 +66,12 @@ func (h *CatalogHandler) RecordFilmOpen(ctx context.Context, req *pb.RecordFilmO
 		return nil, missingRequest()
 	}
 
+	if h.analytics == nil {
+		return nil, status.Error(codes.Unimplemented, "analytics are unavailable")
+	}
+
 	var accountID *domain.UserID
+
 	if req.AccountId != nil {
 		value := domain.UserID(req.GetAccountId())
 		accountID = &value

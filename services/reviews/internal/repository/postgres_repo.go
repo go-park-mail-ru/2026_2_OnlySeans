@@ -6,13 +6,16 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (
+	foreignKeyViolation = "23503"
+
 	reviewColumns = `id, account_id, film_id, title, content, contains_spoilers, version, created_at, updated_at`
 
 	createReviewQuery = `
@@ -92,6 +95,7 @@ func scanReview(row rowScanner) (domain.Review, error) {
 		&review.CreatedAt,
 		&review.UpdatedAt,
 	)
+
 	return review, err
 }
 
@@ -101,12 +105,15 @@ func (r *PostgresReviewRepo) GetByID(ctx context.Context, id domain.ReviewID) (_
 
 	operationLog.Stage = "query"
 	review, err := scanReview(r.db.QueryRowContext(ctx, getReviewQuery, id))
+
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrReviewNotFound
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("get review %d: %w", id, err)
 	}
+
 	return &review, nil
 }
 
@@ -116,9 +123,11 @@ func (r *PostgresReviewRepo) Update(ctx context.Context, id domain.ReviewID, cha
 
 	operationLog.Stage = "begin"
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+
 	if err != nil {
 		return nil, fmt.Errorf("update review %d: %w", id, err)
 	}
+
 	defer func() { _ = tx.Rollback() }()
 
 	operationLog.Stage = "query"
@@ -128,6 +137,7 @@ func (r *PostgresReviewRepo) Update(ctx context.Context, id domain.ReviewID, cha
 	if errors.Is(err, sql.ErrNoRows) {
 		var current int
 		operationLog.Stage = "query"
+
 		switch err := tx.QueryRowContext(ctx, reviewVersionQuery, id).Scan(&current); {
 		case errors.Is(err, sql.ErrNoRows):
 			return nil, domain.ErrReviewNotFound
@@ -138,14 +148,17 @@ func (r *PostgresReviewRepo) Update(ctx context.Context, id domain.ReviewID, cha
 				domain.ErrVersionConflict, changes.Version, current)
 		}
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("update review %d: %w", id, err)
 	}
 
 	operationLog.Stage = "commit"
+
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("update review %d: %w", id, err)
 	}
+
 	return &review, nil
 }
 
@@ -155,16 +168,21 @@ func (r *PostgresReviewRepo) Delete(ctx context.Context, id domain.ReviewID, del
 
 	operationLog.Stage = "query"
 	result, err := r.db.ExecContext(ctx, deleteReviewQuery, id, deletedBy)
+
 	if err != nil {
 		return fmt.Errorf("delete review %d: %w", id, err)
 	}
+
 	affected, err := result.RowsAffected()
+
 	if err != nil {
 		return fmt.Errorf("delete review %d: %w", id, err)
 	}
+
 	if affected == 0 {
 		return domain.ErrReviewNotFound
 	}
+
 	return nil
 }
 
@@ -174,18 +192,22 @@ func (r *PostgresReviewRepo) Create(ctx context.Context, authorID domain.UserID,
 
 	operationLog.Stage = "query"
 	review, err := scanReview(r.db.QueryRowContext(ctx, createReviewQuery, authorID, filmID, input.Title, input.Content, input.ContainsSpoilers))
+
 	if err == nil {
 		return &review, nil
 	}
 	var pgErr *pgconn.PgError
+
 	if errors.As(err, &pgErr) {
-		if pgErr.Code == "23505" {
+		if pgErr.Code == storage.UniqueViolation {
 			return nil, domain.ErrReviewExists
 		}
-		if pgErr.Code == "23503" && pgErr.ConstraintName == "review_film_id_fkey" {
+
+		if pgErr.Code == foreignKeyViolation && pgErr.ConstraintName == "review_film_id_fkey" {
 			return nil, domain.ErrFilmNotFound
 		}
 	}
+
 	return nil, fmt.Errorf("create review: %w", err)
 }
 
@@ -195,29 +217,37 @@ func (r *PostgresReviewRepo) ListByFilm(ctx context.Context, filmID domain.FilmI
 
 	operationLog.Stage = "begin"
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+
 	if err != nil {
 		return nil, 0, fmt.Errorf("list reviews: %w", err)
 	}
+
 	defer func() { _ = tx.Rollback() }()
 
 	var total int
 	operationLog.Stage = "query"
+
 	if err := tx.QueryRowContext(ctx, countReviewsQuery, filmID).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count reviews: %w", err)
 	}
 
 	operationLog.Stage = "query"
 	rows, err := tx.QueryContext(ctx, listReviewsQuery, filmID, limit, offset)
+
 	if err != nil {
 		return nil, 0, fmt.Errorf("list reviews: %w", err)
 	}
+
 	defer func() { _ = rows.Close() }()
+
 	list := make([]domain.Review, 0)
+
 	for rows.Next() {
 		review, err := scanReview(rows)
 		if err != nil {
 			return nil, 0, fmt.Errorf("scan review: %w", err)
 		}
+
 		list = append(list, review)
 	}
 
@@ -226,6 +256,7 @@ func (r *PostgresReviewRepo) ListByFilm(ctx context.Context, filmID domain.FilmI
 	}
 
 	operationLog.Stage = "commit"
+
 	if err := tx.Commit(); err != nil {
 		return nil, 0, fmt.Errorf("list reviews: %w", err)
 	}

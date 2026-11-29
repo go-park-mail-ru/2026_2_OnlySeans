@@ -27,6 +27,7 @@ func (repo filmRepository) GetFilmByID(_ context.Context, id domain.FilmID) (dom
 	if repo.err != nil {
 		return domain.Film{}, repo.err
 	}
+
 	if id != existingFilm {
 		return domain.Film{}, domain.ErrFilmNotFound
 	}

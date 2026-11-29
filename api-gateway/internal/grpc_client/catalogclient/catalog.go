@@ -78,6 +78,7 @@ func (c *catalogClient) ListGenres(ctx context.Context) (*pb.ListGenresResponse,
 	if err != nil {
 		return nil, fromGRPCError(err)
 	}
+
 	if result == nil {
 		return nil, ErrInternal
 	}
@@ -90,6 +91,7 @@ func (c *catalogClient) TopGenres(ctx context.Context, from, to time.Time, limit
 	if err != nil {
 		return nil, fromGRPCError(err)
 	}
+
 	if result == nil {
 		return nil, ErrInternal
 	}
@@ -102,6 +104,7 @@ func (c *catalogClient) GenreAge(ctx context.Context, genreSlug string, from, to
 	if err != nil {
 		return nil, fromGRPCError(err)
 	}
+
 	if result == nil {
 		return nil, ErrInternal
 	}

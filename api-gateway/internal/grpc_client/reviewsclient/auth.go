@@ -16,6 +16,7 @@ func Authorize(token string) grpc.UnaryClientInterceptor {
 		defer cancel()
 
 		requestCtx = metadata.AppendToOutgoingContext(requestCtx, "authorization", "Bearer "+token)
+
 		return invoke(requestCtx, method, request, response, connection, options...)
 	}
 }

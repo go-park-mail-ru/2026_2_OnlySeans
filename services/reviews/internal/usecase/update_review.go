@@ -20,6 +20,7 @@ func NewUpdateReviewUseCase(
 	if reviews == nil {
 		return nil, domain.ErrNilReviewsRepo
 	}
+
 	if appLogger == nil {
 		return nil, domain.ErrInvalidLogger
 	}
@@ -42,6 +43,7 @@ func (uc *UpdateReviewUseCase) Run(ctx context.Context, input UpdateReviewInput)
 			"user_id":   input.UserID,
 			"review_id": input.ReviewID,
 		})
+
 		return nil, err
 	}
 
@@ -50,6 +52,7 @@ func (uc *UpdateReviewUseCase) Run(ctx context.Context, input UpdateReviewInput)
 		logFailure(ctx, uc.appLogger, "get review for update failed", err, map[string]any{
 			"review_id": input.ReviewID,
 		})
+
 		return nil, fmt.Errorf("get review %d: %w", input.ReviewID, err)
 	}
 
@@ -58,8 +61,10 @@ func (uc *UpdateReviewUseCase) Run(ctx context.Context, input UpdateReviewInput)
 			"user_id":   input.UserID,
 			"review_id": input.ReviewID,
 		})
+
 		return nil, domain.ErrForbidden
 	}
+
 	if input.Version <= 0 {
 		logValidation(
 			ctx, uc.appLogger, "update review rejected: invalid version",
@@ -69,6 +74,7 @@ func (uc *UpdateReviewUseCase) Run(ctx context.Context, input UpdateReviewInput)
 				"review_id": input.ReviewID,
 			},
 		)
+
 		return nil, domain.ErrInvalidVersion
 	}
 
@@ -81,6 +87,7 @@ func (uc *UpdateReviewUseCase) Run(ctx context.Context, input UpdateReviewInput)
 			"user_id":   input.UserID,
 			"review_id": input.ReviewID,
 		})
+
 		return nil, fmt.Errorf("update review %d: %w", input.ReviewID, err)
 	}
 

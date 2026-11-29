@@ -22,9 +22,11 @@ func NewListReviewsUseCase(
 	if reviews == nil {
 		return nil, domain.ErrNilReviewsRepo
 	}
+
 	if films == nil {
 		return nil, domain.ErrNilFilmsRepo
 	}
+
 	if appLogger == nil {
 		return nil, domain.ErrInvalidLogger
 	}
@@ -47,6 +49,7 @@ func (uc *ListReviewsUseCase) Run(ctx context.Context, input ListReviewsInput) (
 		logFailure(ctx, uc.appLogger, "get film for reviews failed", err, map[string]any{
 			"film_id": input.FilmID,
 		})
+
 		return nil, fmt.Errorf("get film %d: %w", input.FilmID, err)
 	}
 
@@ -57,6 +60,7 @@ func (uc *ListReviewsUseCase) Run(ctx context.Context, input ListReviewsInput) (
 			"limit":   input.Limit,
 			"offset":  input.Offset,
 		})
+
 		return nil, fmt.Errorf("list reviews of film %d: %w", input.FilmID, err)
 	}
 

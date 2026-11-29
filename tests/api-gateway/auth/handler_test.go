@@ -146,13 +146,13 @@ func TestRegisterStages(t *testing.T) {
 		{
 			name:       "load user failure",
 			getErr:     failure,
-			wantStatus: http.StatusInternalServerError,
+			wantStatus: http.StatusCreated,
 			calls:      []string{"create", "get"},
 		},
 		{
 			name:       "session failure",
 			issueErr:   failure,
-			wantStatus: http.StatusInternalServerError,
+			wantStatus: http.StatusCreated,
 			calls:      []string{"create", "get", "session"},
 		},
 	}
@@ -203,10 +203,19 @@ func TestRegisterStages(t *testing.T) {
 				return
 			}
 
+			if tt.getErr != nil || tt.issueErr != nil {
+				require.JSONEq(t, `{"user_id":7,"login_required":true,"message":"Account created. Please log in."}`, response.Body.String())
+				require.Empty(t, response.Result().Cookies())
+
+				return
+			}
+
 			require.NotContains(t, strings.ToLower(response.Body.String()), "password")
 			cookies := response.Result().Cookies()
-			require.Len(t, cookies, 1)
-			require.Equal(t, authhttp.SessionCookieName, cookies[0].Name)
+			require.Len(t, cookies, 2)
+			require.Equal(t, "session_id_"+cookies[0].Value, cookies[0].Name)
+			require.Equal(t, "session_id", cookies[1].Name)
+			require.Equal(t, cookies[0].Value, cookies[1].Value)
 			require.Equal(t, "session", cookies[0].Value)
 			require.True(t, cookies[0].HttpOnly)
 			require.True(t, cookies[0].Secure)
@@ -282,7 +291,7 @@ func TestLoginStages(t *testing.T) {
 			}
 
 			if tt.status == http.StatusOK {
-				require.Len(t, response.Result().Cookies(), 1)
+				require.Len(t, response.Result().Cookies(), 2)
 				require.Equal(t, "session", response.Result().Cookies()[0].Value)
 				require.NotContains(t, strings.ToLower(response.Body.String()), "password")
 			} else {

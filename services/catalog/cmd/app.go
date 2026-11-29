@@ -16,10 +16,12 @@ import (
 	catalogpostgres "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
 	catalogs3 "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/s3"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/filecleanup"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
 
 func run(ctx context.Context) error {
@@ -56,7 +58,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create S3 client: %w", err)
 	}
 
-	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger)
+	storage, err := s3.NewS3Storage(s3Client, cfg.S3.Bucket, cfg.S3.PublicEndpoint, cfg.S3.PosterURLLifetime, appLogger, cfg.S3.Endpoint)
 	if err != nil {
 		return fmt.Errorf("create S3 storage: %w", err)
 	}
@@ -83,7 +85,7 @@ func run(ctx context.Context) error {
 	preferencesRepo := catalogpostgres.NewPreferencesRepo(db, appLogger)
 	analyticsRepo := catalogpostgres.NewAnalyticsRepo(db, appLogger)
 
-	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger)
+	postersRepo, err := catalogpostgres.NewPosterRepo(db, appLogger, cfg.S3.Bucket, cfg.S3.Endpoint)
 	if err != nil {
 		return fmt.Errorf("create poster repository: %w", err)
 	}
@@ -116,6 +118,20 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("create catalog gRPC server: %w", err)
 	}
+
+	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger)
+	releases := usecase.NewReleaseUseCase(releaseRepo, posterStorage)
+	pb.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases))
+
+	workerCtx, stopWorker := context.WithCancel(ctx)
+	workerDone := make(chan struct{})
+
+	go func() { defer close(workerDone); releases.RunReminders(workerCtx, appLogger) }()
+
+	cleanupDone := make(chan struct{})
+	go func() { defer close(cleanupDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
+
+	defer func() { stopWorker(); <-workerDone; <-cleanupDone }()
 	defer server.Stop()
 
 	listener, err := net.Listen("tcp", cfg.Address())

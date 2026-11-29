@@ -53,30 +53,41 @@ const (
 )
 
 func (r *ProfileRepo) GetProfile(ctx context.Context, id int64) (*domain.Profile, error) {
-	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{
+		Isolation: sql.LevelRepeatableRead,
+		ReadOnly:  true,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("begin profile read: %w", err)
 	}
+
 	defer tx.Rollback()
+
 	profile := &domain.Profile{}
+
 	err = tx.QueryRowContext(ctx, getProfileUserQuery, id).Scan(&profile.User.ID, &profile.User.Email, &profile.User.Username, &profile.User.CreatedAt, &profile.User.AvatarFilename, &profile.Reviews)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrUserNotFound
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("read profile user: %w", err)
 	}
+
 	profile.Favorites, err = readProfileFilms(ctx, tx, getProfileFavoritesQuery, id, false)
 	if err != nil {
 		return nil, fmt.Errorf("read profile favorites: %w", err)
 	}
+
 	profile.Ratings, err = readProfileFilms(ctx, tx, getProfileRatingsQuery, id, true)
 	if err != nil {
 		return nil, fmt.Errorf("read profile ratings: %w", err)
 	}
+
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("commit profile read: %w", err)
 	}
+
 	return profile, nil
 }
 
@@ -85,25 +96,34 @@ func readProfileFilms(ctx context.Context, tx *sql.Tx, query string, id int64, w
 	if err != nil {
 		return nil, err
 	}
+
 	defer rows.Close()
+
 	films := make([]domain.ProfileFilm, 0)
+
 	for rows.Next() {
 		var film domain.ProfileFilm
 		values := []any{&film.ID, &film.Title, &film.Year, &film.Type, &film.AgeLimit, &film.Genres, &film.PosterURL, &film.PosterStorageKey, &film.Average}
 		var score int32
+
 		if withScore {
 			values = append(values, &score)
 		}
+
 		if err := rows.Scan(values...); err != nil {
 			return nil, err
 		}
+
 		if withScore {
 			film.Score = &score
 		}
+
 		films = append(films, film)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+
 	return films, nil
 }
