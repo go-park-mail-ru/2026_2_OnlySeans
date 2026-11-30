@@ -39,7 +39,7 @@ func TestProfileRepoGet(t *testing.T) {
 			if phase == "begin" {
 				begin.WillReturnError(failure)
 			} else {
-				user := mock.ExpectQuery("FROM account AS a WHERE a.id = \\$1 AND a.deleted_at IS NULL").WithArgs(int64(7))
+				user := mock.ExpectQuery("latest ON true WHERE a.id = \\$1 AND a.deleted_at IS NULL").WithArgs(int64(7))
 
 				if phase == "missing" || phase == "user" {
 					if phase == "missing" {
@@ -50,7 +50,7 @@ func TestProfileRepoGet(t *testing.T) {
 
 					mock.ExpectRollback()
 				} else {
-					user.WillReturnRows(sqlmock.NewRows([]string{"id", "email", "username", "created_at", "avatar", "reviews"}).AddRow(7, "anna@example.com", "anna", created, "avatar.png", 3))
+					user.WillReturnRows(sqlmock.NewRows([]string{"id", "email", "username", "created_at", "avatar", "reviews", "film_id", "film_title", "title", "content", "score"}).AddRow(7, "anna@example.com", "anna", created, "avatar.png", 3, 5, "Film", "Review", "Text", 9))
 
 					favorites := mock.ExpectQuery("FROM folder AS folder").WithArgs(int64(7))
 					if phase == "favorites" {

@@ -3,6 +3,7 @@ package search
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/searchquery"
 	catalog "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
@@ -93,6 +95,19 @@ func (h *Handler) SearchFilms(w http.ResponseWriter, r *http.Request, params ope
 		yearFrom:  params.YearFrom, yearTo: params.YearTo, releaseFrom: params.ReleaseFrom, releaseTo: params.ReleaseTo,
 		ratingFrom: params.RatingFrom, ratingTo: params.RatingTo, age: params.AgeRating,
 	})
+	if r.URL.Path == openapi.MyFilmsPath {
+		w.Header().Set("Cache-Control", "private, no-store")
+		account, ok := middleware.UserIDFromContext(r.Context())
+		if !ok || account <= 0 {
+			httpresponse.WriteErrorContext(r.Context(), w, http.StatusUnauthorized, "unauthorized", h.appLogger)
+			return
+		}
+		criteria.Library, err = libraryFilter(r.URL.Query(), account)
+		if err != nil {
+			h.badRequest(w, r, err.Error())
+			return
+		}
+	}
 	roles := roleFilter(params.RoleInclude, params.RoleExclude, params.RoleMode)
 
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -112,6 +127,9 @@ func (h *Handler) SearchFilms(w http.ResponseWriter, r *http.Request, params ope
 		return err
 	})
 	group.Go(func() error {
+		if strings.TrimSpace(params.Q) == "" {
+			return nil
+		}
 		count, err := h.persons.CountPersons(ctx, &persons.CountPersonsRequest{Query: params.Q, Roles: roles})
 		people = count
 

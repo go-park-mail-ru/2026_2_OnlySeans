@@ -259,3 +259,7 @@ func (a *openAPIAdapter) SearchPersons(w http.ResponseWriter, r *http.Request, p
 
 	a.search.SearchPersons(w, r, params)
 }
+
+func (a *openAPIAdapter) ChangeMyPassword(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}

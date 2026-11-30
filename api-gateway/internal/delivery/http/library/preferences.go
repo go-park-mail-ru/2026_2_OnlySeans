@@ -13,6 +13,7 @@ import (
 const (
 	sidebarCollapsedPreferenceKey = "frame:sidebar-collapsed"
 	catalogViewPreferenceKey      = "frame:catalog-view"
+	hideAdultSearchPreferenceKey  = "frame:hide-adult-search"
 )
 
 func (h *Handler) Preferences(w http.ResponseWriter, r *http.Request) {
@@ -33,6 +34,9 @@ func (h *Handler) Preferences(w http.ResponseWriter, r *http.Request) {
 		data[catalogViewPreferenceKey] = preferences.GetCatalogView()
 	}
 
+	if preferences.HideAdultSearch != nil {
+		data[hideAdultSearchPreferenceKey] = preferences.GetHideAdultSearch()
+	}
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, data, h.appLogger)
 }
 
@@ -61,6 +65,12 @@ func (h *Handler) SavePreference(w http.ResponseWriter, r *http.Request) {
 		request.Update = &pb.SavePreferenceRequest_SidebarCollapsed{
 			SidebarCollapsed: string(body.Value) == "true",
 		}
+	case hideAdultSearchPreferenceKey:
+		if string(body.Value) != "true" && string(body.Value) != "false" {
+			h.fail(r.Context(), w, catalogclient.ErrInvalidLibraryData)
+			return
+		}
+		request.Update = &pb.SavePreferenceRequest_HideAdultSearch{HideAdultSearch: string(body.Value) == "true"}
 	case catalogViewPreferenceKey:
 		if string(body.Value) != `"grid"` && string(body.Value) != `"list"` {
 			h.fail(r.Context(), w, catalogclient.ErrInvalidLibraryData)

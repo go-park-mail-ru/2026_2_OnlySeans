@@ -3,6 +3,7 @@ package grpc
 import (
 	"context"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/premiere"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -15,6 +16,10 @@ import (
 func toGRPCError(err error) error {
 	if err == nil {
 		return nil
+	}
+
+	if premiere.IsConstraint(err) {
+		return status.Error(codes.FailedPrecondition, premiere.ErrUnreleased.Error())
 	}
 
 	if errors.Is(err, repository.ErrCommitUnknown) {

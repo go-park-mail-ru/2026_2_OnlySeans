@@ -16,7 +16,7 @@ import (
 )
 
 var reviewColumns = []string{"id", "account_id", "film_id", "title", "content",
-	"contains_spoilers", "version", "created_at", "updated_at"}
+	"contains_spoilers", "version", "created_at", "updated_at", "author_username"}
 
 func newPostgresReviewRepo(t *testing.T) (domain.ReviewRepository, sqlmock.Sqlmock) {
 	t.Helper()
@@ -35,7 +35,7 @@ func newPostgresReviewRepo(t *testing.T) (domain.ReviewRepository, sqlmock.Sqlmo
 func reviewRows(reviewsToReturn ...domain.Review) *sqlmock.Rows {
 	rows := sqlmock.NewRows(reviewColumns)
 	for _, r := range reviewsToReturn {
-		rows.AddRow(r.ID, r.AuthorID, r.FilmID, r.Title, r.Content, r.ContainsSpoilers, r.Version, r.CreatedAt, r.UpdatedAt)
+		rows.AddRow(r.ID, r.AuthorID, r.FilmID, r.Title, r.Content, r.ContainsSpoilers, r.Version, r.CreatedAt, r.UpdatedAt, r.AuthorUsername)
 	}
 
 	return rows
@@ -316,7 +316,7 @@ func TestPostgresReviewRepo_ListByFilmEmpty(t *testing.T) {
 }
 
 func TestPostgresReviewRepo_ListByFilmErrors(t *testing.T) {
-	brokenRow := sqlmock.NewRows(reviewColumns).AddRow("не число", 7, 1, "t", "c", false, 1, time.Now(), time.Now())
+	brokenRow := sqlmock.NewRows(reviewColumns).AddRow("не число", 7, 1, "t", "c", false, 1, time.Now(), time.Now(), "author")
 	interrupted := reviewRows(storedReview(2), storedReview(1)).RowError(1, errStorage)
 
 	tests := []struct {

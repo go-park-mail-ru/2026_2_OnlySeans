@@ -21,6 +21,7 @@ type UserUseCase interface {
 	GetByID(ctx context.Context, userID int64) (domain.User, error)
 	GetByEmail(ctx context.Context, email string) (domain.User, error)
 	UpdateProfile(ctx context.Context, userID int64, name, email *string) (domain.User, error)
+	ChangePassword(ctx context.Context, userID int64, current, next string) error
 	GetAvatarURL(ctx context.Context, userID int64) (string, error)
 	GetAvatarURLByFilename(ctx context.Context, filename string) (string, error)
 	UpdateAvatar(ctx context.Context, userID int64, imageData []byte) (string, error)
@@ -176,6 +177,10 @@ func (u *userUseCase) GetAvatarURL(ctx context.Context, userID int64) (_ string,
 	}()
 
 	avatar, err := u.avatarRepo.GetAvatar(ctx, userID)
+	if errors.Is(err, domain.ErrAvatarNotFound) {
+		// The account exists but has no assigned image.
+		return "", nil
+	}
 	if err != nil {
 		return "", err
 	}

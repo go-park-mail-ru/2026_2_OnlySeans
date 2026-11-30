@@ -65,7 +65,7 @@ func TestRegisterThenRepeatThenLogin(t *testing.T) {
 	require.Equal(t, http.StatusCreated, registered.Code)
 	require.NotContains(t, registered.Body.String(), "login_required")
 	require.Equal(t, "private, no-store", registered.Header().Get("Cache-Control"))
-	require.Len(t, registered.Result().Cookies(), 2)
+	require.Len(t, registered.Result().Cookies(), 1)
 	require.Equal(t, "new", registered.Result().Cookies()[0].Value)
 	require.Equal(t, map[string]bool{"new": true}, sessions)
 
@@ -77,8 +77,8 @@ func TestRegisterThenRepeatThenLogin(t *testing.T) {
 	loggedIn := httptest.NewRecorder()
 	h.Login(loggedIn, request("/api/login"))
 	require.Equal(t, http.StatusOK, loggedIn.Code)
-	require.Len(t, loggedIn.Result().Cookies(), 2)
-	require.Equal(t, sessioncookie.Name, loggedIn.Result().Cookies()[1].Name)
+	require.Len(t, loggedIn.Result().Cookies(), 1)
+	require.Equal(t, sessioncookie.Name, loggedIn.Result().Cookies()[0].Name)
 	require.Equal(t, map[string]bool{"new": true}, sessions)
 }
 

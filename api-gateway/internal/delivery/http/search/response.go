@@ -38,7 +38,8 @@ func filmResult(item *catalog.FilmSearchResult) (openapi.SearchFilmResult, error
 		Id: film.Id, Title: film.Title, OriginalTitle: film.OriginalTitle, Year: film.Year,
 		FilmType: openapi.SearchFilmResultFilmType(film.FilmType), PosterUrl: film.PosterUrl,
 		Genres: film.Genres, TitleMatch: film.TitleMatch, MatchedPersons: film.MatchedPersons,
-		AgeLimit: openapi.SearchFilmResultAgeLimit(item.GetAgeLimit()), Rating: item.Rating,
+		Description: item.Description,
+		AgeLimit:    openapi.SearchFilmResultAgeLimit(item.GetAgeLimit()), Rating: item.Rating,
 		ReviewCount: item.GetReviewCount(), AddedAt: item.GetAddedAt().AsTime(),
 	}
 	if item.ReleaseDate != nil {

@@ -78,7 +78,7 @@ func (h *CatalogHandler) ListGenres(ctx context.Context, req *emptypb.Empty) (*p
 
 	result := make([]*pb.Genre, len(genres))
 	for i, genre := range genres {
-		result[i] = &pb.Genre{Id: int64(genre.ID), Name: genre.Name, Slug: genre.Slug}
+		result[i] = &pb.Genre{Id: int64(genre.ID), Name: genre.Name, Slug: genre.Slug, Movies: genre.Movies, Series: genre.Series, Years: genre.Years}
 	}
 
 	return &pb.ListGenresResponse{Genres: result}, nil

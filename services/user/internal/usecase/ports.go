@@ -8,6 +8,7 @@ type BusinessMetrics interface {
 
 type PasswordHasher interface {
 	Hash(password string) (string, error)
+	Verify(password, hash string) error
 }
 
 type FileStorage interface {

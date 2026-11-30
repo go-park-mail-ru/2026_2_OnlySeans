@@ -58,6 +58,9 @@ func TestBackfillCommandRejectsProbeOnlyConfigBeforeOpeningDatabase(t *testing.T
 	_, source, _, ok := runtime.Caller(0)
 	require.True(t, ok)
 	binary := filepath.Join(t.TempDir(), "media-backfill")
+	if runtime.GOOS == "windows" {
+		binary += ".exe"
+	}
 	build := exec.CommandContext(t.Context(), "go", "build", "-o", binary, "./cmd/media-backfill")
 	build.Dir = filepath.Join(filepath.Dir(source), "../../..")
 	output, err := build.CombinedOutput()

@@ -1,7 +1,9 @@
 package search
 
 import (
+	"fmt"
 	"math"
+	"net/url"
 	"time"
 
 	openapitypes "github.com/oapi-codegen/runtime/types"
@@ -25,6 +27,7 @@ var (
 		"popularity":   catalog.FilmSearchSort_FILM_SEARCH_SORT_POPULARITY,
 		"rating":       catalog.FilmSearchSort_FILM_SEARCH_SORT_RATING,
 		"release_date": catalog.FilmSearchSort_FILM_SEARCH_SORT_RELEASE_DATE,
+		"title":        catalog.FilmSearchSort_FILM_SEARCH_SORT_TITLE,
 		"added_at":     catalog.FilmSearchSort_FILM_SEARCH_SORT_ADDED_AT,
 	}
 	facetMode = map[string]catalog.FilmFilterMode{
@@ -149,4 +152,28 @@ func pageParameters(limit, offset *int) (int64, int64, error) {
 	skip := int64(optional(offset))
 
 	return int64(size), skip, searchquery.ValidatePage(size, skip)
+}
+
+func libraryFilter(query url.Values, account int64) (*catalog.FilmLibraryFilter, error) {
+	filter := &catalog.FilmLibraryFilter{AccountId: account}
+	for _, list := range []struct{ key, folder string }{
+		{"list_favorite", "favorite"}, {"list_watchlater", "watch_later"}, {"list_watched", "watched"},
+	} {
+		values, present := query[list.key]
+		if !present {
+			continue
+		}
+		if len(values) != 1 {
+			return nil, fmt.Errorf("%s must have a single value", list.key)
+		}
+		switch values[0] {
+		case "only":
+			filter.Include = append(filter.Include, list.folder)
+		case "hide":
+			filter.Exclude = append(filter.Exclude, list.folder)
+		default:
+			return nil, fmt.Errorf("%s must be only or hide", list.key)
+		}
+	}
+	return filter, nil
 }

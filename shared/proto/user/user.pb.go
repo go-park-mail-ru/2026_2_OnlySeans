@@ -658,6 +658,102 @@ func (*DeleteAvatarResponse) Descriptor() ([]byte, []int) {
 	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{12}
 }
 
+type ChangePasswordRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	UserId          int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	CurrentPassword string                 `protobuf:"bytes,2,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
+	NewPassword     string                 `protobuf:"bytes,3,opt,name=new_password,json=newPassword,proto3" json:"new_password,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *ChangePasswordRequest) Reset() {
+	*x = ChangePasswordRequest{}
+	mi := &file_shared_proto_user_user_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePasswordRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePasswordRequest) ProtoMessage() {}
+
+func (x *ChangePasswordRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_user_user_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePasswordRequest.ProtoReflect.Descriptor instead.
+func (*ChangePasswordRequest) Descriptor() ([]byte, []int) {
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ChangePasswordRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *ChangePasswordRequest) GetCurrentPassword() string {
+	if x != nil {
+		return x.CurrentPassword
+	}
+	return ""
+}
+
+func (x *ChangePasswordRequest) GetNewPassword() string {
+	if x != nil {
+		return x.NewPassword
+	}
+	return ""
+}
+
+type ChangePasswordResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangePasswordResponse) Reset() {
+	*x = ChangePasswordResponse{}
+	mi := &file_shared_proto_user_user_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangePasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangePasswordResponse) ProtoMessage() {}
+
+func (x *ChangePasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_user_user_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangePasswordResponse.ProtoReflect.Descriptor instead.
+func (*ChangePasswordResponse) Descriptor() ([]byte, []int) {
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{14}
+}
+
 type GetAvatarURLByFilenameRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
@@ -667,7 +763,7 @@ type GetAvatarURLByFilenameRequest struct {
 
 func (x *GetAvatarURLByFilenameRequest) Reset() {
 	*x = GetAvatarURLByFilenameRequest{}
-	mi := &file_shared_proto_user_user_proto_msgTypes[13]
+	mi := &file_shared_proto_user_user_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -679,7 +775,7 @@ func (x *GetAvatarURLByFilenameRequest) String() string {
 func (*GetAvatarURLByFilenameRequest) ProtoMessage() {}
 
 func (x *GetAvatarURLByFilenameRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_user_user_proto_msgTypes[13]
+	mi := &file_shared_proto_user_user_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -692,7 +788,7 @@ func (x *GetAvatarURLByFilenameRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAvatarURLByFilenameRequest.ProtoReflect.Descriptor instead.
 func (*GetAvatarURLByFilenameRequest) Descriptor() ([]byte, []int) {
-	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{13}
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetAvatarURLByFilenameRequest) GetFilename() string {
@@ -711,7 +807,7 @@ type GetByEmailRequest struct {
 
 func (x *GetByEmailRequest) Reset() {
 	*x = GetByEmailRequest{}
-	mi := &file_shared_proto_user_user_proto_msgTypes[14]
+	mi := &file_shared_proto_user_user_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -723,7 +819,7 @@ func (x *GetByEmailRequest) String() string {
 func (*GetByEmailRequest) ProtoMessage() {}
 
 func (x *GetByEmailRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_user_user_proto_msgTypes[14]
+	mi := &file_shared_proto_user_user_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -736,7 +832,7 @@ func (x *GetByEmailRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetByEmailRequest.ProtoReflect.Descriptor instead.
 func (*GetByEmailRequest) Descriptor() ([]byte, []int) {
-	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{14}
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetByEmailRequest) GetEmail() string {
@@ -757,7 +853,7 @@ type GetByEmailResponse struct {
 
 func (x *GetByEmailResponse) Reset() {
 	*x = GetByEmailResponse{}
-	mi := &file_shared_proto_user_user_proto_msgTypes[15]
+	mi := &file_shared_proto_user_user_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -769,7 +865,7 @@ func (x *GetByEmailResponse) String() string {
 func (*GetByEmailResponse) ProtoMessage() {}
 
 func (x *GetByEmailResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_user_user_proto_msgTypes[15]
+	mi := &file_shared_proto_user_user_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -782,7 +878,7 @@ func (x *GetByEmailResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetByEmailResponse.ProtoReflect.Descriptor instead.
 func (*GetByEmailResponse) Descriptor() ([]byte, []int) {
-	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{15}
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetByEmailResponse) GetUserId() int64 {
@@ -815,7 +911,7 @@ type GetProfileRequest struct {
 
 func (x *GetProfileRequest) Reset() {
 	*x = GetProfileRequest{}
-	mi := &file_shared_proto_user_user_proto_msgTypes[16]
+	mi := &file_shared_proto_user_user_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -827,7 +923,7 @@ func (x *GetProfileRequest) String() string {
 func (*GetProfileRequest) ProtoMessage() {}
 
 func (x *GetProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_user_user_proto_msgTypes[16]
+	mi := &file_shared_proto_user_user_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -840,7 +936,7 @@ func (x *GetProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileRequest.ProtoReflect.Descriptor instead.
 func (*GetProfileRequest) Descriptor() ([]byte, []int) {
-	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{16}
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetProfileRequest) GetUserId() int64 {
@@ -857,13 +953,14 @@ type GetProfileResponse struct {
 	Favorites     []*ProfileFilm         `protobuf:"bytes,3,rep,name=favorites,proto3" json:"favorites,omitempty"`
 	Ratings       []*ProfileFilm         `protobuf:"bytes,4,rep,name=ratings,proto3" json:"ratings,omitempty"`
 	Reviews       int64                  `protobuf:"varint,5,opt,name=reviews,proto3" json:"reviews,omitempty"`
+	LatestReview  *ProfileReview         `protobuf:"bytes,6,opt,name=latest_review,json=latestReview,proto3" json:"latest_review,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetProfileResponse) Reset() {
 	*x = GetProfileResponse{}
-	mi := &file_shared_proto_user_user_proto_msgTypes[17]
+	mi := &file_shared_proto_user_user_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -875,7 +972,7 @@ func (x *GetProfileResponse) String() string {
 func (*GetProfileResponse) ProtoMessage() {}
 
 func (x *GetProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_user_user_proto_msgTypes[17]
+	mi := &file_shared_proto_user_user_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,7 +985,7 @@ func (x *GetProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProfileResponse.ProtoReflect.Descriptor instead.
 func (*GetProfileResponse) Descriptor() ([]byte, []int) {
-	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{17}
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetProfileResponse) GetUser() *User {
@@ -926,6 +1023,89 @@ func (x *GetProfileResponse) GetReviews() int64 {
 	return 0
 }
 
+func (x *GetProfileResponse) GetLatestReview() *ProfileReview {
+	if x != nil {
+		return x.LatestReview
+	}
+	return nil
+}
+
+type ProfileReview struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FilmId        int64                  `protobuf:"varint,1,opt,name=film_id,json=filmId,proto3" json:"film_id,omitempty"`
+	FilmTitle     string                 `protobuf:"bytes,2,opt,name=film_title,json=filmTitle,proto3" json:"film_title,omitempty"`
+	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Content       string                 `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
+	Score         int32                  `protobuf:"varint,5,opt,name=score,proto3" json:"score,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProfileReview) Reset() {
+	*x = ProfileReview{}
+	mi := &file_shared_proto_user_user_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProfileReview) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProfileReview) ProtoMessage() {}
+
+func (x *ProfileReview) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_user_user_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProfileReview.ProtoReflect.Descriptor instead.
+func (*ProfileReview) Descriptor() ([]byte, []int) {
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *ProfileReview) GetFilmId() int64 {
+	if x != nil {
+		return x.FilmId
+	}
+	return 0
+}
+
+func (x *ProfileReview) GetFilmTitle() string {
+	if x != nil {
+		return x.FilmTitle
+	}
+	return ""
+}
+
+func (x *ProfileReview) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ProfileReview) GetContent() string {
+	if x != nil {
+		return x.Content
+	}
+	return ""
+}
+
+func (x *ProfileReview) GetScore() int32 {
+	if x != nil {
+		return x.Score
+	}
+	return 0
+}
+
 type ProfileFilm struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -943,7 +1123,7 @@ type ProfileFilm struct {
 
 func (x *ProfileFilm) Reset() {
 	*x = ProfileFilm{}
-	mi := &file_shared_proto_user_user_proto_msgTypes[18]
+	mi := &file_shared_proto_user_user_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -955,7 +1135,7 @@ func (x *ProfileFilm) String() string {
 func (*ProfileFilm) ProtoMessage() {}
 
 func (x *ProfileFilm) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_user_user_proto_msgTypes[18]
+	mi := &file_shared_proto_user_user_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -968,7 +1148,7 @@ func (x *ProfileFilm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProfileFilm.ProtoReflect.Descriptor instead.
 func (*ProfileFilm) Descriptor() ([]byte, []int) {
-	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{18}
+	return file_shared_proto_user_user_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ProfileFilm) GetId() int64 {
@@ -1076,7 +1256,12 @@ const file_shared_proto_user_user_proto_rawDesc = "" +
 	"\x0favatar_filename\x18\x01 \x01(\tR\x0eavatarFilename\".\n" +
 	"\x13DeleteAvatarRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\x16\n" +
-	"\x14DeleteAvatarResponse\";\n" +
+	"\x14DeleteAvatarResponse\"~\n" +
+	"\x15ChangePasswordRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12)\n" +
+	"\x10current_password\x18\x02 \x01(\tR\x0fcurrentPassword\x12!\n" +
+	"\fnew_password\x18\x03 \x01(\tR\vnewPassword\"\x18\n" +
+	"\x16ChangePasswordResponse\";\n" +
 	"\x1dGetAvatarURLByFilenameRequest\x12\x1a\n" +
 	"\bfilename\x18\x01 \x01(\tR\bfilename\")\n" +
 	"\x11GetByEmailRequest\x12\x14\n" +
@@ -1086,14 +1271,22 @@ const file_shared_proto_user_user_proto_rawDesc = "" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12#\n" +
 	"\rpassword_hash\x18\x03 \x01(\tR\fpasswordHash\",\n" +
 	"\x11GetProfileRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\xf0\x01\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"\xad\x02\n" +
 	"\x12GetProfileResponse\x12!\n" +
 	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\x129\n" +
 	"\n" +
 	"created_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x122\n" +
 	"\tfavorites\x18\x03 \x03(\v2\x14.user.v1.ProfileFilmR\tfavorites\x12.\n" +
 	"\aratings\x18\x04 \x03(\v2\x14.user.v1.ProfileFilmR\aratings\x12\x18\n" +
-	"\areviews\x18\x05 \x01(\x03R\areviews\"\xf7\x01\n" +
+	"\areviews\x18\x05 \x01(\x03R\areviews\x12;\n" +
+	"\rlatest_review\x18\x06 \x01(\v2\x16.user.v1.ProfileReviewR\flatestReview\"\x8d\x01\n" +
+	"\rProfileReview\x12\x17\n" +
+	"\afilm_id\x18\x01 \x01(\x03R\x06filmId\x12\x1d\n" +
+	"\n" +
+	"film_title\x18\x02 \x01(\tR\tfilmTitle\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12\x18\n" +
+	"\acontent\x18\x04 \x01(\tR\acontent\x12\x14\n" +
+	"\x05score\x18\x05 \x01(\x05R\x05score\"\xf7\x01\n" +
 	"\vProfileFilm\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -1105,7 +1298,7 @@ const file_shared_proto_user_user_proto_rawDesc = "" +
 	"\aaverage\x18\b \x01(\x01R\aaverage\x12\x19\n" +
 	"\x05score\x18\t \x01(\x05H\x01R\x05score\x88\x01\x01B\t\n" +
 	"\a_posterB\b\n" +
-	"\x06_score2\xb8\x05\n" +
+	"\x06_score2\x8b\x06\n" +
 	"\vUserService\x12E\n" +
 	"\n" +
 	"CreateUser\x12\x1a.user.v1.CreateUserRequest\x1a\x1b.user.v1.CreateUserResponse\x12<\n" +
@@ -1118,7 +1311,8 @@ const file_shared_proto_user_user_proto_rawDesc = "" +
 	"GetByEmail\x12\x1a.user.v1.GetByEmailRequest\x1a\x1b.user.v1.GetByEmailResponse\x12E\n" +
 	"\n" +
 	"GetProfile\x12\x1a.user.v1.GetProfileRequest\x1a\x1b.user.v1.GetProfileResponse\x12_\n" +
-	"\x16GetAvatarURLByFilename\x12&.user.v1.GetAvatarURLByFilenameRequest\x1a\x1d.user.v1.GetAvatarURLResponseBFZDgithub.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user;userv1b\x06proto3"
+	"\x16GetAvatarURLByFilename\x12&.user.v1.GetAvatarURLByFilenameRequest\x1a\x1d.user.v1.GetAvatarURLResponse\x12Q\n" +
+	"\x0eChangePassword\x12\x1e.user.v1.ChangePasswordRequest\x1a\x1f.user.v1.ChangePasswordResponseBFZDgithub.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user;userv1b\x06proto3"
 
 var (
 	file_shared_proto_user_user_proto_rawDescOnce sync.Once
@@ -1132,7 +1326,7 @@ func file_shared_proto_user_user_proto_rawDescGZIP() []byte {
 	return file_shared_proto_user_user_proto_rawDescData
 }
 
-var file_shared_proto_user_user_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_shared_proto_user_user_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_shared_proto_user_user_proto_goTypes = []any{
 	(*User)(nil),                          // 0: user.v1.User
 	(*CreateUserRequest)(nil),             // 1: user.v1.CreateUserRequest
@@ -1147,44 +1341,50 @@ var file_shared_proto_user_user_proto_goTypes = []any{
 	(*UpdateAvatarResponse)(nil),          // 10: user.v1.UpdateAvatarResponse
 	(*DeleteAvatarRequest)(nil),           // 11: user.v1.DeleteAvatarRequest
 	(*DeleteAvatarResponse)(nil),          // 12: user.v1.DeleteAvatarResponse
-	(*GetAvatarURLByFilenameRequest)(nil), // 13: user.v1.GetAvatarURLByFilenameRequest
-	(*GetByEmailRequest)(nil),             // 14: user.v1.GetByEmailRequest
-	(*GetByEmailResponse)(nil),            // 15: user.v1.GetByEmailResponse
-	(*GetProfileRequest)(nil),             // 16: user.v1.GetProfileRequest
-	(*GetProfileResponse)(nil),            // 17: user.v1.GetProfileResponse
-	(*ProfileFilm)(nil),                   // 18: user.v1.ProfileFilm
-	(*timestamppb.Timestamp)(nil),         // 19: google.protobuf.Timestamp
+	(*ChangePasswordRequest)(nil),         // 13: user.v1.ChangePasswordRequest
+	(*ChangePasswordResponse)(nil),        // 14: user.v1.ChangePasswordResponse
+	(*GetAvatarURLByFilenameRequest)(nil), // 15: user.v1.GetAvatarURLByFilenameRequest
+	(*GetByEmailRequest)(nil),             // 16: user.v1.GetByEmailRequest
+	(*GetByEmailResponse)(nil),            // 17: user.v1.GetByEmailResponse
+	(*GetProfileRequest)(nil),             // 18: user.v1.GetProfileRequest
+	(*GetProfileResponse)(nil),            // 19: user.v1.GetProfileResponse
+	(*ProfileReview)(nil),                 // 20: user.v1.ProfileReview
+	(*ProfileFilm)(nil),                   // 21: user.v1.ProfileFilm
+	(*timestamppb.Timestamp)(nil),         // 22: google.protobuf.Timestamp
 }
 var file_shared_proto_user_user_proto_depIdxs = []int32{
 	0,  // 0: user.v1.GetByIDResponse.user:type_name -> user.v1.User
 	0,  // 1: user.v1.UpdateProfileResponse.user:type_name -> user.v1.User
 	0,  // 2: user.v1.GetProfileResponse.user:type_name -> user.v1.User
-	19, // 3: user.v1.GetProfileResponse.created_at:type_name -> google.protobuf.Timestamp
-	18, // 4: user.v1.GetProfileResponse.favorites:type_name -> user.v1.ProfileFilm
-	18, // 5: user.v1.GetProfileResponse.ratings:type_name -> user.v1.ProfileFilm
-	1,  // 6: user.v1.UserService.CreateUser:input_type -> user.v1.CreateUserRequest
-	3,  // 7: user.v1.UserService.GetByID:input_type -> user.v1.GetByIDRequest
-	5,  // 8: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
-	7,  // 9: user.v1.UserService.GetAvatarURL:input_type -> user.v1.GetAvatarURLRequest
-	9,  // 10: user.v1.UserService.UpdateAvatar:input_type -> user.v1.UpdateAvatarRequest
-	11, // 11: user.v1.UserService.DeleteAvatar:input_type -> user.v1.DeleteAvatarRequest
-	14, // 12: user.v1.UserService.GetByEmail:input_type -> user.v1.GetByEmailRequest
-	16, // 13: user.v1.UserService.GetProfile:input_type -> user.v1.GetProfileRequest
-	13, // 14: user.v1.UserService.GetAvatarURLByFilename:input_type -> user.v1.GetAvatarURLByFilenameRequest
-	2,  // 15: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
-	4,  // 16: user.v1.UserService.GetByID:output_type -> user.v1.GetByIDResponse
-	6,  // 17: user.v1.UserService.UpdateProfile:output_type -> user.v1.UpdateProfileResponse
-	8,  // 18: user.v1.UserService.GetAvatarURL:output_type -> user.v1.GetAvatarURLResponse
-	10, // 19: user.v1.UserService.UpdateAvatar:output_type -> user.v1.UpdateAvatarResponse
-	12, // 20: user.v1.UserService.DeleteAvatar:output_type -> user.v1.DeleteAvatarResponse
-	15, // 21: user.v1.UserService.GetByEmail:output_type -> user.v1.GetByEmailResponse
-	17, // 22: user.v1.UserService.GetProfile:output_type -> user.v1.GetProfileResponse
-	8,  // 23: user.v1.UserService.GetAvatarURLByFilename:output_type -> user.v1.GetAvatarURLResponse
-	15, // [15:24] is the sub-list for method output_type
-	6,  // [6:15] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	22, // 3: user.v1.GetProfileResponse.created_at:type_name -> google.protobuf.Timestamp
+	21, // 4: user.v1.GetProfileResponse.favorites:type_name -> user.v1.ProfileFilm
+	21, // 5: user.v1.GetProfileResponse.ratings:type_name -> user.v1.ProfileFilm
+	20, // 6: user.v1.GetProfileResponse.latest_review:type_name -> user.v1.ProfileReview
+	1,  // 7: user.v1.UserService.CreateUser:input_type -> user.v1.CreateUserRequest
+	3,  // 8: user.v1.UserService.GetByID:input_type -> user.v1.GetByIDRequest
+	5,  // 9: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
+	7,  // 10: user.v1.UserService.GetAvatarURL:input_type -> user.v1.GetAvatarURLRequest
+	9,  // 11: user.v1.UserService.UpdateAvatar:input_type -> user.v1.UpdateAvatarRequest
+	11, // 12: user.v1.UserService.DeleteAvatar:input_type -> user.v1.DeleteAvatarRequest
+	16, // 13: user.v1.UserService.GetByEmail:input_type -> user.v1.GetByEmailRequest
+	18, // 14: user.v1.UserService.GetProfile:input_type -> user.v1.GetProfileRequest
+	15, // 15: user.v1.UserService.GetAvatarURLByFilename:input_type -> user.v1.GetAvatarURLByFilenameRequest
+	13, // 16: user.v1.UserService.ChangePassword:input_type -> user.v1.ChangePasswordRequest
+	2,  // 17: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
+	4,  // 18: user.v1.UserService.GetByID:output_type -> user.v1.GetByIDResponse
+	6,  // 19: user.v1.UserService.UpdateProfile:output_type -> user.v1.UpdateProfileResponse
+	8,  // 20: user.v1.UserService.GetAvatarURL:output_type -> user.v1.GetAvatarURLResponse
+	10, // 21: user.v1.UserService.UpdateAvatar:output_type -> user.v1.UpdateAvatarResponse
+	12, // 22: user.v1.UserService.DeleteAvatar:output_type -> user.v1.DeleteAvatarResponse
+	17, // 23: user.v1.UserService.GetByEmail:output_type -> user.v1.GetByEmailResponse
+	19, // 24: user.v1.UserService.GetProfile:output_type -> user.v1.GetProfileResponse
+	8,  // 25: user.v1.UserService.GetAvatarURLByFilename:output_type -> user.v1.GetAvatarURLResponse
+	14, // 26: user.v1.UserService.ChangePassword:output_type -> user.v1.ChangePasswordResponse
+	17, // [17:27] is the sub-list for method output_type
+	7,  // [7:17] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_shared_proto_user_user_proto_init() }
@@ -1194,14 +1394,14 @@ func file_shared_proto_user_user_proto_init() {
 	}
 	file_shared_proto_user_user_proto_msgTypes[0].OneofWrappers = []any{}
 	file_shared_proto_user_user_proto_msgTypes[5].OneofWrappers = []any{}
-	file_shared_proto_user_user_proto_msgTypes[18].OneofWrappers = []any{}
+	file_shared_proto_user_user_proto_msgTypes[21].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_proto_user_user_proto_rawDesc), len(file_shared_proto_user_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

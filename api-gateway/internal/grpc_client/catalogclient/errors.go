@@ -2,6 +2,7 @@ package catalogclient
 
 import (
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/premiere"
 	"strings"
 
 	"google.golang.org/grpc/codes"
@@ -70,6 +71,10 @@ func fromGRPCError(err error) error {
 				target = candidate
 				break
 			}
+		}
+	case codes.FailedPrecondition:
+		if detail.Message() == premiere.ErrUnreleased.Error() {
+			target = premiere.ErrUnreleased
 		}
 	case codes.ResourceExhausted:
 		return ErrPosterTooLarge

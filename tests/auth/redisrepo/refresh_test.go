@@ -47,7 +47,7 @@ func createSession(t *testing.T, client rueidis.Client) (domain.Session, string)
 		Role:      "admin",
 		ExpiresAt: time.Now().Add(time.Hour),
 	}
-	store := redisrepo.NewRedisSessionStore(client, nil)
+	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
 	require.NoError(t, store.Create(t.Context(), session))
 	key := "session:" + session.ID.String()
 
@@ -62,7 +62,7 @@ func createSession(t *testing.T, client rueidis.Client) (domain.Session, string)
 func TestRedisRefreshUpdatesExpiryAndTTL(t *testing.T) {
 	client := testRedis(t)
 	original, key := createSession(t, client)
-	store := redisrepo.NewRedisSessionStore(client, nil)
+	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
 	sessions := usecase.NewSessionUseCase(store, refreshTTL, metrics.New())
 	before := time.Now()
 	refreshed, err := sessions.Refresh(t.Context(), original.ID)
@@ -94,7 +94,7 @@ func TestRedisRefreshRejectsExpiredPayload(t *testing.T) {
 	expired, err := json.Marshal(payload)
 	require.NoError(t, err)
 	require.NoError(t, client.Do(t.Context(), client.B().Set().Key(key).Value(string(expired)).Ex(time.Minute).Build()).Error())
-	store := redisrepo.NewRedisSessionStore(client, nil)
+	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
 	_, err = store.Refresh(t.Context(), original.ID, time.Now().Add(refreshTTL))
 	require.ErrorIs(t, err, domain.ErrSessionNotFound)
 	current, err := client.Do(t.Context(), client.B().Get().Key(key).Build()).ToString()
@@ -144,7 +144,7 @@ func TestRedisRefreshDoesNotRestoreConcurrentLogout(t *testing.T) {
 		Client: client,
 		key:    key,
 	}
-	store := redisrepo.NewRedisSessionStore(proxy, nil)
+	store := redisrepo.NewRedisSessionStore(proxy, refreshTTL, nil)
 	_, err := store.Refresh(t.Context(), original.ID, time.Now().Add(refreshTTL))
 	require.NoError(t, proxy.deleteError)
 	require.ErrorIs(t, err, domain.ErrSessionNotFound)
@@ -155,7 +155,7 @@ func TestRedisConcurrentRefresh(t *testing.T) {
 	const requests = 8
 	client := testRedis(t)
 	original, _ := createSession(t, client)
-	store := redisrepo.NewRedisSessionStore(client, nil)
+	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
 	sessions := usecase.NewSessionUseCase(store, refreshTTL, metrics.New())
 	errors := make(chan error, requests)
 	results := make(chan domain.Session, requests)
@@ -192,7 +192,7 @@ func TestRedisConcurrentRefresh(t *testing.T) {
 func TestDailyRefreshDoesNotWriteAgain(t *testing.T) {
 	client := testRedis(t)
 	original, key := createSession(t, client)
-	store := redisrepo.NewRedisSessionStore(client, nil)
+	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
 	sessions := usecase.NewSessionUseCase(store, refreshTTL, metrics.New())
 	first, err := sessions.Refresh(t.Context(), original.ID)
 	require.NoError(t, err)
@@ -216,7 +216,7 @@ func TestDailyRefreshUpdatesYesterdaySession(t *testing.T) {
 		ExpiresAt:       time.Now().Add(time.Hour),
 		LastRefreshedAt: time.Now().AddDate(0, 0, -1),
 	}
-	store := redisrepo.NewRedisSessionStore(client, nil)
+	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
 	require.NoError(t, store.Create(t.Context(), session))
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -228,4 +228,25 @@ func TestDailyRefreshUpdatesYesterdaySession(t *testing.T) {
 	require.NoError(t, err)
 	require.WithinDuration(t, time.Now().Add(refreshTTL), refreshed.ExpiresAt, time.Second)
 	require.WithinDuration(t, time.Now(), refreshed.LastRefreshedAt, time.Second)
+}
+
+func TestOldSevenDaySessionObeysCurrentTTL(t *testing.T) {
+	client := testRedis(t)
+	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
+	original, key := createSession(t, client)
+	for _, age := range []time.Duration{time.Hour, 73 * time.Hour} {
+		original.LastRefreshedAt = time.Now().UTC().Add(-age).Truncate(time.Millisecond)
+		original.ExpiresAt = original.LastRefreshedAt.Add(7 * 24 * time.Hour)
+		require.NoError(t, store.Create(t.Context(), original))
+		session, err := store.Get(t.Context(), original.ID)
+		if age < refreshTTL {
+			require.NoError(t, err)
+			require.Equal(t, original.LastRefreshedAt.Add(refreshTTL), session.ExpiresAt)
+		} else {
+			require.ErrorIs(t, err, domain.ErrSessionNotFound)
+			_, err = store.Refresh(t.Context(), original.ID, time.Now().Add(refreshTTL))
+			require.ErrorIs(t, err, domain.ErrSessionNotFound)
+		}
+		require.NoError(t, client.Do(t.Context(), client.B().Del().Key(key).Build()).Error())
+	}
 }

@@ -23,7 +23,11 @@ func (h *UserHandler) GetProfile(ctx context.Context, req *pb.GetProfileRequest)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "could not get profile")
 	}
-	return &pb.GetProfileResponse{
+	var latest *pb.ProfileReview
+	if r := profile.LatestReview; r.FilmID != 0 {
+		latest = &pb.ProfileReview{FilmId: r.FilmID, FilmTitle: r.FilmTitle, Title: r.Title, Content: r.Content, Score: r.Score}
+	}
+	return &pb.GetProfileResponse{LatestReview: latest,
 		User:      toProtoUser(profile.User),
 		CreatedAt: timestamppb.New(profile.User.CreatedAt),
 		Favorites: toProtoProfileFilms(profile.Favorites),

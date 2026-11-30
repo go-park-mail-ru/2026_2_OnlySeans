@@ -11,4 +11,5 @@ type UserRepository interface {
 	GetUserByEmail(ctx context.Context, email string) (domain.User, error)
 	GetUserByID(ctx context.Context, id int64) (domain.User, error)
 	UpdateProfile(ctx context.Context, userID int64, name, email *string) (domain.User, error)
+	UpdatePassword(ctx context.Context, userID int64, expectedHash, nextHash string) error
 }

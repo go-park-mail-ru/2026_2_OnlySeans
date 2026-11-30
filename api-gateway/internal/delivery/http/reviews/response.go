@@ -14,6 +14,7 @@ type reviewRequest struct {
 }
 
 type reviewDTO struct {
+	AuthorUsername   string    `json:"author_username"`
 	ID               int64     `json:"id"`
 	AuthorID         int64     `json:"author_id"`
 	FilmID           int64     `json:"film_id"`
@@ -46,7 +47,7 @@ func toReviewDTO(review *reviewspb.Review) reviewDTO {
 	}
 
 	result := reviewDTO{
-		ID:               review.GetId(),
+		ID: review.GetId(), AuthorUsername: review.GetAuthorUsername(),
 		AuthorID:         review.GetAuthorId(),
 		FilmID:           review.GetFilmId(),
 		Title:            review.GetTitle(),

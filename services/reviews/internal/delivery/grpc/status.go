@@ -3,6 +3,7 @@ package reviewsgrpc
 import (
 	"context"
 	"errors"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/premiere"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -26,6 +27,10 @@ var reviewErrors = []struct {
 }
 
 func rpcError(err error) error {
+	if premiere.IsConstraint(err) {
+		return status.Error(codes.FailedPrecondition, premiere.ErrUnreleased.Error())
+	}
+
 	for _, mapped := range reviewErrors {
 		if errors.Is(err, mapped.cause) {
 			return status.Error(mapped.code, mapped.cause.Error())

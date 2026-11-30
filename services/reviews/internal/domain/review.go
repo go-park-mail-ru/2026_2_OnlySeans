@@ -24,6 +24,7 @@ type Film struct {
 }
 
 type Review struct {
+	AuthorUsername   string
 	ID               ReviewID
 	AuthorID         UserID
 	FilmID           FilmID

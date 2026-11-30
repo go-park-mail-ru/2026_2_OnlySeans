@@ -44,27 +44,14 @@ func Candidates(r *http.Request) []*http.Cookie {
 		result = result[:maxScopedCookies]
 	}
 
-	if legacy, err := r.Cookie(Name); err == nil && legacy.Value != "" {
-		result = append([]*http.Cookie{legacy}, result...)
+	if primary, err := r.Cookie(Name); err == nil && primary.Value != "" {
+		result = append([]*http.Cookie{primary}, result...)
 	}
 
 	return result
 }
 
 func Set(w http.ResponseWriter, id string, expires time.Time, secure bool) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     ScopedName(id),
-		Value:    id,
-		Path:     "/",
-		Expires:  expires,
-		HttpOnly: true,
-		Secure:   secure,
-		SameSite: http.SameSiteLaxMode,
-	})
-}
-
-func SetLogin(w http.ResponseWriter, id string, expires time.Time, secure bool) {
-	Set(w, id, expires, secure)
 	http.SetCookie(w, &http.Cookie{
 		Name:     Name,
 		Value:    id,
@@ -78,12 +65,12 @@ func SetLogin(w http.ResponseWriter, id string, expires time.Time, secure bool) 
 
 func Clear(w http.ResponseWriter, r *http.Request, secure bool) {
 	expire(w, Name, secure)
-	ClearScoped(w, r, "", secure)
+	ClearScoped(w, Candidates(r), secure)
 }
 
-func ClearScoped(w http.ResponseWriter, r *http.Request, keep string, secure bool) {
-	for _, cookie := range Candidates(r) {
-		if cookie.Name != Name && cookie.Value != keep {
+func ClearScoped(w http.ResponseWriter, candidates []*http.Cookie, secure bool) {
+	for _, cookie := range candidates {
+		if cookie.Name != Name {
 			expire(w, cookie.Name, secure)
 		}
 	}

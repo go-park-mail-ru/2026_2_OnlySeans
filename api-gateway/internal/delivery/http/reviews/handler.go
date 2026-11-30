@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/premiere"
 	"net/http"
 	"strconv"
 
@@ -207,6 +208,8 @@ func queryInt(r *http.Request, key string, fallback int) (int, bool) {
 
 func writeError(ctx context.Context, w http.ResponseWriter, err error, appLogger logger.Logger) {
 	switch {
+	case errors.Is(err, premiere.ErrUnreleased):
+		httpresponse.WriteErrorContext(ctx, w, http.StatusConflict, premiere.ErrUnreleased.Error(), appLogger)
 	case errors.Is(err, ErrInvalidID), errors.Is(err, ErrInvalidLimit), errors.Is(err, ErrInvalidOffset), errors.Is(err, ErrInvalidVersion), errors.Is(err, httprequest.ErrInvalidBody):
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, err.Error(), appLogger)
 	case errors.Is(err, reviewsclient.ErrInvalidTitle), errors.Is(err, reviewsclient.ErrInvalidContent), errors.Is(err, reviewsclient.ErrInvalidVersion):

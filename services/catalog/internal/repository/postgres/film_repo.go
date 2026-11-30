@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -63,9 +64,12 @@ const (
 		LIMIT $2 OFFSET $3`
 
 	listGenresQuery = `
-		SELECT id, name, slug
-		FROM genre
-		ORDER BY name`
+		SELECT g.id, g.name, g.slug, count(*) FILTER (WHERE f.film_type='movie'),
+             count(*) FILTER (WHERE f.film_type='series'),
+             coalesce(json_agg(DISTINCT f.production_year ORDER BY f.production_year DESC)
+                 FILTER (WHERE f.production_year IS NOT NULL), '[]')
+        FROM genre g LEFT JOIN film_genre fg ON fg.genre_id=g.id LEFT JOIN film f ON f.id=fg.film_id
+        GROUP BY g.id ORDER BY g.name`
 
 	filmGenresQuery = `
 		SELECT fg.film_id, g.id, g.name, g.slug
@@ -369,10 +373,14 @@ func (s *FilmRepo) ListGenres(ctx context.Context) ([]domain.Genre, error) {
 
 	for rows.Next() {
 		var genre domain.Genre
-		if err := rows.Scan(&genre.ID, &genre.Name, &genre.Slug); err != nil {
+		var years []byte
+		if err := rows.Scan(&genre.ID, &genre.Name, &genre.Slug, &genre.Movies, &genre.Series, &years); err != nil {
 			return nil, fmt.Errorf("scan genre: %w", err)
 		}
 
+		if err := json.Unmarshal(years, &genre.Years); err != nil {
+			return nil, fmt.Errorf("scan genre years: %w", err)
+		}
 		genres = append(genres, genre)
 	}
 

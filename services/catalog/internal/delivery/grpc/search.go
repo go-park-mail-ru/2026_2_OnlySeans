@@ -94,7 +94,8 @@ func (h *SearchHandler) SearchFilms(ctx context.Context, req *pb.SearchFilmsRequ
 	films := make([]*pb.FilmSearchResult, 0, len(result.Films))
 	for _, match := range result.Films {
 		film := &pb.FilmSearchResult{
-			Film: toSearchFilm(match.FilmSuggestion), AgeLimit: int32(match.Film.AgeLimit),
+			Description: match.Film.Description,
+			Film:        toSearchFilm(match.FilmSuggestion), AgeLimit: int32(match.Film.AgeLimit),
 			ReviewCount: match.ReviewCount, AddedAt: timestamppb.New(match.AddedAt),
 		}
 		if match.ReleaseDate != nil {
@@ -142,7 +143,9 @@ func filmCriteria(in *pb.FilmSearchCriteria) (usecase.FilmSearchCriteria, error)
 	}
 
 	return usecase.FilmSearchCriteria{
-		Query: in.GetQuery(), Match: filmMatch(in.GetMatch()),
+		LibraryAccountID: in.GetLibrary().GetAccountId(),
+		LibraryLists:     searchquery.Filter[string]{Include: in.GetLibrary().GetInclude(), Exclude: in.GetLibrary().GetExclude()},
+		Query:            in.GetQuery(), Match: filmMatch(in.GetMatch()),
 		Genres: filmFacet(in.GetGenres()), Countries: filmFacet(in.GetCountries()),
 		ReleaseFrom: from, ReleaseTo: to, AgeRatings: in.GetAgeRatings(),
 		YearFrom: in.YearFrom, YearTo: in.YearTo, RatingFrom: in.RatingFrom, RatingTo: in.RatingTo,
@@ -209,6 +212,8 @@ func searchFilmSort(value pb.FilmSearchSort) usecase.FilmSearchSort {
 		return usecase.FilmSearchSortRating
 	case pb.FilmSearchSort_FILM_SEARCH_SORT_RELEASE_DATE:
 		return usecase.FilmSearchSortReleaseDate
+	case pb.FilmSearchSort_FILM_SEARCH_SORT_TITLE:
+		return usecase.FilmSearchSortTitle
 	case pb.FilmSearchSort_FILM_SEARCH_SORT_ADDED_AT:
 		return usecase.FilmSearchSortAddedAt
 	default:

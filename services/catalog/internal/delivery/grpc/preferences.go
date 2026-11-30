@@ -29,6 +29,7 @@ func (h *CatalogHandler) GetPreferences(ctx context.Context, req *pb.GetPreferen
 	return &pb.GetPreferencesResponse{
 		Preferences: &pb.Preferences{
 			SidebarCollapsed: preferences.SidebarCollapsed,
+			HideAdultSearch:  preferences.HideAdultSearch,
 			CatalogView:      view,
 		},
 	}, nil
@@ -49,6 +50,12 @@ func (h *CatalogHandler) SavePreference(ctx context.Context, req *pb.SavePrefere
 
 		collapsed := value.SidebarCollapsed
 		update.SidebarCollapsed = &collapsed
+	case *pb.SavePreferenceRequest_HideAdultSearch:
+		if value == nil {
+			return nil, toGRPCError(domain.ErrInvalidPreferences)
+		}
+		hide := value.HideAdultSearch
+		update.HideAdultSearch = &hide
 	case *pb.SavePreferenceRequest_CatalogView:
 		if value == nil {
 			return nil, toGRPCError(domain.ErrInvalidPreferences)

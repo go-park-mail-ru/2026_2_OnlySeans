@@ -39,7 +39,19 @@ type sessionDTO struct {
 	LastRefreshedAt time.Time     `json:"last_refreshed_at"`
 }
 
+// effectiveExpiry also bounds sessions created before a reduction in the configured TTL.
+func (session sessionDTO) effectiveExpiry(ttl time.Duration) time.Time {
+	if !session.LastRefreshedAt.IsZero() {
+		limit := session.LastRefreshedAt.Add(ttl)
+		if limit.Before(session.ExpiresAt) {
+			return limit
+		}
+	}
+	return session.ExpiresAt
+}
+
 type RedisSessionStore struct {
+	ttl        time.Duration
 	appLogger  logger.Logger
 	client     rueidis.Client
 	operations storage.OperationRecorder
@@ -47,10 +59,12 @@ type RedisSessionStore struct {
 
 func NewRedisSessionStore(
 	client rueidis.Client,
+	ttl time.Duration,
 	appLogger logger.Logger,
 	observers ...storage.ExternalObserver,
 ) *RedisSessionStore {
 	return &RedisSessionStore{
+		ttl:        ttl,
 		appLogger:  appLogger,
 		client:     client,
 		operations: storage.NewOperationRecorder(nil, observers...),
@@ -133,6 +147,7 @@ func (s *RedisSessionStore) Get(ctx context.Context, sessionID uuid.UUID) (_ *do
 		return nil, fmt.Errorf("decode session: %w", err)
 	}
 
+	session.ExpiresAt = session.effectiveExpiry(s.ttl)
 	if !session.ExpiresAt.After(time.Now()) {
 		return nil, domain.ErrSessionNotFound
 	}
@@ -233,6 +248,7 @@ func (s *RedisSessionStore) Refresh(ctx context.Context, sessionID uuid.UUID, ex
 			}
 
 			now := time.Now()
+			current.ExpiresAt = current.effectiveExpiry(s.ttl)
 			if !current.ExpiresAt.After(now) {
 				return domain.ErrSessionNotFound
 			}

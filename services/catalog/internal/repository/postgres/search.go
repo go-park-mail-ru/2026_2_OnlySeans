@@ -139,6 +139,7 @@ func filmSearchArgs(criteria usecase.FilmSearchCriteria, fullCards bool) []any {
 		criteria.Countries.Include, criteria.Countries.Exclude, criteria.Countries.Mode == searchquery.FilterAny,
 		criteria.YearFrom, criteria.YearTo, criteria.ReleaseFrom, criteria.ReleaseTo,
 		criteria.RatingFrom, criteria.RatingTo, criteria.AgeRatings, fullCards,
+		criteria.LibraryAccountID, criteria.LibraryLists.Include, criteria.LibraryLists.Exclude,
 	}
 }
 
@@ -150,6 +151,8 @@ func filmSearchOrder(sort usecase.FilmSearchSort) string {
 		return "m.average_score DESC NULLS LAST"
 	case usecase.FilmSearchSortReleaseDate:
 		return "m.release_date DESC NULLS LAST"
+	case usecase.FilmSearchSortTitle:
+		return `m.title COLLATE "ru-x-icu"`
 	case usecase.FilmSearchSortAddedAt:
 		return "m.created_at DESC"
 	default:

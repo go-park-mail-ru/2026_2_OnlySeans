@@ -81,6 +81,7 @@ func (e FilmInputFilmType) Valid() bool {
 // Defines values for PreferenceInputKey.
 const (
 	FrameCatalogView      PreferenceInputKey = "frame:catalog-view"
+	FrameHideAdultSearch  PreferenceInputKey = "frame:hide-adult-search"
 	FrameSidebarCollapsed PreferenceInputKey = "frame:sidebar-collapsed"
 )
 
@@ -88,6 +89,8 @@ const (
 func (e PreferenceInputKey) Valid() bool {
 	switch e {
 	case FrameCatalogView:
+		return true
+	case FrameHideAdultSearch:
 		return true
 	case FrameSidebarCollapsed:
 		return true
@@ -517,6 +520,7 @@ const (
 	SearchFilmsParamsSortRating      SearchFilmsParamsSort = "rating"
 	SearchFilmsParamsSortReleaseDate SearchFilmsParamsSort = "release_date"
 	SearchFilmsParamsSortRelevance   SearchFilmsParamsSort = "relevance"
+	SearchFilmsParamsSortTitle       SearchFilmsParamsSort = "title"
 )
 
 // Valid indicates whether the value is a known member of the SearchFilmsParamsSort enum.
@@ -531,6 +535,8 @@ func (e SearchFilmsParamsSort) Valid() bool {
 	case SearchFilmsParamsSortReleaseDate:
 		return true
 	case SearchFilmsParamsSortRelevance:
+		return true
+	case SearchFilmsParamsSortTitle:
 		return true
 	default:
 		return false
@@ -1030,9 +1036,20 @@ type PreferencesFrameCatalogView string
 // Profile defines model for Profile.
 type Profile struct {
 	Favorites []ProfileFilm `json:"favorites"`
-	Ratings   []ProfileFilm `json:"ratings"`
-	Reviews   int           `json:"reviews"`
-	User      struct {
+
+	// LatestReview Последний опубликованный отзыв владельца профиля. Поле отсутствует, если отзывов нет.
+	LatestReview *struct {
+		Content   string `json:"content"`
+		FilmId    int64  `json:"film_id"`
+		FilmTitle string `json:"film_title"`
+
+		// Score Ноль означает отсутствие оценки.
+		Score int    `json:"score"`
+		Title string `json:"title"`
+	} `json:"latest_review,omitempty"`
+	Ratings []ProfileFilm `json:"ratings"`
+	Reviews int           `json:"reviews"`
+	User    struct {
 		// AvatarFilename Имя текущего аватара. Отсутствует, если аватар не назначен. Для получения ссылки используется GET /api/avatars/{filename}.
 		AvatarFilename *string   `json:"avatar_filename,omitempty"`
 		CreatedAt      time.Time `json:"created_at"`
@@ -1155,7 +1172,10 @@ type SearchCounts struct {
 type SearchFilmResult struct {
 	AddedAt  time.Time                `json:"added_at"`
 	AgeLimit SearchFilmResultAgeLimit `json:"age_limit"`
-	FilmType SearchFilmResultFilmType `json:"film_type"`
+
+	// Description Описание фильма для карточки списка.
+	Description *string                  `json:"description,omitempty"`
+	FilmType    SearchFilmResultFilmType `json:"film_type"`
 
 	// Genres Названия жанров для отображения.
 	Genres []string `json:"genres"`
@@ -1323,6 +1343,9 @@ type User struct {
 	Id             int     `json:"id"`
 	Username       string  `json:"username"`
 }
+
+// CatalogueSearchQuery defines model for CatalogueSearchQuery.
+type CatalogueSearchQuery = string
 
 // Limit defines model for Limit.
 type Limit = int
@@ -1525,6 +1548,12 @@ type MyNotificationsParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// ChangeMyPasswordJSONBody defines parameters for ChangeMyPassword.
+type ChangeMyPasswordJSONBody struct {
+	CurrentPassword *string `json:"current_password,omitempty"`
+	NewPassword     *string `json:"new_password,omitempty"`
+}
+
 // MyReleaseSubscriptionsParams defines parameters for MyReleaseSubscriptions.
 type MyReleaseSubscriptionsParams struct {
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
@@ -1570,8 +1599,8 @@ type FeaturedReleasesParamsRegion string
 
 // SearchFilmsParams defines parameters for SearchFilms.
 type SearchFilmsParams struct {
-	// Q Поисковая строка. Длина от 2 до 200 Unicode-символов после удаления пробелов по краям.
-	Q SearchQuery `form:"q" json:"q"`
+	// Q Пустая строка для фильтрации каталога или поисковая строка из 2–200 Unicode-символов после удаления пробелов по краям. Один символ недопустим.
+	Q CatalogueSearchQuery `form:"q" json:"q"`
 
 	// Match В режиме all фильмы и сериалы ищутся по названиям и участникам.
 	// Совпадение через актёра или режиссёра включается от трёх символов в q,
@@ -1635,7 +1664,7 @@ type SearchFilmsParams struct {
 
 	// Sort relevance — релевантность, popularity — число неудалённых отзывов,
 	// rating — средняя пользовательская оценка, release_date — первый известный релиз,
-	// added_at — дата добавления. Порядок от большего или нового к меньшему или старому.
+	// title - по русскому алфавиту, added_at - дата добавления. Порядок от большего или нового к меньшему или старому.
 	// При сортировке по дате выхода и рейтингу отсутствующие значения идут последними.
 	// При равенстве используется ID по возрастанию.
 	Sort *SearchFilmsParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
@@ -1817,6 +1846,9 @@ type UpdateMyAvatarMultipartRequestBody UpdateMyAvatarMultipartBody
 
 // SetLibraryFilmJSONRequestBody defines body for SetLibraryFilm for application/json ContentType.
 type SetLibraryFilmJSONRequestBody = SavedFilmInput
+
+// ChangeMyPasswordJSONRequestBody defines body for ChangeMyPassword for application/json ContentType.
+type ChangeMyPasswordJSONRequestBody ChangeMyPasswordJSONBody
 
 // SaveMyPreferenceJSONRequestBody defines body for SaveMyPreference for application/json ContentType.
 type SaveMyPreferenceJSONRequestBody = PreferenceInput
@@ -2052,6 +2084,9 @@ type ServerInterface interface {
 	// ReadMyNotification Отметить уведомление прочитанным
 	// (PUT /api/me/notifications/{id}/read)
 	ReadMyNotification(w http.ResponseWriter, r *http.Request, id int64)
+	// ChangeMyPassword Сменить свой пароль
+	// (PUT /api/me/password)
+	ChangeMyPassword(w http.ResponseWriter, r *http.Request)
 	// GetMyPreferences Получить настройки интерфейса
 	// (GET /api/me/preferences)
 	GetMyPreferences(w http.ResponseWriter, r *http.Request)
@@ -2966,6 +3001,20 @@ func (siw *ServerInterfaceWrapper) ReadMyNotification(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReadMyNotification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ChangeMyPassword operation middleware
+func (siw *ServerInterfaceWrapper) ChangeMyPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeMyPassword(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4238,6 +4287,8 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/api/me/profile", wrapper.GetMyProfile).Methods(http.MethodGet)
 
 	r.HandleFunc(options.BaseURL+"/api/me/profile", wrapper.UpdateMyProfile).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/api/me/password", wrapper.ChangeMyPassword).Methods(http.MethodPut)
 
 	r.HandleFunc(options.BaseURL+"/api/me", wrapper.UpdateMyProfileLegacy).Methods(http.MethodPut)
 

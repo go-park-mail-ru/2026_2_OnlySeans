@@ -19,6 +19,7 @@ type FilmSearchSort string
 const (
 	FilmSearchSortRelevance   FilmSearchSort = "relevance"
 	FilmSearchSortPopularity  FilmSearchSort = "popularity"
+	FilmSearchSortTitle       FilmSearchSort = "title"
 	FilmSearchSortRating      FilmSearchSort = "rating"
 	FilmSearchSortReleaseDate FilmSearchSort = "release_date"
 	FilmSearchSortAddedAt     FilmSearchSort = "added_at"
@@ -26,17 +27,19 @@ const (
 
 // FilmSearchCriteria defines which titles qualify for both a page and counts.
 type FilmSearchCriteria struct {
-	Query       string
-	Match       FilmSearchMatch
-	Genres      searchquery.Filter[string]
-	Countries   searchquery.Filter[string]
-	YearFrom    *int32
-	YearTo      *int32
-	ReleaseFrom *time.Time // Calendar date at midnight UTC.
-	ReleaseTo   *time.Time
-	RatingFrom  *float64
-	RatingTo    *float64
-	AgeRatings  []int32
+	Query            string
+	Match            FilmSearchMatch
+	Genres           searchquery.Filter[string]
+	Countries        searchquery.Filter[string]
+	YearFrom         *int32
+	YearTo           *int32
+	ReleaseFrom      *time.Time // Calendar date at midnight UTC.
+	ReleaseTo        *time.Time
+	RatingFrom       *float64
+	RatingTo         *float64
+	LibraryAccountID int64
+	LibraryLists     searchquery.Filter[string]
+	AgeRatings       []int32
 }
 
 type SearchFilmsInput struct {

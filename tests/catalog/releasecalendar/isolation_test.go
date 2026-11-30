@@ -141,8 +141,8 @@ func TestFreshAndUnregisteredInstallationsCanUpgradeRepeatedly(t *testing.T) {
 	runUpgrade(t, db)
 	runUpgrade(t, db)
 	var count int
-	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24,25,26,27,28)`).Scan(&count))
-	require.Equal(t, 9, count)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24,25,26,27,28,29,30)`).Scan(&count))
+	require.Equal(t, 11, count)
 }
 func TestObjectDeletionDowngradeWithoutJournal(t *testing.T) {
 	db := cleanupDB(t)

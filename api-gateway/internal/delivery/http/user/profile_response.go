@@ -38,12 +38,21 @@ type profileFilmResponse struct {
 	Score    *int32  `json:"score,omitempty"`
 }
 
+type profileReviewResponse struct {
+	FilmID    int64  `json:"film_id"`
+	FilmTitle string `json:"film_title"`
+	Title     string `json:"title"`
+	Content   string `json:"content"`
+	Score     int32  `json:"score"`
+}
+
 //easyjson:json
 type profileResponse struct {
-	User      profileUserResponse   `json:"user"`
-	Favorites []profileFilmResponse `json:"favorites"`
-	Ratings   []profileFilmResponse `json:"ratings"`
-	Reviews   int64                 `json:"reviews"`
+	LatestReview *profileReviewResponse `json:"latest_review,omitempty"`
+	User         profileUserResponse    `json:"user"`
+	Favorites    []profileFilmResponse  `json:"favorites"`
+	Ratings      []profileFilmResponse  `json:"ratings"`
+	Reviews      int64                  `json:"reviews"`
 }
 
 func toUserResponse(user *pbUser.User) userResponse {
@@ -56,7 +65,11 @@ func toUserResponse(user *pbUser.User) userResponse {
 }
 
 func toProfileResponse(profile *pbUser.GetProfileResponse) profileResponse {
-	return profileResponse{
+	var latest *profileReviewResponse
+	if r := profile.GetLatestReview(); r != nil {
+		latest = &profileReviewResponse{FilmID: r.FilmId, FilmTitle: r.FilmTitle, Title: r.Title, Content: r.Content, Score: r.Score}
+	}
+	return profileResponse{LatestReview: latest,
 		User: profileUserResponse{
 			userResponse: toUserResponse(profile.GetUser()),
 			CreatedAt:    profile.GetCreatedAt().AsTime(),

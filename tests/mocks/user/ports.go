@@ -55,6 +55,20 @@ func (mr *MockPasswordHasherMockRecorder) Hash(password any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hash", reflect.TypeOf((*MockPasswordHasher)(nil).Hash), password)
 }
 
+// Verify mocks base method.
+func (m *MockPasswordHasher) Verify(password, hash string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Verify", password, hash)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Verify indicates an expected call of Verify.
+func (mr *MockPasswordHasherMockRecorder) Verify(password, hash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Verify", reflect.TypeOf((*MockPasswordHasher)(nil).Verify), password, hash)
+}
+
 // MockFileStorage is a mock of FileStorage interface.
 type MockFileStorage struct {
 	ctrl     *gomock.Controller

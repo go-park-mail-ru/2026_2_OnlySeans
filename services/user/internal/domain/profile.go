@@ -1,10 +1,17 @@
 package domain
 
 type Profile struct {
-	User      User
-	Favorites []ProfileFilm
-	Ratings   []ProfileFilm
-	Reviews   int64
+	User         User
+	Favorites    []ProfileFilm
+	Ratings      []ProfileFilm
+	Reviews      int64
+	LatestReview ProfileReview
+}
+
+type ProfileReview struct {
+	FilmID                    int64
+	FilmTitle, Title, Content string
+	Score                     int32
 }
 
 type ProfileFilm struct {

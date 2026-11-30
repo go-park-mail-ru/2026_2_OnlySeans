@@ -79,7 +79,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 			method:        http.MethodPost,
 			path:          "/api/avatars",
 			authenticated: true,
-			status:        http.StatusBadRequest,
+			status:        http.StatusUnprocessableEntity,
 		},
 		{
 			name:          "wrong field",
@@ -89,7 +89,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 			files:         1,
 			data:          []byte("image bytes"),
 			authenticated: true,
-			status:        http.StatusBadRequest,
+			status:        http.StatusUnprocessableEntity,
 		},
 		{
 			name:          "duplicate file",
@@ -108,7 +108,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 			field:         "avatar",
 			files:         1,
 			authenticated: true,
-			status:        http.StatusBadRequest,
+			status:        http.StatusUnprocessableEntity,
 		},
 		{
 			name:          "oversized file",
