@@ -8,6 +8,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
 	"github.com/google/uuid"
 	"github.com/redis/rueidis"
@@ -32,11 +33,11 @@ const (
 )
 
 type sessionDTO struct {
-	ID              uuid.UUID     `json:"id"`
-	UserID          domain.UserID `json:"user_id"`
-	Role            string        `json:"role"`
-	ExpiresAt       time.Time     `json:"expires_at"`
-	LastRefreshedAt time.Time     `json:"last_refreshed_at"`
+	ID              uuid.UUID        `json:"id"`
+	UserID          domain.UserID    `json:"user_id"`
+	Role            accountrole.Role `json:"role"`
+	ExpiresAt       time.Time        `json:"expires_at"`
+	LastRefreshedAt time.Time        `json:"last_refreshed_at"`
 }
 
 // effectiveExpiry also bounds sessions created before a reduction in the configured TTL.

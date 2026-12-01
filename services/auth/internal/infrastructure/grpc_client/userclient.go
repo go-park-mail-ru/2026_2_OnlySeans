@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -32,7 +33,7 @@ func (c *Client) GetUserByEmail(ctx context.Context, email string) (domain.User,
 
 	return domain.User{
 		ID:           domain.UserID(resp.GetUserId()),
-		Role:         domain.Role(resp.GetRole()),
+		Role:         accountrole.Role(resp.GetRole()),
 		PasswordHash: resp.GetPasswordHash(),
 	}, nil
 }

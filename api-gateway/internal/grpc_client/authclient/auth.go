@@ -10,6 +10,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/utils"
 	pbAuth "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 )
@@ -24,7 +25,7 @@ var (
 )
 
 type AuthClient interface {
-	IssueSession(ctx context.Context, userID int64, role string) (*pbAuth.Session, error)
+	IssueSession(ctx context.Context, userID int64, role accountrole.Role) (*pbAuth.Session, error)
 	Login(ctx context.Context, email, password string) (*pbAuth.Session, error)
 	Logout(ctx context.Context, sessionID string) error
 	CheckSession(ctx context.Context, sessionID string) (SessionInfo, error)
@@ -36,7 +37,7 @@ type SessionInfo struct {
 	ExpiresAt        time.Time
 	LastRefreshedAt  time.Time
 	UserID           int64
-	Role             string
+	Role             accountrole.Role
 }
 
 type authClient struct {
@@ -49,10 +50,10 @@ func NewAuthClient(cl pbAuth.AuthServiceClient) AuthClient {
 	}
 }
 
-func (c *authClient) IssueSession(ctx context.Context, userID int64, role string) (*pbAuth.Session, error) {
+func (c *authClient) IssueSession(ctx context.Context, userID int64, role accountrole.Role) (*pbAuth.Session, error) {
 	resp, err := c.client.IssueSession(ctx, &pbAuth.IssueSessionRequest{
 		UserId: userID,
-		Role:   role,
+		Role:   string(role),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInternal, err)
@@ -130,7 +131,7 @@ func (c *authClient) CheckSession(ctx context.Context, sessionId string) (Sessio
 		UserID:           resp.GetUserId(),
 		ExpiresAt:        resp.GetExpiresAt().AsTime(),
 		LastRefreshedAt:  resp.GetLastRefreshedAt().AsTime(),
-		Role:             resp.GetRole(),
+		Role:             accountrole.Role(resp.GetRole()),
 	}, nil
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	passwordutil "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/password"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/utils"
 )
@@ -19,7 +20,7 @@ type UserClient interface {
 }
 
 type AuthUseCase interface {
-	IssueSession(ctx context.Context, userID int64, role string) (*domain.Session, error)
+	IssueSession(ctx context.Context, userID int64, role accountrole.Role) (*domain.Session, error)
 	Login(ctx context.Context, email, password string) (*domain.Session, error)
 	Logout(ctx context.Context, sessionID uuid.UUID) error
 	CheckSession(ctx context.Context, sessionID uuid.UUID) (UserInfo, error)
@@ -30,7 +31,7 @@ type UserInfo struct {
 	ExpiresAt       time.Time
 	LastRefreshedAt time.Time
 	UserID          int64
-	Role            string
+	Role            accountrole.Role
 }
 
 type passwordHasher interface {
@@ -66,7 +67,7 @@ func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordV
 	}
 }
 
-func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role string) (*domain.Session, error) {
+func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role accountrole.Role) (*domain.Session, error) {
 	createdSession, err := u.sessionUC.Create(ctx, domain.UserID(userID), role)
 	u.metrics.RecordBusinessOutcome("auth.issueSession", err == nil)
 	if err != nil {
@@ -109,7 +110,7 @@ func (u *authUseCase) Login(ctx context.Context, email, password string) (_ *dom
 		return nil, fmt.Errorf("verify password: %w", err)
 	}
 
-	createdSession, err := u.sessionUC.Create(ctx, currUser.ID, string(currUser.Role))
+	createdSession, err := u.sessionUC.Create(ctx, currUser.ID, currUser.Role)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create session: %w", err)
 	}

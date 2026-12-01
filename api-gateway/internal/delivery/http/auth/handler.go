@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httprequest"
@@ -20,7 +21,6 @@ import (
 
 const (
 	SessionCookieName  = "session_id"
-	roleUser           = "reader"
 	requestBodyField   = "body"
 	authOperationField = "operation"
 )
@@ -72,7 +72,7 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session, err := h.authClient.IssueSession(ctx, userID, roleUser)
+	session, err := h.authClient.IssueSession(ctx, userID, accountrole.Reader)
 	if err != nil {
 		writeRegistrationWithoutSession(ctx, w, userID, err, l)
 		return
@@ -246,9 +246,7 @@ func (h *AuthHandler) CanEditPersons(ctx context.Context, userID int64) (bool, e
 		return false, err
 	}
 
-	role := user.GetRole()
-
-	return role == middleware.RoleAdmin || role == middleware.RoleEditor, nil
+	return accountrole.Role(user.GetRole()).CanEditCatalog(), nil
 }
 
 func logAuthFailure(ctx context.Context, appLogger logger.Logger, operation string, err error) {

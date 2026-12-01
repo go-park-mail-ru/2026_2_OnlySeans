@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	pgutil "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
@@ -18,7 +19,7 @@ import (
 const (
 	createUserQuery = `
 		INSERT INTO account (role_id, email, username, password_hash)
-		VALUES ((SELECT id FROM role WHERE code = 'reader'), $1, $2, $3)
+		VALUES ((SELECT id FROM role WHERE code = $4), $1, $2, $3)
 		RETURNING id
 	`
 
@@ -69,7 +70,7 @@ func (r *PostgresUserRepo) CreateUser(ctx context.Context, user domain.User) (_ 
 
 	operationLog.Stage = "query"
 
-	err := r.db.QueryRowContext(ctx, createUserQuery, user.Email, user.Username, user.PasswordHash).Scan(&id)
+	err := r.db.QueryRowContext(ctx, createUserQuery, user.Email, user.Username, user.PasswordHash, string(accountrole.Reader)).Scan(&id)
 	if err == nil {
 		return id, nil
 	}

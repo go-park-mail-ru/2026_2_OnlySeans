@@ -81,7 +81,7 @@ func (h *UserHandler) GetByEmail(ctx context.Context, req *pb.GetByEmailRequest)
 
 	return &pb.GetByEmailResponse{
 		UserId:       user.ID,
-		Role:         user.Role,
+		Role:         string(user.Role),
 		PasswordHash: user.PasswordHash,
 	}, nil
 }

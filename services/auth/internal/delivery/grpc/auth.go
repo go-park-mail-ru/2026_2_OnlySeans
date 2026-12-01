@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/usecase"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/utils"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
@@ -20,7 +21,7 @@ func mapDomainToPBSession(s domain.Session) *pb.Session {
 	return &pb.Session{
 		Id:              s.ID.String(),
 		UserId:          int64(s.UserID),
-		Role:            s.Role,
+		Role:            string(s.Role),
 		ExpiresAt:       timestamppb.New(s.ExpiresAt),
 		LastRefreshedAt: timestamppb.New(s.LastRefreshedAt),
 	}
@@ -38,7 +39,7 @@ func NewAuthHandler(auc usecase.AuthUseCase) *AuthHandler {
 }
 
 func (h *AuthHandler) IssueSession(ctx context.Context, req *pb.IssueSessionRequest) (*pb.IssueSessionResponse, error) {
-	session, err := h.usecase.IssueSession(ctx, req.UserId, req.Role)
+	session, err := h.usecase.IssueSession(ctx, req.GetUserId(), accountrole.Role(req.GetRole()))
 	if err != nil {
 		return nil, grpcutil.ToGRPCError(err)
 	}
@@ -104,7 +105,7 @@ func (h *AuthHandler) CheckSession(ctx context.Context, req *pb.CheckSessionRequ
 		UserId:          info.UserID,
 		ExpiresAt:       timestamppb.New(info.ExpiresAt),
 		LastRefreshedAt: timestamppb.New(info.LastRefreshedAt),
-		Role:            info.Role,
+		Role:            string(info.Role),
 	}, nil
 }
 

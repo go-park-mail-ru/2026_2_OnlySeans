@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// Listen serves this process's registry on a dedicated HTTP listener.
 func (m *Metrics) Listen(addr string) (func(), error) {
 	if addr == "" {
 		return func() {}, nil

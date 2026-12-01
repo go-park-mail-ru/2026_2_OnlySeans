@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/router"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/searchquery"
@@ -95,7 +96,7 @@ func (h *Handler) SearchFilms(w http.ResponseWriter, r *http.Request, params ope
 		yearFrom:  params.YearFrom, yearTo: params.YearTo, releaseFrom: params.ReleaseFrom, releaseTo: params.ReleaseTo,
 		ratingFrom: params.RatingFrom, ratingTo: params.RatingTo, age: params.AgeRating,
 	})
-	if r.URL.Path == openapi.MyFilmsPath {
+	if r.URL.Path == router.MyFilmsPath {
 		w.Header().Set("Cache-Control", "private, no-store")
 		account, ok := middleware.UserIDFromContext(r.Context())
 		if !ok || account <= 0 {

@@ -13,6 +13,8 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
+const MyFilmsPath = "/api/me/search/films"
+
 type Handlers struct {
 	Auth            *auth.AuthHandler
 	Search          searchHandler
@@ -40,19 +42,14 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	adminMiddlewares := []middleware.Middleware{authMiddleware.Authenticate, authMiddleware.RequireAdmin}
 	catalogEditorMiddlewares := []middleware.Middleware{authMiddleware.Authenticate, authMiddleware.RequireCatalogEditor}
 
-	r.HandleFunc("/api/register", authHandler.Register).Methods(http.MethodPost)
-	r.HandleFunc("/api/login", authHandler.Login).Methods(http.MethodPost)
-	r.HandleFunc("/api/logout", middleware.WrapMiddlewares(authHandler.Logout, authenticatedMiddlewares)).Methods(http.MethodPost)
-
 	if handlers.Search != nil {
-		// Reuse public search parameter decoding after authenticating the session.
 		wrapper := openapi.ServerInterfaceWrapper{
 			Handler: &openAPIAdapter{next: r, search: handlers.Search},
 			ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
 				httpresponse.WriteErrorContext(req.Context(), w, http.StatusBadRequest, err.Error(), appLogger)
 			},
 		}
-		r.HandleFunc(openapi.MyFilmsPath, middleware.WrapMiddlewares(wrapper.SearchFilms, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc(MyFilmsPath, middleware.WrapMiddlewares(wrapper.SearchFilms, authenticatedMiddlewares)).Methods(http.MethodGet)
 	}
 
 	if filesHandler := handlers.Files; filesHandler != nil {
@@ -131,9 +128,9 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 
 	if h := handlers.Profile; h != nil {
 		r.HandleFunc("/api/me/password", middleware.WrapMiddlewares(h.ChangePassword, authenticatedMiddlewares)).Methods(http.MethodPut)
-		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Get, authenticatedMiddlewares)).Methods(http.MethodGet)
-		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
-		r.HandleFunc("/api/me", middleware.WrapMiddlewares(h.Update, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.GetProfile, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/me/profile", middleware.WrapMiddlewares(h.UpdateProfile, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me", middleware.WrapMiddlewares(h.UpdateProfile, authenticatedMiddlewares)).Methods(http.MethodPut)
 	}
 
 	if h := handlers.PersonalRating; h != nil {
@@ -154,7 +151,14 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 	r.Use(middleware.CaptureMetricsRoute)
 
-	handler, err := middleware.WithCORSAndCSRF(authMiddleware.OptionalAuthenticate(newOpenAPIHandler(r, handlers.Search, appLogger)), allowedOrigins)
+	authRoutes := mux.NewRouter()
+	authRoutes.HandleFunc("/api/register", authHandler.Register).Methods(http.MethodPost)
+	authRoutes.HandleFunc("/api/login", authHandler.Login).Methods(http.MethodPost)
+	authRoutes.HandleFunc("/api/logout", authMiddleware.AuthenticateWithoutRefresh(authHandler.Logout)).Methods(http.MethodPost)
+	authRoutes.Use(middleware.CaptureMetricsRoute)
+	authRoutes.NotFoundHandler = authMiddleware.OptionalAuthenticate(newOpenAPIHandler(r, handlers.Search, appLogger))
+
+	handler, err := middleware.WithCORSAndCSRF(authRoutes, allowedOrigins)
 	if err != nil {
 		return nil, err
 	}

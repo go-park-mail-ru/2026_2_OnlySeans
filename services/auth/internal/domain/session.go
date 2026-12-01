@@ -4,17 +4,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 )
 
 type Session struct {
 	ID              uuid.UUID
 	UserID          UserID
-	Role            string
+	Role            accountrole.Role
 	ExpiresAt       time.Time
 	LastRefreshedAt time.Time
 }
 
-func NewSession(id uuid.UUID, userID UserID, role string, expiresAt time.Time) *Session {
+func NewSession(id uuid.UUID, userID UserID, role accountrole.Role, expiresAt time.Time) *Session {
 	return &Session{
 		ID:              id,
 		UserID:          userID,

@@ -8,10 +8,11 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/repository"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 )
 
 type SessionUseCase interface {
-	Create(ctx context.Context, userID domain.UserID, role string) (domain.Session, error)
+	Create(ctx context.Context, userID domain.UserID, role accountrole.Role) (domain.Session, error)
 	Check(ctx context.Context, id uuid.UUID) (domain.Session, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	Refresh(ctx context.Context, id uuid.UUID) (domain.Session, error)
@@ -31,7 +32,7 @@ func NewSessionUseCase(sr repository.SessionRepository, ttl time.Duration, metri
 	}
 }
 
-func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role string) (_ domain.Session, operationErr error) {
+func (s *sessionUseCase) Create(ctx context.Context, userID domain.UserID, role accountrole.Role) (_ domain.Session, operationErr error) {
 	defer func() {
 		s.metrics.RecordBusinessOutcome("auth.session.create", operationErr == nil)
 	}()

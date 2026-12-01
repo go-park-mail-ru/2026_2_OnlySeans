@@ -10,7 +10,6 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/utils"
 )
 
-// ChangePassword verifies the current password and updates only the hash that was verified.
 func (u *userUseCase) ChangePassword(ctx context.Context, userID int64, current, next string) error {
 	if err := utils.ValidatePasswordLength(current); err != nil {
 		return domain.ErrWrongPassword

@@ -73,7 +73,7 @@ func toProtoUser(user domain.User) *pb.User {
 		Id:             user.ID,
 		Email:          user.Email,
 		Username:       user.Username,
-		Role:           user.Role,
+		Role:           string(user.Role),
 		AvatarFilename: avatarFilename,
 	}
 }

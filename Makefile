@@ -1,8 +1,4 @@
-APP_PACKAGES := ./cmd/... ./api-gateway/... ./services/... ./shared/...
-MOCK_PACKAGES := ./tests/mocks/catalog/... ./tests/mocks/auth/... ./tests/mocks/user/... ./tests/mocks/persons/... ./tests/mocks/shared/...
-TEST_PACKAGES := $(MOCK_PACKAGES) ./tests/api-gateway/... ./tests/auth/... ./tests/catalog/... ./tests/persons/... ./tests/user/... ./tests/shared/...
-INTEGRATION_PACKAGES := ./tests/shared/redis/... ./tests/auth/redisrepo/... ./tests/api-gateway/integration/... ./tests/catalog/integration/... ./tests/catalog/releasecalendar/... ./tests/persons ./tests/migrations/...
-TEST_WORKSPACE := $(CURDIR)/go.work
+INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/persons/tests ./tests/migrations/...
 
 .PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api mocks api-gen
 
@@ -10,7 +6,7 @@ TEST_WORKSPACE := $(CURDIR)/go.work
 lint:
 	@go run ./scripts/check-newlines
 	@test -z "$$(gofmt -l .)" || (echo "Неотформатированные файлы:"; gofmt -l .; exit 1)
-	GOWORK=$(TEST_WORKSPACE) go vet $(APP_PACKAGES) $(TEST_PACKAGES)
+	go vet ./...
 
 # Автоформатирование
 fmt:
@@ -18,11 +14,11 @@ fmt:
 
 # Запуск тестов (с проверкой гонок данных)
 test: test-integration-compile
-	GOWORK=$(TEST_WORKSPACE) go test -race $(APP_PACKAGES) $(TEST_PACKAGES)
+	go test -race ./...
 
 # Компиляция интеграционных тестов обязательна и не требует запущенных зависимостей.
 test-integration-compile:
-	GOWORK=$(TEST_WORKSPACE) go test -tags=integration -run '^$$' $(INTEGRATION_PACKAGES)
+	go test -tags=integration -run '^$$' $(INTEGRATION_PACKAGES)
 
 # Реальный прогон не должен молча пропускаться из-за отсутствующей конфигурации.
 test-integration:
@@ -30,18 +26,20 @@ test-integration:
 	@for name in AUTH_REDIS_TEST_URL POSTERS_TEST_DATABASE_URL AVATAR_TEST_DATABASE_URL PERSONS_TEST_DATABASE_URL MIGRATIONS_TEST_DATABASE_URL RELEASE_CALENDAR_TEST_DSN INTEGRATION_S3_ENDPOINT INTEGRATION_S3_BUCKET RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do \
 		test -n "$$(printenv $$name)" || { echo "Set $$name for integration tests"; exit 1; }; \
 	done
-	GOWORK=$(TEST_WORKSPACE) go test -race -count=1 -tags=integration $(INTEGRATION_PACKAGES)
+	go test -race -count=1 -tags=integration $(INTEGRATION_PACKAGES)
 
 cover:
 	bash scripts/coverage.sh
 
 mocks:
-	GOWORK=$(TEST_WORKSPACE) go generate .
+	go generate .
 
 api-gen:
-	GOWORK=$(TEST_WORKSPACE) go tool oapi-codegen -config oapi-codegen.yaml documentation.yaml
+	go tool oapi-codegen -config oapi-codegen.yaml documentation.yaml
 
 # Сборка приложения
+build: export GOOS := linux
+build: export CGO_ENABLED := 0
 build:
 	mkdir -p bin
 	go build -o bin/media-backfill ./cmd/media-backfill

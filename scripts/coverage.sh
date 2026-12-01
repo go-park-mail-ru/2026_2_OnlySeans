@@ -9,9 +9,7 @@ report="$out_dir/coverage.html"
 
 mkdir -p "$out_dir"
 
-export GOWORK="$PWD/go.work"
 source_packages=(./api-gateway/... ./services/... ./shared/...)
-test_packages=(./tests/api-gateway/... ./tests/auth/... ./tests/catalog/... ./tests/persons/... ./tests/user/... ./tests/shared/...)
 cover_packages=$(go list "${source_packages[@]}" | awk '
     $0 !~ /\/tests(\/|$)/ && $0 !~ /\/shared\/proto(\/|$)/ {
         printf "%s%s", separator, $0
@@ -19,7 +17,7 @@ cover_packages=$(go list "${source_packages[@]}" | awk '
     }
 ')
 
-go test "${source_packages[@]}" "${test_packages[@]}" -coverpkg="$cover_packages" -coverprofile="$profile"
+go test "${source_packages[@]}" -coverpkg="$cover_packages" -coverprofile="$profile"
 
 go tool cover -html="$profile" -o "$report"
 

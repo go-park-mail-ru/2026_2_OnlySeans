@@ -197,7 +197,7 @@ func TestPersonalFilmSearchUsesSessionAndListModes(t *testing.T) {
 	} {
 		t.Run(tc.query, func(t *testing.T) {
 			received = nil
-			r := httptest.NewRequest(http.MethodGet, openapi.MyFilmsPath+"?"+tc.query, nil)
+			r := httptest.NewRequest(http.MethodGet, router.MyFilmsPath+"?"+tc.query, nil)
 			if tc.account > 0 {
 				r = r.WithContext(middleware.ContextWithUserID(r.Context(), tc.account))
 			}

@@ -2,6 +2,8 @@ package middleware
 
 import (
 	"context"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 )
 
 type userIDCtxKey struct{}
@@ -17,11 +19,11 @@ func UserIDFromContext(ctx context.Context) (int64, bool) {
 
 type userRoleCtxKey struct{}
 
-func ContextWithRole(ctx context.Context, role string) context.Context {
+func ContextWithRole(ctx context.Context, role accountrole.Role) context.Context {
 	return context.WithValue(ctx, userRoleCtxKey{}, role)
 }
 
-func RoleFromContext(ctx context.Context) (string, bool) {
-	role, ok := ctx.Value(userRoleCtxKey{}).(string)
+func RoleFromContext(ctx context.Context) (accountrole.Role, bool) {
+	role, ok := ctx.Value(userRoleCtxKey{}).(accountrole.Role)
 	return role, ok
 }

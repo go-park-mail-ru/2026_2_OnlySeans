@@ -10,14 +10,10 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessioncookie"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessionpolicy"
-)
-
-const (
-	RoleAdmin  = "admin"
-	RoleEditor = "editor"
 )
 
 type Authenticator interface {
@@ -46,7 +42,7 @@ type sessionCheckResult struct {
 	err     error
 }
 
-func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (authclient.SessionInfo, error) {
+func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, allowRefresh bool) (authclient.SessionInfo, error) {
 	if cached, ok := r.Context().Value(sessionCheckKey{}).(sessionCheckResult); ok {
 		return cached.session, cached.err
 	}
@@ -65,7 +61,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		return authclient.SessionInfo{}, err
 	}
 
-	canSetCookie := r.URL.Path != "/api/logout" && session.RefreshSupported
+	canSetCookie := allowRefresh && session.RefreshSupported
 	renew := canSetCookie && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now())
 	if renew {
 		refreshed, refreshErr := m.authClient.RefreshSession(r.Context(), sessionID)
@@ -79,7 +75,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request) (a
 		}
 
 		session.UserID = refreshed.GetUserId()
-		session.Role = refreshed.GetRole()
+		session.Role = accountrole.Role(refreshed.GetRole())
 		session.ExpiresAt = refreshed.GetExpiresAt().AsTime()
 		session.LastRefreshedAt = refreshed.GetLastRefreshedAt().AsTime()
 	}
@@ -104,13 +100,7 @@ func (m *AuthMiddleware) OptionalAuthenticate(next http.Handler) http.Handler {
 			return
 		}
 
-		switch r.URL.Path {
-		case "/api/login", "/api/register", "/api/logout":
-			next.ServeHTTP(w, r)
-			return
-		}
-
-		session, err := m.checkSession(w, r)
+		session, err := m.checkSession(w, r, true)
 		ctx := context.WithValue(r.Context(), sessionCheckKey{}, sessionCheckResult{
 			session: session,
 			err:     err,
@@ -126,8 +116,16 @@ func (m *AuthMiddleware) OptionalAuthenticate(next http.Handler) http.Handler {
 }
 
 func (m *AuthMiddleware) Authenticate(next http.HandlerFunc) http.HandlerFunc {
+	return m.authenticate(next, true)
+}
+
+func (m *AuthMiddleware) AuthenticateWithoutRefresh(next http.HandlerFunc) http.HandlerFunc {
+	return m.authenticate(next, false)
+}
+
+func (m *AuthMiddleware) authenticate(next http.HandlerFunc, allowRefresh bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		session, err := m.checkSession(w, r)
+		session, err := m.checkSession(w, r, allowRefresh)
 		if errors.Is(err, authclient.ErrSessionNotFound) {
 			httpresponse.WriteErrorContext(r.Context(), w, http.StatusUnauthorized, ErrUnauthorized.Error(), m.appLogger)
 			return
@@ -165,7 +163,7 @@ func (m *AuthMiddleware) RequireAdmin(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		if role != RoleAdmin {
+		if role != accountrole.Admin {
 			l.WarnContext(ctx, "admin access forbidden", map[string]any{
 				"user_id": userID,
 				"method":  r.Method,
@@ -205,7 +203,7 @@ func (m *AuthMiddleware) RequireCatalogEditor(next http.HandlerFunc) http.Handle
 			return
 		}
 
-		if role != RoleAdmin && role != RoleEditor {
+		if !role.CanEditCatalog() {
 			l.WarnContext(ctx, "catalog modification forbidden", map[string]any{
 				"user_id": userID,
 				"method":  r.Method,
@@ -220,7 +218,7 @@ func (m *AuthMiddleware) RequireCatalogEditor(next http.HandlerFunc) http.Handle
 	}
 }
 
-func (m *AuthMiddleware) getUserRole(w http.ResponseWriter, r *http.Request, userID int64) (string, bool) {
+func (m *AuthMiddleware) getUserRole(w http.ResponseWriter, r *http.Request, userID int64) (accountrole.Role, bool) {
 	ctx := r.Context()
 	user, err := m.userClient.GetByID(ctx, userID)
 
@@ -247,5 +245,5 @@ func (m *AuthMiddleware) getUserRole(w http.ResponseWriter, r *http.Request, use
 		return "", false
 	}
 
-	return user.GetRole(), true
+	return accountrole.Role(user.GetRole()), true
 }

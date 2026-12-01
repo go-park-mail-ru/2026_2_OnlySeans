@@ -29,7 +29,7 @@ func NewProfileHandler(client userclient.UserClient, appLogger logger.Logger) *P
 	}
 }
 
-func (h *ProfileHandler) Get(w http.ResponseWriter, r *http.Request) {
+func (h *ProfileHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, ok := middleware.UserIDFromContext(ctx)
 
@@ -53,7 +53,7 @@ func (h *ProfileHandler) Get(w http.ResponseWriter, r *http.Request) {
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, toProfileResponse(profile), h.appLogger)
 }
 
-func (h *ProfileHandler) Update(w http.ResponseWriter, r *http.Request) {
+func (h *ProfileHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, ok := middleware.UserIDFromContext(ctx)
 
