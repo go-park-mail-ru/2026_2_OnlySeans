@@ -959,7 +959,7 @@
       "id": 108,
       "title": "Handler_SLI",
       "type": "table",
-      "description": "Доля ответов 2xx среди всех ответов по методу и маршруту за выбранный диапазон. Для маршрутов без запросов отображается эталон 100%.",
+      "description": "Доля ответов без 5xx среди всех ответов по методу и маршруту за выбранный диапазон. Для маршрутов без запросов отображается эталон 100%.",
       "datasource": {
         "type": "prometheus",
         "uid": "onlyseans-prometheus"
@@ -995,7 +995,7 @@
             "uid": "onlyseans-prometheus"
           },
           "editorMode": "code",
-          "expr": "100 * (sum by (method, route) (increase(HTTP_requests_total{job=\"backend\",status=~\"2..\"}[$__range])) or (0 * sum by (method, route) (increase(HTTP_requests_total{job=\"backend\"}[$__range])))) / (sum by (method, route) (increase(HTTP_requests_total{job=\"backend\"}[$__range])) > 0)\nor on (method, route)\n(100 + sum by (method, route) (\n  label_replace(label_replace((\n    label_replace(vector(0), \"handler\", \"POST /api/register\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/login\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/logout\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/avatar\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/avatar\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/me/avatar\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/avatars\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/avatars/{filename}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/films/{id}/poster\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/poster\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/films/{id}/poster\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/genres\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/films\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/films/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/films/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/collections\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/collections/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/releases\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/releases/featured\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/releases\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PATCH /api/films/{id}/releases\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/release-subscriptions\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/release-subscriptions/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/me/release-subscriptions/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/notifications\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/notifications/{id}/read\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/admin/analytics/genres\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/admin/analytics/genres/{slug}/age\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/reviews\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/films/{id}/reviews\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/reviews/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/reviews/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/authorised\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/rating\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/films/{id}/rating\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/films/{id}/rating\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/collections/{id}/ratings\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/persons\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/persons/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/persons\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/persons/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/persons/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/library\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/library/lists/{list}/{film}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/preferences\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/preferences\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/profile\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/profile\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/rating/me\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/people\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/people/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /static/{key:.*}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/search/suggest\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/search/films\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/search/persons\", \"\", \"\")\n  ), \"method\", \"$1\", \"handler\", \"([^ ]+) (.*)\"), \"route\", \"$2\", \"handler\", \"([^ ]+) (.*)\")\n))",
+          "expr": "100 * (sum by (method, route) (increase(HTTP_requests_total{job=\"backend\",status!~\"5..\"}[$__range])) or (0 * sum by (method, route) (increase(HTTP_requests_total{job=\"backend\"}[$__range])))) / (sum by (method, route) (increase(HTTP_requests_total{job=\"backend\"}[$__range])) > 0)\nor on (method, route)\n(100 + sum by (method, route) (\n  label_replace(label_replace((\n    label_replace(vector(0), \"handler\", \"POST /api/register\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/login\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/logout\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/avatar\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/avatar\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/me/avatar\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/avatars\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/avatars/{filename}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/films/{id}/poster\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/poster\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/films/{id}/poster\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/genres\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/films\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/films/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/films/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/collections\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/collections/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/releases\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/releases/featured\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/releases\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PATCH /api/films/{id}/releases\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/release-subscriptions\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/release-subscriptions/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/me/release-subscriptions/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/notifications\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/notifications/{id}/read\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/admin/analytics/genres\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/admin/analytics/genres/{slug}/age\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/reviews\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/films/{id}/reviews\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/reviews/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/reviews/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/authorised\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/rating\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/films/{id}/rating\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/films/{id}/rating\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/collections/{id}/ratings\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/persons\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/persons/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"POST /api/persons\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/persons/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"DELETE /api/persons/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/library\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/library/lists/{list}/{film}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/preferences\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/preferences\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/me/profile\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me/profile\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"PUT /api/me\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/rating/me\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/films/{id}/people\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/people/{id}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /static/{key:.*}\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/search/suggest\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/search/films\", \"\", \"\")\n    or label_replace(vector(0), \"handler\", \"GET /api/search/persons\", \"\", \"\")\n  ), \"method\", \"$1\", \"handler\", \"([^ ]+) (.*)\"), \"route\", \"$2\", \"handler\", \"([^ ]+) (.*)\")\n))",
           "legendFormat": "",
           "range": false,
           "instant": true,
@@ -2401,6 +2401,391 @@
       }
     },
     {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 60
+      },
+      "id": 174,
+      "panels": [
+        {
+          "id": 175,
+          "title": "RPS",
+          "type": "timeseries",
+          "description": "Запросы в секунду по маршрутам поиска.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onlyseans-prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 61
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: RPS",
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "onlyseans-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum by (route) (rate(HTTP_requests_total{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\"}[$__rate_interval]))\nor on (route) (\n  label_replace(vector(0), \"route\", \"/api/search/suggest\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/search/films\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/search/persons\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/me/search/films\", \"\", \"\")\n)",
+              "legendFormat": "{{route}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ]
+        },
+        {
+          "id": 176,
+          "title": "HTTP-ответы по кодам",
+          "type": "timeseries",
+          "description": "Запросы в секунду по маршруту и коду ответа.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onlyseans-prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "suffix: RPS",
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 10,
+                "showPoints": "never",
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "onlyseans-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum by (route, status) (rate(HTTP_requests_total{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\"}[$__rate_interval]))",
+              "legendFormat": "{{route}} · {{status}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ],
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 61
+          }
+        },
+        {
+          "id": 177,
+          "title": "p95 времени ответа",
+          "type": "timeseries",
+          "description": "95-й перцентиль времени ответа по маршрутам, в секундах.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onlyseans-prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 69
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "onlyseans-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "histogram_quantile(0.95, sum by (le, route) (rate(HTTP_requests_duration_bucket{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\"}[$__rate_interval]))) >= 0",
+              "legendFormat": "{{route}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ]
+        },
+        {
+          "id": 178,
+          "title": "Среднее время ответа",
+          "type": "timeseries",
+          "description": "Среднее время ответа по маршрутам, в секундах. Отображается при наличии запросов.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onlyseans-prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 69
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "color": {
+                "mode": "palette-classic"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "onlyseans-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum by (route) (rate(HTTP_requests_duration_sum{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\"}[$__rate_interval]))\n/ (sum by (route) (rate(HTTP_requests_duration_count{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\"}[$__rate_interval])) > 0)",
+              "legendFormat": "{{route}}",
+              "range": true,
+              "instant": false,
+              "format": "time_series"
+            }
+          ]
+        },
+        {
+          "id": 179,
+          "title": "Количество 5xx",
+          "type": "table",
+          "description": "Количество серверных ошибок по маршрутам за выбранный период.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onlyseans-prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 0,
+            "y": 77
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "decimals": 0
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Значение",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "onlyseans-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "sum by (route) (increase(HTTP_requests_total{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\", status=~\"5..\"}[$__range]))\nor on (route) (\n  label_replace(vector(0), \"route\", \"/api/search/suggest\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/search/films\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/search/persons\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/me/search/films\", \"\", \"\")\n)",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "route": "Маршрут",
+                  "Value": "Количество 5xx"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 180,
+          "title": "Доля ответов без 5xx",
+          "type": "table",
+          "description": "Доля ответов без серверных ошибок за выбранный период. Для маршрутов без запросов отображается 100%.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "onlyseans-prometheus"
+          },
+          "gridPos": {
+            "h": 8,
+            "w": 12,
+            "x": 12,
+            "y": 77
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percent",
+              "min": 0,
+              "max": 100
+            },
+            "overrides": []
+          },
+          "options": {
+            "showHeader": true,
+            "sortBy": [
+              {
+                "displayName": "Значение",
+                "desc": true
+              }
+            ]
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "onlyseans-prometheus"
+              },
+              "editorMode": "code",
+              "expr": "100 * (sum by (route) (increase(HTTP_requests_total{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\", status!~\"5..\"}[$__range])) or (0 * sum by (route) (increase(HTTP_requests_total{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\"}[$__range]))))\n/ (sum by (route) (increase(HTTP_requests_total{job=\"backend\", method=\"GET\", route=~\"/api/search/(suggest|films|persons)|/api/me/search/films\"}[$__range])) > 0)\nor on (route) (100 + (\n  label_replace(vector(0), \"route\", \"/api/search/suggest\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/search/films\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/search/persons\", \"\", \"\")\n  or label_replace(vector(0), \"route\", \"/api/me/search/films\", \"\", \"\")\n))",
+              "legendFormat": "",
+              "range": false,
+              "instant": true,
+              "format": "table"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                },
+                "renameByName": {
+                  "route": "Маршрут",
+                  "Value": "Доля ответов без 5xx"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "title": "Search handlers",
+      "type": "row"
+    },
+    {
       "id": 139,
       "title": "Бизнес-метрики",
       "type": "row",
@@ -2410,7 +2795,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 60
+        "y": 61
       }
     },
     {
@@ -2426,7 +2811,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 61
+        "y": 62
       },
       "fieldConfig": {
         "defaults": {
@@ -2478,7 +2863,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 61
+        "y": 62
       },
       "fieldConfig": {
         "defaults": {
@@ -2530,7 +2915,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 70
+        "y": 71
       },
       "fieldConfig": {
         "defaults": {
@@ -2595,7 +2980,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 70
+        "y": 71
       },
       "fieldConfig": {
         "defaults": {
@@ -2666,7 +3051,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 80
+            "y": 81
           },
           "fieldConfig": {
             "defaults": {
@@ -2718,7 +3103,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 80
+            "y": 81
           },
           "fieldConfig": {
             "defaults": {
@@ -2770,7 +3155,7 @@
             "h": 4,
             "w": 12,
             "x": 0,
-            "y": 88
+            "y": 89
           },
           "fieldConfig": {
             "defaults": {
@@ -2823,7 +3208,7 @@
             "h": 4,
             "w": 12,
             "x": 12,
-            "y": 88
+            "y": 89
           },
           "fieldConfig": {
             "defaults": {
@@ -2868,7 +3253,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 79
+        "y": 80
       }
     },
     {
@@ -2890,7 +3275,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 81
+            "y": 82
           },
           "fieldConfig": {
             "defaults": {
@@ -2942,7 +3327,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 81
+            "y": 82
           },
           "fieldConfig": {
             "defaults": {
@@ -2994,7 +3379,7 @@
             "h": 4,
             "w": 12,
             "x": 0,
-            "y": 89
+            "y": 90
           },
           "fieldConfig": {
             "defaults": {
@@ -3047,7 +3432,7 @@
             "h": 4,
             "w": 12,
             "x": 12,
-            "y": 89
+            "y": 90
           },
           "fieldConfig": {
             "defaults": {
@@ -3092,7 +3477,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 80
+        "y": 81
       }
     },
     {
@@ -3114,7 +3499,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 82
+            "y": 83
           },
           "fieldConfig": {
             "defaults": {
@@ -3166,7 +3551,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 82
+            "y": 83
           },
           "fieldConfig": {
             "defaults": {
@@ -3218,7 +3603,7 @@
             "h": 4,
             "w": 12,
             "x": 0,
-            "y": 90
+            "y": 91
           },
           "fieldConfig": {
             "defaults": {
@@ -3271,7 +3656,7 @@
             "h": 4,
             "w": 12,
             "x": 12,
-            "y": 90
+            "y": 91
           },
           "fieldConfig": {
             "defaults": {
@@ -3316,7 +3701,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 81
+        "y": 82
       }
     },
     {
@@ -3338,7 +3723,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 83
+            "y": 84
           },
           "fieldConfig": {
             "defaults": {
@@ -3390,7 +3775,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 83
+            "y": 84
           },
           "fieldConfig": {
             "defaults": {
@@ -3442,7 +3827,7 @@
             "h": 4,
             "w": 12,
             "x": 0,
-            "y": 91
+            "y": 92
           },
           "fieldConfig": {
             "defaults": {
@@ -3495,7 +3880,7 @@
             "h": 4,
             "w": 12,
             "x": 12,
-            "y": 91
+            "y": 92
           },
           "fieldConfig": {
             "defaults": {
@@ -3540,7 +3925,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 82
+        "y": 83
       }
     },
     {
@@ -3562,7 +3947,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 84
+            "y": 85
           },
           "fieldConfig": {
             "defaults": {
@@ -3614,7 +3999,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 84
+            "y": 85
           },
           "fieldConfig": {
             "defaults": {
@@ -3666,7 +4051,7 @@
             "h": 4,
             "w": 12,
             "x": 0,
-            "y": 92
+            "y": 93
           },
           "fieldConfig": {
             "defaults": {
@@ -3719,7 +4104,7 @@
             "h": 4,
             "w": 12,
             "x": 12,
-            "y": 92
+            "y": 93
           },
           "fieldConfig": {
             "defaults": {
@@ -3764,7 +4149,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 83
+        "y": 84
       }
     },
     {
@@ -3786,7 +4171,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 85
+            "y": 86
           },
           "fieldConfig": {
             "defaults": {
@@ -3838,7 +4223,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 85
+            "y": 86
           },
           "fieldConfig": {
             "defaults": {
@@ -3890,7 +4275,7 @@
             "h": 4,
             "w": 12,
             "x": 0,
-            "y": 93
+            "y": 94
           },
           "fieldConfig": {
             "defaults": {
@@ -3943,7 +4328,7 @@
             "h": 4,
             "w": 12,
             "x": 12,
-            "y": 93
+            "y": 94
           },
           "fieldConfig": {
             "defaults": {
@@ -3988,7 +4373,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 84
+        "y": 85
       }
     },
     {
@@ -4001,7 +4386,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 85
+        "y": 86
       }
     },
     {
@@ -4062,7 +4447,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 86
+        "y": 87
       }
     },
     {
@@ -4123,7 +4508,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 86
+        "y": 87
       }
     },
     {
@@ -4184,7 +4569,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 94
+        "y": 95
       }
     },
     {
@@ -4245,7 +4630,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 94
+        "y": 95
       }
     },
     {
@@ -4337,7 +4722,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 102
+        "y": 103
       }
     },
     {
@@ -4350,7 +4735,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 110
+        "y": 111
       }
     },
     {
@@ -4366,7 +4751,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 111
+        "y": 112
       },
       "fieldConfig": {
         "defaults": {
@@ -4427,7 +4812,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 111
+        "y": 112
       },
       "fieldConfig": {
         "defaults": {
@@ -4488,7 +4873,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 119
+        "y": 120
       },
       "fieldConfig": {
         "defaults": {
@@ -4549,7 +4934,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 119
+        "y": 120
       },
       "fieldConfig": {
         "defaults": {
@@ -4610,7 +4995,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 119
+        "y": 120
       },
       "fieldConfig": {
         "defaults": {
@@ -4729,7 +5114,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 127
+        "y": 128
       }
     },
     {
@@ -4790,7 +5175,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 127
+        "y": 128
       }
     },
     {
@@ -4851,7 +5236,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 135
+        "y": 136
       }
     },
     {
@@ -4912,7 +5297,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 135
+        "y": 136
       }
     },
     {
@@ -4925,7 +5310,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 143
+        "y": 144
       }
     },
     {
@@ -5033,7 +5418,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 144
+        "y": 145
       }
     },
     {
@@ -5166,7 +5551,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 144
+        "y": 145
       }
     },
     {
@@ -5253,7 +5638,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 152
+        "y": 153
       }
     },
     {
@@ -5315,7 +5700,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 152
+        "y": 153
       }
     },
     {
@@ -5376,7 +5761,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 160
+        "y": 161
       }
     },
     {
@@ -5437,7 +5822,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 160
+        "y": 161
       }
     }
   ],

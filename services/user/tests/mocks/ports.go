@@ -16,6 +16,42 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
+// MockBusinessMetrics is a mock of BusinessMetrics interface.
+type MockBusinessMetrics struct {
+	ctrl     *gomock.Controller
+	recorder *MockBusinessMetricsMockRecorder
+	isgomock struct{}
+}
+
+// MockBusinessMetricsMockRecorder is the mock recorder for MockBusinessMetrics.
+type MockBusinessMetricsMockRecorder struct {
+	mock *MockBusinessMetrics
+}
+
+// NewMockBusinessMetrics creates a new mock instance.
+func NewMockBusinessMetrics(ctrl *gomock.Controller) *MockBusinessMetrics {
+	mock := &MockBusinessMetrics{ctrl: ctrl}
+	mock.recorder = &MockBusinessMetricsMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockBusinessMetrics) EXPECT() *MockBusinessMetricsMockRecorder {
+	return m.recorder
+}
+
+// RecordBusinessOutcome mocks base method.
+func (m *MockBusinessMetrics) RecordBusinessOutcome(operation string, success bool) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "RecordBusinessOutcome", operation, success)
+}
+
+// RecordBusinessOutcome indicates an expected call of RecordBusinessOutcome.
+func (mr *MockBusinessMetricsMockRecorder) RecordBusinessOutcome(operation, success any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RecordBusinessOutcome", reflect.TypeOf((*MockBusinessMetrics)(nil).RecordBusinessOutcome), operation, success)
+}
+
 // MockPasswordHasher is a mock of PasswordHasher interface.
 type MockPasswordHasher struct {
 	ctrl     *gomock.Controller
@@ -93,6 +129,20 @@ func (m *MockFileStorage) EXPECT() *MockFileStorageMockRecorder {
 	return m.recorder
 }
 
+// CheckObject mocks base method.
+func (m *MockFileStorage) CheckObject(ctx context.Context, key string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CheckObject", ctx, key)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CheckObject indicates an expected call of CheckObject.
+func (mr *MockFileStorageMockRecorder) CheckObject(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CheckObject", reflect.TypeOf((*MockFileStorage)(nil).CheckObject), ctx, key)
+}
+
 // DeleteFile mocks base method.
 func (m *MockFileStorage) DeleteFile(ctx context.Context, key string) error {
 	m.ctrl.T.Helper()
@@ -105,21 +155,6 @@ func (m *MockFileStorage) DeleteFile(ctx context.Context, key string) error {
 func (mr *MockFileStorageMockRecorder) DeleteFile(ctx, key any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFile", reflect.TypeOf((*MockFileStorage)(nil).DeleteFile), ctx, key)
-}
-
-// GetURL mocks base method.
-func (m *MockFileStorage) GetURL(ctx context.Context, key string) (string, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetURL", ctx, key)
-	ret0, _ := ret[0].(string)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetURL indicates an expected call of GetURL.
-func (mr *MockFileStorageMockRecorder) GetURL(ctx, key any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetURL", reflect.TypeOf((*MockFileStorage)(nil).GetURL), ctx, key)
 }
 
 // UploadFile mocks base method.

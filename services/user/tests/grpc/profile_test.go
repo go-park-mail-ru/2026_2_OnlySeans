@@ -49,6 +49,7 @@ func TestGetProfile(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			profiles := mocks.NewMockProfileUseCase(gomock.NewController(t))
+			key := "posters/profile.png"
 			profile := &domain.Profile{
 				User: domain.User{
 					ID:        7,
@@ -58,8 +59,9 @@ func TestGetProfile(t *testing.T) {
 				Reviews: 3,
 				Favorites: []domain.ProfileFilm{
 					{
-						ID:    42,
-						Title: "Film",
+						ID:               42,
+						Title:            "Film",
+						PosterStorageKey: &key,
 					},
 				},
 			}
@@ -92,6 +94,7 @@ func TestGetProfile(t *testing.T) {
 			require.Len(t, response.Favorites, 1)
 			require.Equal(t, profile.Favorites[0].ID, response.Favorites[0].Id)
 			require.Equal(t, profile.Favorites[0].Title, response.Favorites[0].Title)
+			require.Equal(t, "/static/posters/profile.png", response.Favorites[0].GetPoster())
 		})
 	}
 }

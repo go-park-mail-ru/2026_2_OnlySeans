@@ -25,7 +25,7 @@ var (
 
 type PosterUseCase interface {
 	UploadPoster(ctx context.Context, input UploadPosterInput) (string, error)
-	GetPosterURL(ctx context.Context, filmID domain.FilmID) (string, error)
+	GetPoster(ctx context.Context, filmID domain.FilmID) (*domain.PosterFile, error)
 	DeletePoster(ctx context.Context, filmID domain.FilmID) error
 }
 
@@ -38,7 +38,6 @@ type UploadPosterInput struct {
 
 type PosterStorage interface {
 	Upload(ctx context.Context, key, contentType string, body io.ReadSeeker) error
-	GetURL(ctx context.Context, key string) (string, error)
 	Delete(ctx context.Context, key string) error
 }
 
@@ -148,34 +147,25 @@ func (u *posterUseCase) UploadPoster(ctx context.Context, input UploadPosterInpu
 	return filename, nil
 }
 
-func (u *posterUseCase) GetPosterURL(ctx context.Context, filmID domain.FilmID) (_ string, operationErr error) {
+func (u *posterUseCase) GetPoster(ctx context.Context, filmID domain.FilmID) (_ *domain.PosterFile, operationErr error) {
 	defer func() {
 		u.metrics.RecordBusinessOutcome("catalog.getPosterURL", operationErr == nil)
 	}()
 
 	if filmID <= 0 {
-		return "", ErrInvalidPosterFilmID
+		return nil, ErrInvalidPosterFilmID
 	}
 
 	poster, err := u.posters.GetPoster(ctx, filmID)
 	if err != nil {
-		return "", fmt.Errorf("get film poster: %w", err)
+		return nil, fmt.Errorf("get film poster: %w", err)
 	}
 
 	if poster == nil {
-		return "", domain.ErrFileNotFound
+		return nil, domain.ErrFileNotFound
 	}
 
-	if poster.ExternalURL != nil {
-		return *poster.ExternalURL, nil
-	}
-
-	url, err := u.storage.GetURL(ctx, poster.Filename)
-	if err != nil {
-		return "", fmt.Errorf("get poster URL: %w", err)
-	}
-
-	return url, nil
+	return poster, nil
 }
 
 func (u *posterUseCase) DeletePoster(ctx context.Context, filmID domain.FilmID) (operationErr error) {

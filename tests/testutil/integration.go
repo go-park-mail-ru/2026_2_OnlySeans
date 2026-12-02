@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+
 	shareds3 "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
@@ -35,6 +37,15 @@ func IntegrationDB(t *testing.T, env string) *sql.DB {
 
 func IntegrationS3(t *testing.T) (*shareds3.S3Storage, string) {
 	t.Helper()
+	client, bucket := IntegrationS3Client(t)
+	endpoint := os.Getenv("INTEGRATION_S3_ENDPOINT")
+	storage, err := shareds3.NewS3Storage(client, bucket, endpoint, 15*time.Minute, DiscardLogger(), "")
+	require.NoError(t, err)
+	return storage, bucket
+}
+
+func IntegrationS3Client(t *testing.T) (*s3.Client, string) {
+	t.Helper()
 	endpoint := os.Getenv("INTEGRATION_S3_ENDPOINT")
 	bucket := os.Getenv("INTEGRATION_S3_BUCKET")
 	access := os.Getenv("RUSTFS_ACCESS_KEY")
@@ -49,9 +60,7 @@ func IntegrationS3(t *testing.T) (*shareds3.S3Storage, string) {
 		SecretKey: secret,
 	})
 	require.NoError(t, err)
-	storage, err := shareds3.NewS3Storage(client, bucket, endpoint, 15*time.Minute, DiscardLogger(), "")
-	require.NoError(t, err)
-	return storage, bucket
+	return client, bucket
 }
 
 func IntegrationGRPC(t *testing.T, server *grpc.Server) *grpc.ClientConn {

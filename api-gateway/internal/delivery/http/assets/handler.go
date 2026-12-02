@@ -9,6 +9,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/gorilla/mux"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/avatarurl"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
 )
@@ -32,7 +33,10 @@ func isAllowedAssetKey(key string) bool {
 		return false
 	}
 
-	return strings.HasPrefix(key, "posters/") ||
+	return avatarurl.IsUnprefixedKey(key) ||
+		strings.HasPrefix(key, "poster/") ||
+		strings.HasPrefix(key, "posters/") ||
+		strings.HasPrefix(key, "avatar/") ||
 		strings.HasPrefix(key, "avatars/") ||
 		strings.HasPrefix(key, "collections/") ||
 		strings.HasPrefix(key, "person/") ||
@@ -48,6 +52,14 @@ func (h *Handler) GetAsset(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.serveObject(w, r, key, "public, max-age=3600")
+}
+
+func (h *Handler) ServePoster(w http.ResponseWriter, r *http.Request, key string) {
+	h.serveObject(w, r, key, "no-cache")
+}
+
+func (h *Handler) serveObject(w http.ResponseWriter, r *http.Request, key, cacheControl string) {
 	operation := storage.StartOperation(r.Context(), h.appLogger, "s3", "asset.get", map[string]any{
 		"bucket":      h.bucket,
 		"storage_key": key,
@@ -80,7 +92,7 @@ func (h *Handler) GetAsset(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", *object.ContentType)
 	}
 
-	w.Header().Set("Cache-Control", "public, max-age=3600")
+	w.Header().Set("Cache-Control", cacheControl)
 
 	if _, err := io.Copy(w, object.Body); err != nil {
 		operationErr = err

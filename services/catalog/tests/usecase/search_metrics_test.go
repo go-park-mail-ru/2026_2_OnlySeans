@@ -15,7 +15,7 @@ import (
 
 func TestFilmSearchRecordsValidationFailures(t *testing.T) {
 	appMetrics := metrics.New()
-	search := usecase.NewFilmSearchUseCase(nil, nil, nil, appMetrics)
+	search := usecase.NewFilmSearchUseCase(nil, nil, appMetrics)
 
 	_, err := search.SearchFilms(t.Context(), usecase.SearchFilmsInput{})
 	require.ErrorIs(t, err, searchquery.ErrInvalidInput)

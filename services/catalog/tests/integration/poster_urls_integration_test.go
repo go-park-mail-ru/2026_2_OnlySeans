@@ -12,17 +12,10 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	filmsservice "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
 )
-
-type integrationPosterSigner struct{}
-
-func (integrationPosterSigner) GetURL(_ context.Context, key string) (string, error) {
-	return "https://media.example.org/posters/" + key + "?signed=test", nil
-}
 
 func TestPostgresPosterURLSelection(t *testing.T) {
 	dsn := os.Getenv("POSTERS_TEST_DATABASE_URL")
@@ -53,31 +46,30 @@ func TestPostgresPosterURLSelection(t *testing.T) {
 	}
 	appLogger, err := logger.NewLogger(io.Discard, logger.LogLevelDebug, "json")
 	require.NoError(t, err)
-	filmsRepo := filmsservice.NewFilmRepo(db, appLogger)
-	repo, err := usecase.NewPosterURLReader(filmsRepo, filmsRepo, filmsRepo, integrationPosterSigner{})
-	require.NoError(t, err)
+	repo := filmsservice.NewFilmRepo(db, appLogger)
 	tests := []struct {
-		name  string
-		setup string
-		want  *string
+		name    string
+		setup   string
+		wantURL *string
+		wantKey *string
 	}{
 		{
 			name: "no poster",
 		},
 		{
-			name:  "main S3 poster chosen over backup",
-			setup: `INSERT INTO file VALUES (1, 'main.png', NULL), (2, 'backup.png', NULL); INSERT INTO film_file VALUES (9, 2, 'poster', 2), (9, 1, 'poster', 1)`,
-			want:  ptr("https://media.example.org/posters/main.png?signed=test"),
+			name:    "main S3 poster chosen over backup",
+			setup:   `INSERT INTO file VALUES (1, 'main.png', NULL), (2, 'backup.png', NULL); INSERT INTO film_file VALUES (9, 2, 'poster', 2), (9, 1, 'poster', 1)`,
+			wantKey: ptr("main.png"),
 		},
 		{
-			name:  "external URL takes priority over its storage key",
-			setup: `UPDATE file SET external_url = 'https://images.example.org/main.png' WHERE id = 1`,
-			want:  ptr("https://images.example.org/main.png"),
+			name:    "external URL takes priority over its storage key",
+			setup:   `UPDATE file SET external_url = 'https://images.example.org/main.png' WHERE id = 1`,
+			wantURL: ptr("https://images.example.org/main.png"),
 		},
 		{
-			name:  "replacement is visible on next read",
-			setup: `INSERT INTO file VALUES (3, 'replacement.png', NULL); UPDATE film_file SET file_id = 3 WHERE file_role = 'poster' AND sort_order = 1`,
-			want:  ptr("https://media.example.org/posters/replacement.png?signed=test"),
+			name:    "replacement is visible on next read",
+			setup:   `INSERT INTO file VALUES (3, 'replacement.png', NULL); UPDATE film_file SET file_id = 3 WHERE file_role = 'poster' AND sort_order = 1`,
+			wantKey: ptr("replacement.png"),
 		},
 	}
 	for _, tt := range tests {
@@ -88,15 +80,18 @@ func TestPostgresPosterURLSelection(t *testing.T) {
 			}
 			film, err := repo.GetFilmByID(ctx, domain.FilmID(9))
 			require.NoError(t, err)
-			require.Equal(t, tt.want, film.PosterURL)
+			require.Equal(t, tt.wantURL, film.PosterURL)
+			require.Equal(t, tt.wantKey, film.PosterStorageKey)
 			list, total, err := repo.ListFilms(ctx, 20, 0)
 			require.NoError(t, err)
 			require.Equal(t, 1, total)
-			require.Equal(t, tt.want, list[0].PosterURL)
+			require.Equal(t, tt.wantURL, list[0].PosterURL)
+			require.Equal(t, tt.wantKey, list[0].PosterStorageKey)
 			collection, total, err := repo.ListCollectionFilms(ctx, 5, 20, 0)
 			require.NoError(t, err)
 			require.Equal(t, 1, total)
-			require.Equal(t, tt.want, collection[0].PosterURL)
+			require.Equal(t, tt.wantURL, collection[0].PosterURL)
+			require.Equal(t, tt.wantKey, collection[0].PosterStorageKey)
 		})
 	}
 }

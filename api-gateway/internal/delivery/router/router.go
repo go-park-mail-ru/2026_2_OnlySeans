@@ -63,6 +63,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if postersHandler := handlers.Posters; postersHandler != nil {
 		r.HandleFunc("/api/films/{id}/poster", middleware.WrapMiddlewares(postersHandler.UploadPoster, adminMiddlewares)).Methods(http.MethodPost)
 		r.HandleFunc("/api/films/{id}/poster", postersHandler.GetPoster).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}/poster/image", postersHandler.GetPosterImage).Methods(http.MethodGet)
 		r.HandleFunc("/api/films/{id}/poster", middleware.WrapMiddlewares(postersHandler.DeletePoster, adminMiddlewares)).Methods(http.MethodDelete)
 	}
 

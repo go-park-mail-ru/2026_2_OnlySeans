@@ -61,15 +61,8 @@ func TestGetAvatarURLByFilename(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			storage := mocks.NewMockFileStorage(ctrl)
 			hasher := mocks.NewMockPasswordHasher(ctrl)
-			url := "https://media.example/avatar"
-
 			if tt.key != "" {
-				storedURL := url
-				if tt.storageErr != nil {
-					storedURL = ""
-				}
-
-				storage.EXPECT().GetURL(t.Context(), tt.key).Return(storedURL, tt.storageErr)
+				storage.EXPECT().CheckObject(t.Context(), tt.key).Return(tt.storageErr)
 			}
 
 			uc := usecase.NewUserUseCase(nil, nil, storage, hasher, nil, metrics.New())
@@ -79,7 +72,7 @@ func TestGetAvatarURLByFilename(t *testing.T) {
 			if tt.wantErr != nil {
 				require.Empty(t, got)
 			} else {
-				require.Equal(t, url, got)
+				require.Equal(t, "/static/"+tt.key, got)
 			}
 		})
 	}

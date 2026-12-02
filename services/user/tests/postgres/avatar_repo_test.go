@@ -147,9 +147,9 @@ func TestPostgresAvatarRepoGet(t *testing.T) {
 			case tt.queryErr != nil:
 				query.WillReturnError(tt.queryErr)
 			case tt.missingAvatar:
-				query.WillReturnRows(sqlmock.NewRows([]string{"key", "type", "size"}).AddRow(nil, nil, nil))
+				query.WillReturnRows(sqlmock.NewRows([]string{"key", "type", "size", "url"}).AddRow(nil, nil, nil, nil))
 			default:
-				query.WillReturnRows(sqlmock.NewRows([]string{"key", "type", "size"}).AddRow("avatar.png", "image/png", 123))
+				query.WillReturnRows(sqlmock.NewRows([]string{"key", "type", "size", "url"}).AddRow("avatar.png", "image/png", 123, nil))
 			}
 
 			file, err := repo.GetAvatar(t.Context(), 7)

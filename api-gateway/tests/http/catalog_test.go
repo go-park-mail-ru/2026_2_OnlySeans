@@ -157,7 +157,12 @@ func testGateway(t *testing.T, expected []rpcExpectation, role accountrole.Role)
 	require.NoError(t, err)
 	ratings, err := ratingshttp.NewHandler(client, appLogger)
 	require.NoError(t, err)
-	posters, err := fileshttp.NewPosterHandler(client, 5<<20, appLogger)
+	posters, err := fileshttp.NewPosterHandler(client, func(w http.ResponseWriter, _ *http.Request, key string) {
+		require.Equal(t, "posters/object.png", key)
+		w.Header().Set("Content-Type", "image/png")
+		_, err := io.WriteString(w, "mock image bytes")
+		require.NoError(t, err)
+	}, 5<<20, appLogger)
 	require.NoError(t, err)
 	people, err := personshttp.NewCatalogHandler(personStub{}, films, appLogger)
 	require.NoError(t, err)
@@ -231,6 +236,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		rpc         []rpcExpectation
 		status      int
 		json        string
+		rawResponse string
 	}{
 		{
 			name:   "film cards",
@@ -628,6 +634,19 @@ func TestCatalogHTTPContract(t *testing.T) {
 			json:   `{"url":"https://example.com/poster.png"}`,
 		},
 		{
+			name:      "get stored poster image without authentication",
+			method:    http.MethodGet,
+			path:      "/api/films/42/poster/image",
+			anonymous: true,
+			rpc: []rpcExpectation{{
+				method:   "GetPosterURL",
+				request:  &pb.GetPosterURLRequest{FilmId: 42},
+				response: &pb.GetPosterURLResponse{Url: "/static/posters/object.png", StorageKey: "posters/object.png"},
+			}},
+			status:      200,
+			rawResponse: "mock image bytes",
+		},
+		{
 			name:   "delete poster",
 			method: http.MethodDelete,
 			path:   "/api/films/42/poster",
@@ -854,7 +873,10 @@ func TestCatalogHTTPContract(t *testing.T) {
 			handler.ServeHTTP(response, request)
 			require.Equal(t, tc.status, response.Code, response.Body.String())
 
-			if tc.json == "" {
+			if tc.rawResponse != "" {
+				require.Equal(t, "image/png", response.Header().Get("Content-Type"))
+				require.Equal(t, tc.rawResponse, response.Body.String())
+			} else if tc.json == "" {
 				require.Empty(t, response.Body.String())
 			} else {
 				require.JSONEq(t, tc.json, response.Body.String())

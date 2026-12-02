@@ -10,10 +10,16 @@ import (
 )
 
 type FileStorage struct {
-	storage shareds3.FileStorage
+	storage avatarStorage
 }
 
-func NewFileStorage(storage shareds3.FileStorage) *FileStorage {
+type avatarStorage interface {
+	UploadFile(ctx context.Context, key, contentType string, data []byte) error
+	CheckObject(ctx context.Context, key string) error
+	DeleteFile(ctx context.Context, key string) error
+}
+
+func NewFileStorage(storage avatarStorage) *FileStorage {
 	return &FileStorage{
 		storage: storage,
 	}
@@ -27,13 +33,13 @@ func (s *FileStorage) UploadFile(
 	return s.storage.UploadFile(ctx, key, contentType, data)
 }
 
-func (s *FileStorage) GetURL(ctx context.Context, key string) (string, error) {
-	url, err := s.storage.GetURL(ctx, key)
+func (s *FileStorage) CheckObject(ctx context.Context, key string) error {
+	err := s.storage.CheckObject(ctx, key)
 	if errors.Is(err, shareds3.ErrFileNotFound) {
-		return "", fmt.Errorf("get file URL: %w: %w", domain.ErrFileNotFound, err)
+		return fmt.Errorf("check avatar object: %w: %w", domain.ErrFileNotFound, err)
 	}
 
-	return url, err
+	return err
 }
 
 func (s *FileStorage) DeleteFile(ctx context.Context, key string) error {

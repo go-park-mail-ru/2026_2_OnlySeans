@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/posterurl"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
 
@@ -38,14 +39,20 @@ func (h *CatalogHandler) GetPosterURL(ctx context.Context, req *pb.GetPosterURLR
 		return nil, missingRequest()
 	}
 
-	url, err := h.posters.GetPosterURL(ctx, domain.FilmID(req.GetFilmId()))
+	poster, err := h.posters.GetPoster(ctx, domain.FilmID(req.GetFilmId()))
 	if err != nil {
 		return nil, toGRPCError(err)
 	}
 
-	return &pb.GetPosterURLResponse{
-		Url: url,
-	}, nil
+	url := posterurl.ForFilm(poster.ExternalURL, &poster.Filename)
+	if url == nil {
+		return nil, toGRPCError(domain.ErrFileNotFound)
+	}
+	result := &pb.GetPosterURLResponse{Url: *url}
+	if poster.ExternalURL == nil || *poster.ExternalURL == "" {
+		result.StorageKey = poster.Filename
+	}
+	return result, nil
 }
 
 func (h *CatalogHandler) DeletePoster(ctx context.Context, req *pb.DeletePosterRequest) (*emptypb.Empty, error) {

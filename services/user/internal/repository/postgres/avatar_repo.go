@@ -29,7 +29,7 @@ const (
 	`
 
 	getAvatarQuery = `
-		SELECT f.storage_key, f.mime_type, f.size_bytes
+		SELECT f.storage_key, f.mime_type, f.size_bytes, f.external_url
 		FROM account AS a
 		LEFT JOIN file AS f ON f.id = a.avatar_file_id
 		WHERE a.id = $1 AND a.deleted_at IS NULL
@@ -122,10 +122,10 @@ func (r *PostgresAvatarRepo) GetAvatar(ctx context.Context, userID int64) (_ *do
 		operation.Finish(operationErr)
 	}()
 
-	var filename, contentType sql.NullString
+	var filename, contentType, externalURL sql.NullString
 	var size sql.NullInt64
 
-	err := r.db.QueryRowContext(ctx, getAvatarQuery, userID).Scan(&filename, &contentType, &size)
+	err := r.db.QueryRowContext(ctx, getAvatarQuery, userID).Scan(&filename, &contentType, &size, &externalURL)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrUserNotFound
 	}
@@ -134,12 +134,13 @@ func (r *PostgresAvatarRepo) GetAvatar(ctx context.Context, userID int64) (_ *do
 		return nil, fmt.Errorf("get account avatar: %w", err)
 	}
 
-	if !filename.Valid {
+	if !filename.Valid && !externalURL.Valid {
 		return nil, domain.ErrAvatarNotFound
 	}
 
 	return &domain.AvatarFile{
 		Filename:    filename.String,
+		ExternalURL: externalURL.String,
 		ContentType: contentType.String,
 		Size:        size.Int64,
 	}, nil

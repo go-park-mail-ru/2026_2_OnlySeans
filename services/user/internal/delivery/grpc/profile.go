@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/posterurl"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -88,7 +89,7 @@ func toProtoProfileFilms(films []domain.ProfileFilm) []*pb.ProfileFilm {
 			Type:     film.Type,
 			AgeLimit: film.AgeLimit,
 			Genres:   film.Genres,
-			Poster:   film.PosterURL,
+			Poster:   posterurl.ForFilm(film.PosterURL, film.PosterStorageKey),
 			Average:  film.Average,
 			Score:    film.Score,
 		}

@@ -37,7 +37,7 @@ func TestCurrentAvatarAbsence(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			storage := mocks.NewMockFileStorage(gomock.NewController(t))
 			if tt.avatar.file != nil {
-				storage.EXPECT().GetURL(t.Context(), tt.avatar.file.Filename).Return("", domain.ErrFileNotFound)
+				storage.EXPECT().CheckObject(t.Context(), tt.avatar.file.Filename).Return(domain.ErrFileNotFound)
 			}
 			users := usecase.NewUserUseCase(nil, tt.avatar, storage, nil, nil, metrics.New())
 			url, err := users.GetAvatarURL(t.Context(), 1)

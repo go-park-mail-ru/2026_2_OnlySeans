@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/avatarurl"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/imageutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/utils"
@@ -185,13 +187,13 @@ func (u *userUseCase) GetAvatarURL(ctx context.Context, userID int64) (_ string,
 		return "", err
 	}
 
+	if avatar.ExternalURL != "" {
+		return avatar.ExternalURL, nil
+	}
 	return u.getAvatarURL(ctx, avatar.Filename)
 }
 
-var (
-	avatarFilenamePattern         = regexp.MustCompile(`^[0-9a-f]{32}\.(jpg|png)$`)
-	prefixedAvatarFilenamePattern = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpeg|png|gif)$`)
-)
+var prefixedAvatarFilenamePattern = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpeg|png|gif)$`)
 
 func (u *userUseCase) GetAvatarURLByFilename(ctx context.Context, filename string) (_ string, operationErr error) {
 	defer func() {
@@ -199,7 +201,7 @@ func (u *userUseCase) GetAvatarURLByFilename(ctx context.Context, filename strin
 	}()
 
 	switch {
-	case avatarFilenamePattern.MatchString(filename):
+	case avatarurl.IsUnprefixedKey(filename):
 		return u.getAvatarURL(ctx, filename)
 	case prefixedAvatarFilenamePattern.MatchString(filename):
 		return u.getAvatarURL(ctx, "avatars/"+filename)
@@ -209,12 +211,16 @@ func (u *userUseCase) GetAvatarURLByFilename(ctx context.Context, filename strin
 }
 
 func (u *userUseCase) getAvatarURL(ctx context.Context, key string) (string, error) {
-	url, err := u.fileStorage.GetURL(ctx, key)
+	err := u.fileStorage.CheckObject(ctx, key)
 	if errors.Is(err, domain.ErrFileNotFound) {
 		return "", domain.ErrAvatarNotFound
 	}
 
-	return url, err
+	if err != nil {
+		return "", err
+	}
+	path := url.URL{Path: "/static/" + key}
+	return path.String(), nil
 }
 
 func (u *userUseCase) UpdateAvatar(ctx context.Context, userID int64, imageData []byte) (_ string, operationErr error) {

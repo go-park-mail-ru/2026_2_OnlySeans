@@ -218,8 +218,9 @@ func (s *catalogStub) UploadPoster(_ context.Context, input usecase.UploadPoster
 	return "poster.png", s.check("UploadPoster", input.UserID == 7 && input.FilmID == 42 && input.Size == int64(len(s.imageData)) && bytes.Equal(data, s.imageData))
 }
 
-func (s *catalogStub) GetPosterURL(_ context.Context, film domain.FilmID) (string, error) {
-	return "https://example.com/poster.png", s.check("GetPosterURL", film == 42)
+func (s *catalogStub) GetPoster(_ context.Context, film domain.FilmID) (*domain.PosterFile, error) {
+	url := "https://example.com/poster.png"
+	return &domain.PosterFile{ExternalURL: &url}, s.check("GetPosterURL", film == 42)
 }
 
 func (s *catalogStub) DeletePoster(_ context.Context, film domain.FilmID) error {

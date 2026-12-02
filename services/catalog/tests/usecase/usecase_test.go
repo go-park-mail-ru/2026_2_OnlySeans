@@ -94,7 +94,6 @@ func (s posterStub) GetPoster(ctx context.Context, id domain.FilmID) (*domain.Po
 type storageStub struct {
 	upload func(context.Context, string, string, io.ReadSeeker) error
 	delete func(context.Context, string) error
-	get    func(context.Context, string) (string, error)
 }
 
 func (s storageStub) Upload(ctx context.Context, key, contentType string, body io.ReadSeeker) error {
@@ -103,10 +102,6 @@ func (s storageStub) Upload(ctx context.Context, key, contentType string, body i
 
 func (s storageStub) Delete(ctx context.Context, key string) error {
 	return s.delete(ctx, key)
-}
-
-func (s storageStub) GetURL(ctx context.Context, key string) (string, error) {
-	return s.get(ctx, key)
 }
 
 func TestPaginationRejectsInvalidValuesBeforeRepositoryCall(t *testing.T) {
@@ -783,86 +778,6 @@ func TestPosterUploadCleanup(t *testing.T) {
 
 			if deleted != tc.wantDelete {
 				t.Fatalf("delete = %v, want %v", deleted, tc.wantDelete)
-			}
-		})
-	}
-}
-
-func TestPosterURLReaderDoesNotMutateRepositoryData(t *testing.T) {
-	cases := []struct {
-		name       string
-		storageErr error
-		wantURL    string
-		want       error
-	}{
-		{
-			name:    "signed URL",
-			wantURL: "signed-url",
-		},
-		{
-			name:       "missing object",
-			storageErr: domain.ErrFileNotFound,
-		},
-		{
-			name:       "storage failure",
-			storageErr: context.DeadlineExceeded,
-			want:       context.DeadlineExceeded,
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			key := "poster.png"
-			external := "https://example.com/poster.png"
-			films := []domain.Film{{
-				ID:               1,
-				PosterStorageKey: &key,
-			}, {
-				ID:        2,
-				PosterURL: &external,
-			}}
-			repo := filmStub{
-				list: func(context.Context, int, int) ([]domain.Film, int, error) {
-					return films, 2, nil
-				},
-			}
-			storage := storageStub{
-				get: func(_ context.Context, name string) (string, error) {
-					if name != key {
-						t.Fatalf("key = %q", name)
-					}
-					return "signed-url", tc.storageErr
-				},
-			}
-
-			reader, err := usecase.NewPosterURLReader(repo, repo, collectionStub{}, storage)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			result, total, err := reader.ListFilms(t.Context(), 20, 0)
-			if !errors.Is(err, tc.want) {
-				t.Fatalf("URL error = %v, want %v", err, tc.want)
-			}
-
-			if films[0].PosterURL != nil {
-				t.Fatal("repository data changed")
-			}
-
-			if tc.want != nil {
-				return
-			}
-
-			if total != 2 || len(result) != 2 || result[1].PosterURL != &external {
-				t.Fatalf("films = %+v, total = %d", result, total)
-			}
-
-			if tc.wantURL == "" {
-				if result[0].PosterURL != nil {
-					t.Fatal("missing object received a URL")
-				}
-			} else if result[0].PosterURL == nil || *result[0].PosterURL != tc.wantURL {
-				t.Fatalf("URL = %v, want %q", result[0].PosterURL, tc.wantURL)
 			}
 		})
 	}

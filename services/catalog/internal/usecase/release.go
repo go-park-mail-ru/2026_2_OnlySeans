@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -17,16 +16,14 @@ const (
 )
 
 type ReleaseUseCase struct {
-	repo    repository.ReleaseRepository
-	posters PosterURLStorage
-	now     func() time.Time
+	repo repository.ReleaseRepository
+	now  func() time.Time
 }
 
-func NewReleaseUseCase(repo repository.ReleaseRepository, posters PosterURLStorage) *ReleaseUseCase {
+func NewReleaseUseCase(repo repository.ReleaseRepository) *ReleaseUseCase {
 	return &ReleaseUseCase{
-		repo:    repo,
-		posters: posters,
-		now:     time.Now,
+		repo: repo,
+		now:  time.Now,
 	}
 }
 
@@ -75,33 +72,6 @@ func (u *ReleaseUseCase) List(ctx context.Context, f domain.ReleaseFilter, user 
 	items, total, err := u.repo.List(ctx, f, user)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list releases: %w", err)
-	}
-
-	urls := map[string]*string{}
-
-	for i := range items {
-		film := &items[i].Film
-		if film.PosterURL == nil && film.PosterStorageKey != nil && u.posters != nil {
-			key := *film.PosterStorageKey
-			url, ok := urls[key]
-
-			if !ok {
-				value, urlErr := u.posters.GetURL(ctx, key)
-				if errors.Is(urlErr, domain.ErrFileNotFound) {
-					urls[key] = nil
-					continue
-				}
-
-				if urlErr != nil {
-					return nil, 0, fmt.Errorf("release poster URL: %w", urlErr)
-				}
-
-				url = &value
-				urls[key] = url
-			}
-
-			film.PosterURL = url
-		}
 	}
 
 	return items, total, nil

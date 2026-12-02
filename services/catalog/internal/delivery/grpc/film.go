@@ -7,6 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/posterurl"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
 
@@ -184,7 +185,7 @@ func toProtoFilm(film domain.Film) *pb.Film {
 		DurationMin:   duration,
 		AgeLimit:      int32(film.AgeLimit),
 		Description:   film.Description,
-		PosterUrl:     film.PosterURL,
+		PosterUrl:     posterurl.ForFilm(film.PosterURL, film.PosterStorageKey),
 		TrailerUrl:    film.TrailerURL,
 		Genres:        genres,
 	}

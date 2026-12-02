@@ -44,6 +44,7 @@ type filesHandler interface {
 type postersHandler interface {
 	UploadPoster(http.ResponseWriter, *http.Request)
 	GetPoster(http.ResponseWriter, *http.Request)
+	GetPosterImage(http.ResponseWriter, *http.Request)
 	DeletePoster(http.ResponseWriter, *http.Request)
 }
 

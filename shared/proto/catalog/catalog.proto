@@ -254,6 +254,7 @@ message GetPosterURLRequest {
 
 message GetPosterURLResponse {
     string url = 1;
+    string storage_key = 2;
 }
 
 message DeletePosterRequest {

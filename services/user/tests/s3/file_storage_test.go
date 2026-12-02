@@ -14,20 +14,16 @@ import (
 	shareds3 "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
 )
 
-func TestGetURL(t *testing.T) {
+func TestCheckObject(t *testing.T) {
 	failure := errors.New("storage unavailable")
 
 	tests := []struct {
 		name       string
-		storageURL string
 		storageErr error
-		wantURL    string
 		wantErr    error
 	}{
 		{
-			name:       "signed URL",
-			storageURL: "https://media.example/avatar?signature=private",
-			wantURL:    "https://media.example/avatar?signature=private",
+			name: "object exists",
 		},
 		{
 			name:       "missing file",
@@ -49,10 +45,9 @@ func TestGetURL(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			storage := mocks.NewMockFileStorage(gomock.NewController(t))
-			storage.EXPECT().GetURL(t.Context(), "avatar.png").Return(tt.storageURL, tt.storageErr)
+			storage.EXPECT().CheckObject(t.Context(), "avatar.png").Return(tt.storageErr)
 			adapter := users3.NewFileStorage(storage)
-			url, err := adapter.GetURL(t.Context(), "avatar.png")
-			require.Equal(t, tt.wantURL, url)
+			err := adapter.CheckObject(t.Context(), "avatar.png")
 			require.ErrorIs(t, err, tt.wantErr)
 			require.ErrorIs(t, err, tt.storageErr)
 		})

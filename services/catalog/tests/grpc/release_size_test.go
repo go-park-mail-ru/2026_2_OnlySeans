@@ -27,7 +27,7 @@ func TestMaximumReleasePageOmitsLongDescriptions(t *testing.T) {
 
 	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
 	repo.EXPECT().List(gomock.Any(), gomock.Any(), int64(0)).Return(releases, int64(len(releases)), nil)
-	handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo, nil))
+	handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo))
 	result, err := handler.ListReleases(t.Context(), &pb.ListReleasesRequest{
 		From:  "2026-12-01",
 		To:    "2027-01-01",

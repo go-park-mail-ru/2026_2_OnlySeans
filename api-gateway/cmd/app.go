@@ -144,7 +144,7 @@ func run(ctx context.Context) error {
 	libraryHandler := libraryhttp.NewHandler(catalogClient, appLogger)
 	personalRatingHandler := ratingshttp.NewMyRatingHandler(catalogClient, appLogger)
 
-	postersHandler, err := fileshttp.NewPosterHandler(catalogClient, cfg.HTTP.MaxPosterSize, appLogger)
+	postersHandler, err := fileshttp.NewPosterHandler(catalogClient, assetsHandler.ServePoster, cfg.HTTP.MaxPosterSize, appLogger)
 	if err != nil {
 		return fmt.Errorf("create posters handler: %w", err)
 	}

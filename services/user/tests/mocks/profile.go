@@ -17,45 +17,6 @@ import (
 	gomock "go.uber.org/mock/gomock"
 )
 
-// MockProfilePosterStorage is a mock of ProfilePosterStorage interface.
-type MockProfilePosterStorage struct {
-	ctrl     *gomock.Controller
-	recorder *MockProfilePosterStorageMockRecorder
-	isgomock struct{}
-}
-
-// MockProfilePosterStorageMockRecorder is the mock recorder for MockProfilePosterStorage.
-type MockProfilePosterStorageMockRecorder struct {
-	mock *MockProfilePosterStorage
-}
-
-// NewMockProfilePosterStorage creates a new mock instance.
-func NewMockProfilePosterStorage(ctrl *gomock.Controller) *MockProfilePosterStorage {
-	mock := &MockProfilePosterStorage{ctrl: ctrl}
-	mock.recorder = &MockProfilePosterStorageMockRecorder{mock}
-	return mock
-}
-
-// EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockProfilePosterStorage) EXPECT() *MockProfilePosterStorageMockRecorder {
-	return m.recorder
-}
-
-// GetURL mocks base method.
-func (m *MockProfilePosterStorage) GetURL(ctx context.Context, key string) (string, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetURL", ctx, key)
-	ret0, _ := ret[0].(string)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetURL indicates an expected call of GetURL.
-func (mr *MockProfilePosterStorageMockRecorder) GetURL(ctx, key any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetURL", reflect.TypeOf((*MockProfilePosterStorage)(nil).GetURL), ctx, key)
-}
-
 // MockProfileUseCase is a mock of ProfileUseCase interface.
 type MockProfileUseCase struct {
 	ctrl     *gomock.Controller

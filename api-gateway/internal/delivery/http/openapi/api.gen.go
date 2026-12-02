@@ -722,7 +722,7 @@ type AuthResponse struct {
 
 // AvatarURLResponse defines model for AvatarURLResponse.
 type AvatarURLResponse struct {
-	// Url Подписанная ссылка на чтение объекта из S3. Действует 15 минут.
+	// Url Путь /static/<ключ> на API Gateway или внешний URL аватара.
 	Url string `json:"url"`
 }
 
@@ -841,12 +841,8 @@ type Film struct {
 	Id            int64        `json:"id"`
 	OriginalTitle *string      `json:"original_title,omitempty"`
 
-	// PosterUrl Для файла в приватном bucket posters — временная подписанная ссылка RustFS,
-	// создаваемая при чтении фильма, списка или состава подборки.
-	// Срок действия задаётся s3.avatar_url_lifetime (по умолчанию 15 минут).
-	// Для обновления истёкшей ссылки нужно повторно запросить фильм или список.
-	// Внешний external_url возвращается без изменений. При отсутствии постера
-	// или объекта в RustFS поле отсутствует.
+	// PosterUrl Для постера в RustFS возвращается путь /static/<ключ>.
+	// Внешний external_url возвращается без изменений. Если постер не привязан, поле отсутствует.
 	PosterUrl   *string `json:"poster_url,omitempty"`
 	ReleaseYear int32   `json:"release_year"`
 	Title       string  `json:"title"`

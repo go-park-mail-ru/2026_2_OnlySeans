@@ -118,7 +118,7 @@ paths:
       description: |-
         ID пользователя берётся из сессии. Возвращает только его данные.
         favorites и ratings всегда массивы, включая пустые; reviews — число активных отзывов.
-        Постеры возвращаются внешними или подписанными ссылками. Ответ не кешируется.
+        Постеры возвращаются внешними ссылками или путями к изображениям на API Gateway. Ответ не кешируется.
       security:
         - sessionCookie: []
       responses:
@@ -256,8 +256,8 @@ paths:
       operationId: getMyAvatarURL
       summary: Получить ссылку на свою текущую аватарку
       description: |-
-        Идентификатор аккаунта берётся из сессии. Текущий ключ файла читается из PostgreSQL,
-        затем создаётся подписанная ссылка. Срок ссылки задаётся в s3.avatar_url_lifetime.
+        Идентификатор аккаунта берётся из сессии. Для аватара в RustFS возвращается путь /static/<ключ>.
+        Если аватар задан внешней ссылкой, возвращается исходный URL.
       security:
         - sessionCookie: []
       responses:
@@ -353,7 +353,7 @@ paths:
       operationId: getAvatarURL
       summary: Получить ссылку на аватар
       description: |-
-        Проверяет существование файла и возвращает подписанную ссылку на чтение, действующую 15 минут.
+        Проверяет существование файла в RustFS и возвращает путь /static/<ключ>.
         Принимает имя, полученное при загрузке аватара. Доступно без сессии.
       security: []
       parameters:
@@ -845,14 +845,14 @@ paths:
           schema: {type: integer, format: int64, minimum: 1}
       responses:
         '200':
-          description: Внешняя или временная подписанная ссылка на изображение.
+          description: Внешняя ссылка на изображение или путь /static/<ключ> на API Gateway.
           content:
             application/json:
               schema:
                 type: object
                 required: [url]
                 properties:
-                  url: {type: string, format: uri}
+                  url: {type: string, format: uri-reference}
         '400':
           description: Некорректный ID фильма.
         '404':
@@ -943,6 +943,33 @@ paths:
           description: Превышен размер файла или всего запроса.
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/films/{id}/poster/image:
+    get:
+      tags: [Файлы]
+      operationId: getFilmPosterImage
+      summary: Скачать постер фильма из объектного хранилища
+      description: API Gateway отдаёт байты основного постера. Для внешнего постера используйте URL из карточки фильма.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+      responses:
+        '200':
+          description: Изображение.
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+            image/png:
+              schema: {type: string, format: binary}
+        '400':
+          description: Некорректный ID фильма.
+        '404':
+          description: Фильм или постер в объектном хранилище не найден.
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /api/films/{id}/rating:
     parameters:
       - name: id
@@ -3413,8 +3440,8 @@ components:
       properties:
         url:
           type: string
-          format: uri
-          description: Подписанная ссылка на чтение объекта из S3. Действует 15 минут.
+          format: uri-reference
+          description: Путь /static/<ключ> на API Gateway или внешний URL аватара.
     Registration:
       type: object
       additionalProperties: false
@@ -3584,12 +3611,8 @@ components:
         poster_url:
           type: string
           description: |-
-            Для файла в приватном bucket posters — временная подписанная ссылка RustFS,
-            создаваемая при чтении фильма, списка или состава подборки.
-            Срок действия задаётся s3.avatar_url_lifetime (по умолчанию 15 минут).
-            Для обновления истёкшей ссылки нужно повторно запросить фильм или список.
-            Внешний external_url возвращается без изменений. При отсутствии постера
-            или объекта в RustFS поле отсутствует.
+            Для постера в RustFS возвращается путь /static/<ключ>.
+            Внешний external_url возвращается без изменений. Если постер не привязан, поле отсутствует.
         trailer_url:
           type: string
         genres:

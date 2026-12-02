@@ -12,6 +12,7 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/posterurl"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/searchquery"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 	pbpersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
@@ -246,7 +247,7 @@ func toSearchFilm(match usecase.FilmSuggestion) *pb.FilmSuggestion {
 
 	return &pb.FilmSuggestion{
 		Id: int64(film.ID), Title: film.Title, OriginalTitle: film.OriginalTitle, Year: int32(film.ReleaseYear),
-		FilmType: string(film.FilmType), PosterUrl: film.PosterURL, Genres: genres,
+		FilmType: string(film.FilmType), PosterUrl: posterurl.ForFilm(film.PosterURL, film.PosterStorageKey), Genres: genres,
 		TitleMatch: match.TitleMatch, MatchedPersons: people,
 	}
 }

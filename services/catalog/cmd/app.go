@@ -102,11 +102,6 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create poster repository: %w", err)
 	}
 
-	filmsWithPosters, err := usecase.NewPosterURLReader(filmsRepo, filmsRepo, filmsRepo, posterStorage)
-	if err != nil {
-		return fmt.Errorf("create film reader with poster URLs: %w", err)
-	}
-
 	posters, err := usecase.NewPosterUseCase(postersRepo, filmsRepo, posterStorage, usecase.PosterOptions{
 		MaxSize:        cfg.S3.MaxPosterSize,
 		MaxDimension:   cfg.S3.MaxPosterDimension,
@@ -117,8 +112,8 @@ func run(ctx context.Context) error {
 	}
 
 	handler := cataloggrpc.NewCatalogHandler(
-		usecase.NewFilmUseCase(filmsWithPosters, filmsWithPosters, filmsRepo, appMetrics),
-		usecase.NewCollectionUseCase(filmsWithPosters, appMetrics),
+		usecase.NewFilmUseCase(filmsRepo, filmsRepo, filmsRepo, appMetrics),
+		usecase.NewCollectionUseCase(filmsRepo, appMetrics),
 		usecase.NewRatingUseCase(ratingsRepo, ratingsRepo, filmsRepo, appMetrics),
 		usecase.NewLibraryUseCase(libraryRepo, appMetrics),
 		usecase.NewPreferencesUseCase(preferencesRepo, appMetrics),
@@ -132,7 +127,7 @@ func run(ctx context.Context) error {
 	}
 
 	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger)
-	releases := usecase.NewReleaseUseCase(releaseRepo, posterStorage)
+	releases := usecase.NewReleaseUseCase(releaseRepo)
 	pbcatalog.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases))
 
 	workerCtx, stopWorker := context.WithCancel(ctx)
@@ -156,7 +151,7 @@ func run(ctx context.Context) error {
 	personsConn.Connect()
 
 	searchRepo := catalogpostgres.NewFilmSearchRepo(db, appLogger)
-	searchUseCase := usecase.NewFilmSearchUseCase(searchRepo, posterStorage, appLogger, appMetrics)
+	searchUseCase := usecase.NewFilmSearchUseCase(searchRepo, appLogger, appMetrics)
 	searchHandler := cataloggrpc.NewSearchHandler(searchUseCase, pbpersons.NewPersonSearchServiceClient(personsConn))
 	pbcatalog.RegisterCatalogSearchServiceServer(server, searchHandler)
 

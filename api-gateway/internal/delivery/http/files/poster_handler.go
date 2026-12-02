@@ -26,13 +26,14 @@ type uploadPosterResponse struct {
 
 type PosterHandler struct {
 	client    catalogclient.CatalogClient
+	image     func(http.ResponseWriter, *http.Request, string)
 	maxSize   int64
 	appLogger logger.Logger
 }
 
-func NewPosterHandler(client catalogclient.CatalogClient, maxSize int64, appLogger logger.Logger) (*PosterHandler, error) {
-	if client == nil || appLogger == nil {
-		return nil, errors.New("catalog client and logger are required")
+func NewPosterHandler(client catalogclient.CatalogClient, image func(http.ResponseWriter, *http.Request, string), maxSize int64, appLogger logger.Logger) (*PosterHandler, error) {
+	if client == nil || image == nil || appLogger == nil {
+		return nil, errors.New("catalog client, poster image handler and logger are required")
 	}
 
 	if maxSize <= 0 || maxSize > int64(int(^uint(0)>>1))-multipartOverhead {
@@ -41,6 +42,7 @@ func NewPosterHandler(client catalogclient.CatalogClient, maxSize int64, appLogg
 
 	return &PosterHandler{
 		client:    client,
+		image:     image,
 		maxSize:   maxSize,
 		appLogger: appLogger,
 	}, nil
@@ -192,6 +194,28 @@ func (h *PosterHandler) GetPoster(w http.ResponseWriter, r *http.Request) {
 	}{
 		URL: result.GetUrl(),
 	}, h.appLogger)
+}
+
+func (h *PosterHandler) GetPosterImage(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(mux.Vars(r)["id"], 10, 64)
+	if err != nil || id <= 0 {
+		h.writePosterError(r.Context(), w, catalogclient.ErrInvalidPosterFilmID)
+		return
+	}
+
+	poster, err := h.client.GetPosterURL(r.Context(), id)
+	if err != nil {
+		h.writePosterError(r.Context(), w, err)
+		return
+	}
+
+	key := poster.GetStorageKey()
+	if key == "" {
+		h.writePosterError(r.Context(), w, catalogclient.ErrFileNotFound)
+		return
+	}
+
+	h.image(w, r, key)
 }
 
 func (h *PosterHandler) DeletePoster(w http.ResponseWriter, r *http.Request) {

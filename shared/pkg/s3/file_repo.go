@@ -93,17 +93,8 @@ func (s *S3Storage) GetURL(ctx context.Context, key string) (_ string, operation
 		operation.Finish(operationErr)
 	}()
 
-	_, err := s.client.HeadObject(ctx, &s3.HeadObjectInput{
-		Bucket: aws.String(s.bucket),
-		Key:    aws.String(key),
-	})
-	if err != nil {
-		var notFound *types.NotFound
-		if errors.As(err, &notFound) {
-			return "", ErrFileNotFound
-		}
-
-		return "", fmt.Errorf("check object: %w", err)
+	if err := s.checkObject(ctx, key); err != nil {
+		return "", err
 	}
 
 	request, err := s.presigner.PresignGetObject(ctx, &s3.GetObjectInput{
@@ -117,6 +108,31 @@ func (s *S3Storage) GetURL(ctx context.Context, key string) (_ string, operation
 	}
 
 	return request.URL, nil
+}
+
+func (s *S3Storage) CheckObject(ctx context.Context, key string) (operationErr error) {
+	operation := s.operations.Start(ctx, "s3", "object.head", map[string]any{"bucket": s.bucket, "storage_key": key})
+	defer func() {
+		operation.NotFound = errors.Is(operationErr, ErrFileNotFound)
+		operation.Finish(operationErr)
+	}()
+
+	return s.checkObject(ctx, key)
+}
+
+func (s *S3Storage) checkObject(ctx context.Context, key string) error {
+	_, err := s.client.HeadObject(ctx, &s3.HeadObjectInput{
+		Bucket: aws.String(s.bucket),
+		Key:    aws.String(key),
+	})
+	if err != nil {
+		var notFound *types.NotFound
+		if errors.As(err, &notFound) {
+			return ErrFileNotFound
+		}
+		return fmt.Errorf("check object: %w", err)
+	}
+	return nil
 }
 
 func (s *S3Storage) DeleteFile(ctx context.Context, key string) error {

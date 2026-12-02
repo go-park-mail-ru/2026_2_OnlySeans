@@ -62,7 +62,7 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	defer cancel()
 
 	repo := postgres.NewReleaseRepo(db, nil)
-	uc := usecase.NewReleaseUseCase(repo, nil)
+	uc := usecase.NewReleaseUseCase(repo)
 	var user, other, film int64
 	suffix := fmt.Sprint(time.Now().UnixNano())
 	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO account (role_id,email,username,password_hash) SELECT id,$1,$2,repeat('x',60) FROM role WHERE code='reader' RETURNING id`, suffix+"@calendar.test", "c"+suffix).Scan(&user))

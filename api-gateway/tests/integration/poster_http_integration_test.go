@@ -13,10 +13,10 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"testing"
 	"time"
 
+	assetsdelivery "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/assets"
 	authdelivery "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	filesdelivery "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/files"
 	filmsdelivery "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/films"
@@ -32,7 +32,8 @@ import (
 
 func TestRustFSPosterHTTP(t *testing.T) {
 	db := testutil.IntegrationDB(t, "POSTERS_TEST_DATABASE_URL")
-	objects, bucket := testutil.IntegrationS3(t)
+	objects, _ := testutil.IntegrationS3(t)
+	storageClient, bucket := testutil.IntegrationS3Client(t)
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
 	for _, query := range []string{
@@ -60,7 +61,8 @@ func TestRustFSPosterHTTP(t *testing.T) {
 	}
 	appLogger := testutil.DiscardLogger()
 	client := catalogclient.NewCatalogClient(pb.NewCatalogServiceClient(catalogfixture.New(t, db, objects)))
-	uploadHandler, err := filesdelivery.NewPosterHandler(client, 5<<20, appLogger)
+	assets := assetsdelivery.NewHandler(storageClient, bucket, appLogger)
+	uploadHandler, err := filesdelivery.NewPosterHandler(client, assets.ServePoster, 5<<20, appLogger)
 	require.NoError(t, err)
 	readHandler, err := filmsdelivery.NewHandler(client, appLogger)
 	require.NoError(t, err)
@@ -68,6 +70,7 @@ func TestRustFSPosterHTTP(t *testing.T) {
 	sessions := integrationSessions{}
 	handler, err := router.NewRouter(router.Handlers{
 		Auth: authdelivery.NewAuthHandler(sessions, users, appLogger), Films: readHandler, Posters: uploadHandler,
+		Assets: assets,
 	}, middleware.NewAuthMiddleware(sessions, users, appLogger), nil, appLogger)
 	require.NoError(t, err)
 	server := httptest.NewServer(handler)
@@ -105,6 +108,13 @@ func TestRustFSPosterHTTP(t *testing.T) {
 			name: "fake image rejected", authenticated: true, role: accountrole.Admin, filmID: "9", data: []byte("fake PNG"), status: http.StatusBadRequest,
 		},
 	}
+	cleanupUploadedPoster := func(filename string) {
+		t.Cleanup(func() {
+			cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cleanupCancel()
+			require.NoError(t, objects.DeleteFile(cleanupCtx, filename), "remove only generated test object")
+		})
+	}
 	var previousFilename string
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -137,11 +147,7 @@ func TestRustFSPosterHTTP(t *testing.T) {
 			}
 			require.NoError(t, json.NewDecoder(response.Body).Decode(&created))
 			require.Regexp(t, `^[0-9a-f]{32}\.(png|jpg)$`, created.Filename)
-			t.Cleanup(func() {
-				cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
-				defer cleanupCancel()
-				require.NoError(t, objects.DeleteFile(cleanupCtx, created.Filename), "remove only generated test object")
-			})
+			cleanupUploadedPoster(created.Filename)
 			require.NotEqual(t, previousFilename, created.Filename)
 			previousFilename = created.Filename
 			readResponse, err := httpClient.Get(server.URL + "/api/films/9")
@@ -154,17 +160,13 @@ func TestRustFSPosterHTTP(t *testing.T) {
 				} `json:"film"`
 			}
 			require.NoError(t, json.NewDecoder(readResponse.Body).Decode(&result))
-			signed, err := url.Parse(result.Film.PosterURL)
+			require.Equal(t, "/static/"+created.Filename, result.Film.PosterURL)
+			download, err := httpClient.Get(server.URL + result.Film.PosterURL)
 			require.NoError(t, err)
-			require.Equal(t, "/"+bucket+"/"+created.Filename, signed.Path)
-			require.NotEmpty(t, signed.Query().Get("X-Amz-Signature"))
-			download, err := httpClient.Get(result.Film.PosterURL)
-			if err != nil {
-				t.Fatal("download using signed poster URL failed")
-			}
 			defer download.Body.Close()
 			require.Equal(t, http.StatusOK, download.StatusCode)
 			require.Equal(t, tt.mime, download.Header.Get("Content-Type"))
+			require.Equal(t, "public, max-age=3600", download.Header.Get("Cache-Control"))
 			data, err := io.ReadAll(download.Body)
 			require.NoError(t, err)
 			require.Equal(t, tt.data, data)
@@ -176,7 +178,7 @@ func TestRustFSPosterHTTP(t *testing.T) {
 			}
 			require.NoError(t, json.NewDecoder(getPoster.Body).Decode(&posterURL))
 			getPoster.Body.Close()
-			require.Contains(t, posterURL.URL, created.Filename)
+			require.Equal(t, result.Film.PosterURL, posterURL.URL)
 			var filename, contentType string
 			var owner, size int64
 			require.NoError(t, db.QueryRowContext(ctx, `SELECT f.storage_key, f.mime_type, f.created_by, f.size_bytes FROM film_file ff JOIN file f ON f.id = ff.file_id WHERE ff.film_id = 9 AND ff.file_role = 'poster' AND ff.sort_order = 1`).Scan(&filename, &contentType, &owner, &size))
@@ -207,9 +209,13 @@ func TestRustFSPosterHTTP(t *testing.T) {
 	require.NoError(t, err)
 	missingPoster.Body.Close()
 	require.Equal(t, http.StatusNotFound, missingPoster.StatusCode)
+	missingImage, err := httpClient.Get(server.URL + "/api/films/9/poster/image")
+	require.NoError(t, err)
+	missingImage.Body.Close()
+	require.Equal(t, http.StatusNotFound, missingImage.StatusCode)
 	var bindings int
 	require.NoError(t, db.QueryRowContext(ctx, `SELECT count(*) FROM film_file WHERE film_id = 9 AND file_role = 'poster'`).Scan(&bindings))
 	require.Zero(t, bindings)
 
-	t.Log("HTTP upload -> PostgreSQL binding -> film poster_url -> signed RustFS download; replacement and access checks passed")
+	t.Log("HTTP upload -> PostgreSQL binding -> film poster_url -> streamed RustFS download; replacement and access checks passed")
 }

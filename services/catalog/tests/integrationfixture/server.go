@@ -23,8 +23,6 @@ func New(t *testing.T, db *sql.DB, storage *shareds3.S3Storage) *grpc.ClientConn
 	log := testutil.DiscardLogger()
 	appMetrics := metrics.New()
 	films := postgres.NewFilmRepo(db, log)
-	reader, err := usecase.NewPosterURLReader(films, films, films, storage)
-	require.NoError(t, err)
 	repo, err := postgres.NewPosterRepo(db, log, "", "")
 	require.NoError(t, err)
 	objects, err := posters3.NewPosterStorage(storage)
@@ -35,7 +33,7 @@ func New(t *testing.T, db *sql.DB, storage *shareds3.S3Storage) *grpc.ClientConn
 		CleanupTimeout: 5 * time.Second,
 	}, log, appMetrics)
 	require.NoError(t, err)
-	handler := delivery.NewCatalogHandler(usecase.NewFilmUseCase(reader, reader, films, appMetrics), usecase.NewCollectionUseCase(reader, appMetrics), nil, nil, nil, posters)
+	handler := delivery.NewCatalogHandler(usecase.NewFilmUseCase(films, films, films, appMetrics), usecase.NewCollectionUseCase(films, appMetrics), nil, nil, nil, posters)
 	server, err := delivery.NewServer(handler, 5<<20)
 	require.NoError(t, err)
 	return testutil.IntegrationGRPC(t, server)
