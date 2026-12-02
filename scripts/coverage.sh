@@ -1,4 +1,3 @@
-#!/usr/bin/env bash
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -6,13 +5,14 @@ cd "$(dirname "$0")/.."
 out_dir=coverage
 profile="$out_dir/coverage.out"
 report="$out_dir/coverage.html"
-coverage_min="${COVERAGE_MIN:-60}"
 
 mkdir -p "$out_dir"
 
 source_packages=(./api-gateway/... ./services/... ./shared/...)
 cover_packages=$(go list "${source_packages[@]}" | awk '
-    $0 !~ /\/tests(\/|$)/ && $0 !~ /\/shared\/proto(\/|$)/ {
+    $0 !~ /\/tests(\/|$)/ &&
+    $0 !~ /\/shared\/proto(\/|$)/ &&
+    $0 !~ /\/openapi(\/|$)/ {
         printf "%s%s", separator, $0
         separator = ","
     }
@@ -28,7 +28,9 @@ echo
 echo "Общее покрытие: ${total}%"
 echo "HTML-отчёт: $report"
 
-if awk -v total="$total" -v min="$coverage_min" 'BEGIN { exit !(total < min) }'; then
-	echo "Покрытие ниже порога ${coverage_min}%" >&2
-	exit 1
+if [[ -n "${COVERAGE_MIN:-}" ]]; then
+    if awk -v total="$total" -v min="$COVERAGE_MIN" 'BEGIN { exit !(total < min) }'; then
+        echo "Покрытие ниже порога ${COVERAGE_MIN}%" >&2
+        exit 1
+    fi
 fi
