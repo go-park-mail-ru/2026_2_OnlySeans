@@ -1,0 +1,15 @@
+package: openapi
+output: api-gateway/internal/delivery/http/openapi/api.gen.go
+generate:
+  models: true
+  gorilla-server: true
+output-options:
+  exclude-operation-ids:
+  - listGenres
+  - getStaticAsset
+  - getFilmPosterImage
+  - searchMyFilms
+  - listFilmReviews
+  - createFilmReview
+  - updateReview
+  - deleteReview
