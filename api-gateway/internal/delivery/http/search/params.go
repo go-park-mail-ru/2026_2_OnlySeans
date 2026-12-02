@@ -91,7 +91,6 @@ func enumParam[S ~string, E ~int32](value *S, options map[string]E) E {
 		return parsed
 	}
 
-	// Keep an invalid explicit selection distinct from an omitted parameter.
 	return -1
 }
 
@@ -136,7 +135,6 @@ func optionalInt32(value *int) *int32 {
 
 func searchInt32(value int) int32 {
 	if value < math.MinInt32 || value > math.MaxInt32 {
-		// The service will reject this value as an invalid year or age.
 		return math.MinInt32
 	}
 
