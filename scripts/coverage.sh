@@ -9,7 +9,15 @@ report="$out_dir/coverage.html"
 
 mkdir -p "$out_dir"
 
-go test ./tests/... -coverpkg=./internal/...,./router/... -coverprofile="$profile"
+source_packages=(./api-gateway/... ./services/... ./shared/...)
+cover_packages=$(go list "${source_packages[@]}" | awk '
+    $0 !~ /\/tests(\/|$)/ && $0 !~ /\/shared\/proto(\/|$)/ {
+        printf "%s%s", separator, $0
+        separator = ","
+    }
+')
+
+go test "${source_packages[@]}" -coverpkg="$cover_packages" -coverprofile="$profile"
 
 go tool cover -html="$profile" -o "$report"
 

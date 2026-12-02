@@ -1,7 +1,10 @@
-.PHONY: lint fmt test cover build run check test-api
+INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/persons/tests ./tests/migrations/...
+
+.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api mocks api-gen
 
 # Команды для проверки качества кода
 lint:
+	@go run ./scripts/check-newlines
 	@test -z "$$(gofmt -l .)" || (echo "Неотформатированные файлы:"; gofmt -l .; exit 1)
 	go vet ./...
 
@@ -10,19 +13,46 @@ fmt:
 	gofmt -w .
 
 # Запуск тестов (с проверкой гонок данных)
-test:
+test: test-integration-compile
 	go test -race ./...
+
+# Компиляция интеграционных тестов обязательна и не требует запущенных зависимостей.
+test-integration-compile:
+	go test -tags=integration -run '^$$' $(INTEGRATION_PACKAGES)
+
+# Реальный прогон не должен молча пропускаться из-за отсутствующей конфигурации.
+test-integration:
+	@command -v psql >/dev/null || { echo "psql is required"; exit 1; }
+	@for name in AUTH_REDIS_TEST_URL POSTERS_TEST_DATABASE_URL AVATAR_TEST_DATABASE_URL PERSONS_TEST_DATABASE_URL MIGRATIONS_TEST_DATABASE_URL RELEASE_CALENDAR_TEST_DSN INTEGRATION_S3_ENDPOINT INTEGRATION_S3_BUCKET RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do \
+		test -n "$$(printenv $$name)" || { echo "Set $$name for integration tests"; exit 1; }; \
+	done
+	go test -race -count=1 -tags=integration $(INTEGRATION_PACKAGES)
 
 cover:
 	bash scripts/coverage.sh
 
+mocks:
+	go generate .
+
+api-gen:
+	go tool oapi-codegen -config oapi-codegen.yaml documentation.yaml
+
 # Сборка приложения
+build: export GOOS := linux
+build: export CGO_ENABLED := 0
 build:
-	go build -o server ./cmd/main.go
+	mkdir -p bin
+	go build -o bin/media-backfill ./cmd/media-backfill
+	go build -o bin/auth ./services/auth/cmd
+	go build -o bin/user ./services/user/cmd
+	go build -o bin/persons ./services/persons/cmd
+	go build -o bin/catalog ./services/catalog/cmd
+	go build -o bin/reviews ./services/reviews/cmd
+	go build -o bin/api-gateway ./api-gateway/cmd
 
 # Запуск сервера
 run:
-	go run ./cmd/main.go
+	docker compose up --build
 
 # Полная проверка (одной командой: make check)
 check: lint test build
@@ -40,3 +70,7 @@ test-api:
 	@echo "\n== Подборки (без входа, ожидаем 200) =="
 	curl -i "http://localhost:8080/api/collections?limit=2"
 	@rm -f cookies.txt
+
+.PHONY: proto-gen
+proto-gen:
+	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/auth/auth.proto
