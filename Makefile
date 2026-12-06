@@ -1,4 +1,7 @@
-INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/persons/tests ./tests/migrations/...
+INTEGRATION_PACKAGES := ./tests/shared/redis/... ./tests/auth/redisrepo/... ./tests/api-gateway/integration/... ./tests/catalog/integration/... ./tests/catalog/releasecalendar/... ./tests/persons ./tests/migrations/...
+TEST_MODULES := $(patsubst %/go.mod,%,$(wildcard ./tests/*/go.mod))
+TEST_PACKAGES := ./... $(addsuffix /...,$(TEST_MODULES))
+TEST_WORKSPACE := $(CURDIR)/tests/go.work
 
 .PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api mocks api-gen
 
@@ -6,7 +9,7 @@ INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo
 lint:
 	@go run ./scripts/check-newlines
 	@test -z "$$(gofmt -l .)" || (echo "Неотформатированные файлы:"; gofmt -l .; exit 1)
-	go vet ./...
+	GOWORK="$(TEST_WORKSPACE)" go vet $(TEST_PACKAGES)
 
 # Автоформатирование
 fmt:
@@ -14,11 +17,11 @@ fmt:
 
 # Запуск тестов (с проверкой гонок данных)
 test: test-integration-compile
-	go test -race ./...
+	GOWORK="$(TEST_WORKSPACE)" go test -race $(TEST_PACKAGES)
 
 # Компиляция интеграционных тестов обязательна и не требует запущенных зависимостей.
 test-integration-compile:
-	go test -tags=integration -run '^$$' $(INTEGRATION_PACKAGES)
+	GOWORK="$(TEST_WORKSPACE)" go test -tags=integration -run '^$$' $(INTEGRATION_PACKAGES)
 
 # Реальный прогон не должен молча пропускаться из-за отсутствующей конфигурации.
 test-integration:
@@ -26,7 +29,7 @@ test-integration:
 	@for name in AUTH_REDIS_TEST_URL POSTERS_TEST_DATABASE_URL AVATAR_TEST_DATABASE_URL PERSONS_TEST_DATABASE_URL MIGRATIONS_TEST_DATABASE_URL RELEASE_CALENDAR_TEST_DSN INTEGRATION_S3_ENDPOINT INTEGRATION_S3_BUCKET RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do \
 		test -n "$$(printenv $$name)" || { echo "Set $$name for integration tests"; exit 1; }; \
 	done
-	go test -race -count=1 -tags=integration $(INTEGRATION_PACKAGES)
+	GOWORK="$(TEST_WORKSPACE)" go test -race -count=1 -tags=integration $(INTEGRATION_PACKAGES)
 
 cover:
 	bash scripts/coverage.sh
@@ -73,4 +76,4 @@ test-api:
 
 .PHONY: proto-gen
 proto-gen:
-	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/auth/auth.proto
+	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/catalog/film_locations.proto shared/proto/auth/auth.proto

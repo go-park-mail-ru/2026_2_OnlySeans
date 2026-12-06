@@ -86,3 +86,12 @@ type releasesHandler interface {
 	Notifications(http.ResponseWriter, *http.Request)
 	ReadNotification(http.ResponseWriter, *http.Request)
 }
+
+type filmLocationsHandler interface {
+	ListPublishedLocations(http.ResponseWriter, *http.Request)
+	ListFilmLocations(http.ResponseWriter, *http.Request)
+	ListFilmLocationsForAdmin(http.ResponseWriter, *http.Request)
+	CreateFilmLocation(http.ResponseWriter, *http.Request)
+	UpdateFilmLocation(http.ResponseWriter, *http.Request)
+	DeleteFilmLocation(http.ResponseWriter, *http.Request)
+}

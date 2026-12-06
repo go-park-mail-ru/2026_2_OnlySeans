@@ -16,6 +16,7 @@ import (
 	assetshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/assets"
 	authhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	fileshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/files"
+	locationshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/filmlocations"
 	filmshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/films"
 	libraryhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/library"
 	personshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/persons"
@@ -194,6 +195,7 @@ func run(ctx context.Context) error {
 		Persons:         personsHandler,
 		PersonCatalog:   personCatalogHandler,
 		Films:           filmsHandler,
+		FilmLocations:   locationshttp.NewHandler(pbcatalog.NewFilmLocationServiceClient(catalogConn), appLogger),
 		Ratings:         ratingsHandler,
 		PersonalRating:  personalRatingHandler,
 		Library:         libraryHandler,

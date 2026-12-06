@@ -1,6 +1,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+export GOWORK="$PWD/tests/go.work"
 
 out_dir=coverage
 profile="$out_dir/coverage.out"
@@ -9,6 +10,10 @@ report="$out_dir/coverage.html"
 mkdir -p "$out_dir"
 
 source_packages=(./api-gateway/... ./services/... ./shared/...)
+test_packages=(./tests/...)
+for module in ./tests/*/go.mod; do
+    test_packages+=("${module%/go.mod}/...")
+done
 cover_packages=$(go list "${source_packages[@]}" | awk '
     $0 !~ /\/tests(\/|$)/ &&
     $0 !~ /\/shared\/proto(\/|$)/ &&
@@ -18,7 +23,7 @@ cover_packages=$(go list "${source_packages[@]}" | awk '
     }
 ')
 
-go test "${source_packages[@]}" -coverpkg="$cover_packages" -coverprofile="$profile"
+go test "${source_packages[@]}" "${test_packages[@]}" -coverpkg="$cover_packages" -coverprofile="$profile"
 
 go tool cover -html="$profile" -o "$report"
 

@@ -1346,6 +1346,9 @@ type CatalogueSearchQuery = string
 // Limit defines model for Limit.
 type Limit = int
 
+// LocationFilmID defines model for LocationFilmID.
+type LocationFilmID = int64
+
 // Offset defines model for Offset.
 type Offset = int
 

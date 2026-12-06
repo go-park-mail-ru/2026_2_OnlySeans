@@ -1,0 +1,11 @@
+go 1.26.0
+
+use (
+	..
+	./api-gateway
+	./auth
+	./catalog
+	./persons
+	./reviews
+	./user
+)

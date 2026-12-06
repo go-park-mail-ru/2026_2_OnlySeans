@@ -10,4 +10,9 @@ fi
 cache_root="${TMPDIR:-${TEMP:-/tmp}}/onlyseans-go-build"
 mkdir -p "$cache_root"
 
-GOCACHE="$cache_root" go vet ./...
+set -- ./...
+for module in ./tests/*/go.mod; do
+	set -- "$@" "${module%/go.mod}/..."
+done
+
+GOCACHE="$cache_root" GOWORK="$(pwd)/tests/go.work" go vet "$@"
