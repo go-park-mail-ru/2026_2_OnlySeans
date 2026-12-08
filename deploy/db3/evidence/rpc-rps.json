@@ -1,0 +1,128 @@
+﻿{
+    "status":  "success",
+    "data":  {
+                 "resultType":  "vector",
+                 "result":  [
+                                {
+                                    "metric":  {
+                                                   "job":  "catalog",
+                                                   "method":  "/catalog.v1.CatalogService/ListFilms"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "5.478047398248325"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "user",
+                                                   "method":  "/user.v1.UserService/CreateUser"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.01818413252595785"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "user",
+                                                   "method":  "/user.v1.UserService/GetByID"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.01818413252595785"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "user",
+                                                   "method":  "/user.v1.UserService/GetProfile"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.01818413252595785"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "catalog",
+                                                   "method":  "/catalog.v1.CatalogService/GetLibrary"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.05455041367397036"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "catalog",
+                                                   "method":  "/catalog.v1.CatalogService/SetSaved"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.05455041367397036"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "persons",
+                                                   "method":  "/persons.v1.PersonService/ListPersons"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.03636760373858967"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "auth",
+                                                   "method":  "/auth.v1.AuthService/CheckSession"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.07273520747717933"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "auth",
+                                                   "method":  "/auth.v1.AuthService/IssueSession"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.018183801869294833"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "reviews",
+                                                   "method":  "/reviews.ReviewsService/ListReviews"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0.03636760373858967"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "catalog",
+                                                   "method":  "/catalog.v1.CatalogSearchService/SearchFilms"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0"
+                                              ]
+                                },
+                                {
+                                    "metric":  {
+                                                   "job":  "persons",
+                                                   "method":  "/persons.v1.PersonSearchService/CountPersons"
+                                               },
+                                    "value":  [
+                                                  1796727014.013,
+                                                  "0"
+                                              ]
+                                }
+                            ]
+             }
+}

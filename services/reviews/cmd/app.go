@@ -15,6 +15,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 )
@@ -29,6 +30,13 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("create logger: %w", err)
 	}
+
+	appMetrics := metrics.New()
+	closeMetrics, metricsErr := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
+	if metricsErr != nil {
+		return metricsErr
+	}
+	defer closeMetrics()
 
 	db, err := postgres.Connect(ctx, cfg.Postgres.URL)
 	if err != nil {
@@ -50,6 +58,7 @@ func run(ctx context.Context) error {
 	}
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(
+		appMetrics.UnaryServerInterceptor(),
 		grpcutil.UnaryServerRequestID,
 		grpcutil.UnaryServerLogging("reviews", appLogger),
 		reviewsgrpc.AuthenticateBackend(cfg.BackendToken),

@@ -1,0 +1,220 @@
+=== Runtime identity and settings ===
+ current_user  | current_database |                                                      version                                                       
+---------------+------------------+--------------------------------------------------------------------------------------------------------------------
+ onlyseans_app | onlyseans_db3    | PostgreSQL 18.1 (Debian 18.1-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+ statement_timeout 
+-------------------
+ 2s
+(1 row)
+
+ lock_timeout 
+--------------
+ 500ms
+(1 row)
+
+ max_connections 
+-----------------
+ 80
+(1 row)
+
+ listen_addresses 
+------------------
+ *
+(1 row)
+
+           config_file           
+---------------------------------
+ /etc/postgresql/postgresql.conf
+(1 row)
+
+          hba_file           
+-----------------------------
+ /etc/postgresql/pg_hba.conf
+(1 row)
+
+    shared_preload_libraries     
+---------------------------------
+ pg_stat_statements,auto_explain
+(1 row)
+
+             name              | setting |           sourcefile            | pending_restart 
+-------------------------------+---------+---------------------------------+-----------------
+ auto_explain.log_min_duration | 100     | /etc/postgresql/conf.d/db3.conf | f
+ log_destination               | csvlog  | /etc/postgresql/conf.d/db3.conf | f
+ log_min_duration_statement    | 200     | /etc/postgresql/conf.d/db3.conf | f
+ logging_collector             | on      | /etc/postgresql/conf.d/db3.conf | f
+ max_connections               | 80      | /etc/postgresql/conf.d/db3.conf | f
+ pg_stat_statements.track      | all     | /etc/postgresql/conf.d/db3.conf | f
+(6 rows)
+
+ rule_number | type  | database | user_name |   address   |  auth_method  | error 
+-------------+-------+----------+-----------+-------------+---------------+-------
+           1 | local | {all}    | {all}     |             | trust         | 
+           2 | host  | {all}    | {all}     | 127.0.0.1   | scram-sha-256 | 
+           3 | host  | {all}    | {all}     | ::1         | scram-sha-256 | 
+           4 | host  | {all}    | {all}     | 172.30.93.0 | scram-sha-256 | 
+           5 | host  | {all}    | {all}     | 0.0.0.0     | reject        | 
+           6 | host  | {all}    | {all}     | ::          | reject        | 
+(6 rows)
+
+    rolname    | rolsuper | rolcreaterole | rolcreatedb | rolreplication | rolbypassrls 
+---------------+----------+---------------+-------------+----------------+--------------
+ onlyseans_app | f        | f             | f           | f              | f
+(1 row)
+
+      table_name       |           privileges           
+-----------------------+--------------------------------
+ account               | INSERT, SELECT, UPDATE
+ account_role_history  | INSERT
+ analytic_event        | INSERT, SELECT
+ collection            | SELECT
+ collection_film       | SELECT
+ country               | SELECT
+ episode               | SELECT
+ event_type            | SELECT
+ file                  | DELETE, INSERT, SELECT, UPDATE
+ file_cleanup_queue    | DELETE, INSERT, SELECT, UPDATE
+ film                  | DELETE, INSERT, SELECT, UPDATE
+ film_country          | SELECT
+ film_file             | DELETE, INSERT, SELECT, UPDATE
+ film_genre            | SELECT
+ film_person           | SELECT
+ film_rating           | DELETE, INSERT, SELECT, UPDATE
+ film_rating_history   | INSERT
+ film_revision         | INSERT
+ folder                | INSERT, SELECT, UPDATE
+ folder_item           | DELETE, INSERT, SELECT
+ genre                 | SELECT
+ notification          | INSERT, SELECT, UPDATE
+ object_deletion_queue | DELETE, INSERT, SELECT, UPDATE
+ page                  | SELECT
+ permission            | SELECT
+ person                | DELETE, INSERT, SELECT, UPDATE
+ release_subscription  | DELETE, INSERT, SELECT, UPDATE
+ review                | INSERT, SELECT, UPDATE
+ review_revision       | INSERT
+ role                  | SELECT
+ role_permission       | SELECT
+ role_type             | SELECT
+ season                | SELECT
+ similar_film          | SELECT
+ traffic_source        | SELECT
+ visit                 | INSERT, SELECT
+ visitor               | INSERT, SELECT, UPDATE
+(37 rows)
+
+=== Allowed SELECT; forbidden DDL and TRUNCATE ===
+ id |       title        
+----+--------------------
+  1 | Побег из Шоушенка
+  2 | Дюна: Часть третья
+  3 | Во все тяжкие
+(3 rows)
+
+ERROR:  42501: permission denied for schema public
+LINE 1: CREATE TABLE public.db3_forbidden(id integer);
+                     ^
+LOCATION:  aclcheck_error, aclchk.c:2791
+ERROR:  42501: permission denied for table film
+LOCATION:  aclcheck_error, aclchk.c:2791
+ERROR:  42501: permission denied for table folder
+LOCATION:  aclcheck_error, aclchk.c:2791
+ERROR:  42501: permission denied for table analytic_event
+LOCATION:  aclcheck_error, aclchk.c:2791
+=== PostgreSQL statement timeout ===
+ERROR:  57014: canceling statement due to statement timeout
+LOCATION:  ProcessInterrupts, postgres.c:3443
+=== PostgreSQL lock timeout: dedicated probe only ===
+ERROR:  55P03: canceling statement due to lock timeout
+CONTEXT:  while updating tuple (0,1) in relation "lock_row"
+LOCATION:  ProcessInterrupts, postgres.c:3436
+=== Successful slow query for logs and auto_explain ===
+ pg_sleep 
+----------
+ 
+(1 row)
+
+=== Actual application operation under runtime role ===
+=== Real registration and authenticated profile through auth/user ===
+Library INSERT, repeated UPSERT and item DELETE succeeded with restricted privileges.
+Registration, session, profile, persons and reviews requests succeeded.
+=== Quoted and SQL-like input via HTTP ===
+Search input Matrix -> HTTP 200
+Search input O\'Reilly -> HTTP 200
+Search input \'\ OR\ 1=1\ -- -> HTTP 200
+=== Concurrent runtime sessions and application load ===
+    usename    | application_name | state  | count 
+---------------+------------------+--------+-------
+ db3_owner     |                  |        |     1
+ db3_owner     | psql             | active |     1
+ onlyseans_app |                  | idle   |     8
+               |                  |        |     7
+(4 rows)
+
+=== Statement statistics: runtime queries must be present ===
+ calls | rows |    mean_exec_time     |                                                                                                                                              query                                                                                                                                               
+-------+------+-----------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+   332 |    0 | 0.0019524638554216846 | begin
+   326 |    0 | 0.0012019110429447861 | rollback
+   163 |    0 |   0.08504626993865029 | SELECT file_id FROM file_cleanup_queue q WHERE ($1=$2 OR EXISTS(SELECT $3 FROM file f WHERE f.id=q.file_id AND ((f.storage_key IS NULL AND f.external_url IS NOT NULL) OR (f.storage_endpoint=$1 AND f.storage_bucket IS NOT NULL)))) ORDER BY queued_at,file_id LIMIT $4 FOR UPDATE SKIP LOCKED
+   163 |    0 |   0.01824004294478528 | SELECT id,bucket,storage_key FROM object_deletion_queue WHERE next_attempt_at<=now() AND ($1=$2 OR storage_endpoint=$1) ORDER BY queued_at,id LIMIT $3 FOR UPDATE SKIP LOCKED
+    36 |    0 |  0.001075305555555556 | commit
+    30 |    0 |  0.023389333333333328 | begin isolation level repeatable read read only
+    25 |   75 |            0.09690588 | SELECT fg.film_id, g.id, g.name, g.slug                                                                                                                                                                                                                                                         +
+       |      |                       |                 FROM film_genre AS fg                                                                                                                                                                                                                                                           +
+       |      |                       |                 JOIN genre AS g ON g.id = fg.genre_id                                                                                                                                                                                                                                           +
+       |      |                       |                 WHERE fg.film_id = ANY($1)                                                                                                                                                                                                                                                      +
+       |      |                       |                 ORDER BY fg.film_id, g.id
+    25 |   50 |            0.10654292 | SELECT                                                                                                                                                                                                                                                                                          +
+       |      |                       |                 f.id, f.title, f.original_title, f.film_type, f.production_year, f.duration_min, f.age_limit, f.description,                                                                                                                                                                    +
+       |      |                       |                 (SELECT fl.external_url                                                                                                                                                                                                                                                         +
+       |      |                       |                         FROM film_file AS ff JOIN file AS fl ON fl.id=ff.file_id                                                                                                                                                                                                                +
+       |      |                       |                         WHERE ff.film_id = f.id AND ff.file_role = $3                                                                                                                                                                                                                           +
+       |      |                       |                         ORDER BY ff.sort_order LIMIT $4                                                                                                                                                                                                                                         +
+       |      |                       |                 ),                                                                                                                                                                                                                                                                              +
+       |      |                       |                 (SELECT COALESCE(fl.external_url, $5 || fl.storage_key)                                                                                                                                                                                                                         +
+       |      |                       |                         FROM film_file AS ff JOIN file AS fl ON fl.id=ff.file_id                                                                                                                                                                                                                +
+       |      |                       |                         WHERE ff.film_id = f.id AND ff.file_role = $6                                                                                                                                                                                                                           +
+       |      |                       |                         ORDER BY ff.sort_order LIMIT $7                                                                                                                                                                                                                                         +
+       |      |                       |                 ),                                                                                                                                                                                                                                                                              +
+       |      |                       |                 (SELECT CASE WHEN fl.external_url IS NULL THEN fl.storage_key END                                                                                                                                                                                                               +
+       |      |                       |                         FROM film_file AS ff JOIN file AS fl ON fl.id=ff.file_id                                                                                                                                                                                                                +
+       |      |                       |                         WHERE ff.film_id = f.id AND ff.file_role = $8                                                                                                                                                                                                                           +
+       |      |                       |                         ORDER BY ff.sort_order LIMIT $9                                                                                                                                                                                                                                         +
+       |      |                       |                 ) FROM film AS f                                                                                                                                                                                                                                                                +
+       |      |                       |                 ORDER BY f.id                                                                                                                                                                                                                                                                   +
+       |      |                       |                 LIMIT $1 OFFSET $2
+    25 |   25 |  0.025405239999999992 | SELECT count(*) FROM film
+     8 |    0 |    0.4746003749999999 | WITH due AS MATERIALIZED (                                                                                                                                                                                                                                                                      +
+       |      |                       |         SELECT s.account_id,f.id AS film_id,f.title,f.russia_premiere_date                                                                                                                                                                                                                      +
+       |      |                       |         FROM release_subscription s JOIN film f ON f.id=s.film_id                                                                                                                                                                                                                               +
+       |      |                       |         WHERE (f.russia_premiere_date + TIME $3) AT TIME ZONE $4 <= $1                                                                                                                                                                                                                          +
+       |      |                       |         AND f.russia_premiere_date >= (s.created_at AT TIME ZONE $5)::date                                                                                                                                                                                                                      +
+       |      |                       |         AND NOT EXISTS (SELECT $6 FROM notification n WHERE n.account_id=s.account_id AND n.film_id=f.id AND n.notification_type=$7)                                                                                                                                                            +
+       |      |                       |         ORDER BY f.russia_premiere_date,f.id,s.account_id LIMIT $2 FOR SHARE OF f,s                                                                                                                                                                                                             +
+       |      |                       |         ) INSERT INTO notification (account_id,message,film_id,notification_type)                                                                                                                                                                                                               +
+       |      |                       |         SELECT account_id,$8 || title || $9 || to_char(russia_premiere_date,$10) || $11,film_id,$12 FROM due                                                                                                                                                                                    +
+       |      |                       |         ON CONFLICT (account_id,film_id,notification_type) WHERE film_id IS NOT NULL DO NOTHING
+     6 |    0 |  0.010282166666666667 | SHOW statement_timeout
+     6 |    6 |   0.37694683333333334 | INSERT INTO folder (account_id, title, folder_type) VALUES ($1, $2, $3)                                                                                                                                                                                                                         +
+       |      |                       |                 ON CONFLICT (account_id, folder_type) WHERE folder_type <> $4                                                                                                                                                                                                                   +
+       |      |                       |                 DO UPDATE SET folder_type = EXCLUDED.folder_type                                                                                                                                                                                                                                +
+       |      |                       |                 RETURNING id
+     6 |    6 |              0.045008 | SELECT id FROM account WHERE id = $1 FOR UPDATE
+     6 |    0 |  0.005071833333333333 | SHOW lock_timeout
+     6 |    4 |   0.09464116666666667 | SELECT f.folder_type, i.film_id                                                                                                                                                                                                                                                                 +
+       |      |                       |                 FROM folder AS f                                                                                                                                                                                                                                                                +
+       |      |                       |                 JOIN folder_item AS i ON i.folder_id = f.id                                                                                                                                                                                                                                     +
+       |      |                       |                 WHERE f.account_id = $1 AND f.folder_type IN ($2 /*, ... */) AND i.film_id IS NOT NULL                                                                                                                                                                                          +
+       |      |                       |                 ORDER BY i.created_at DESC, i.film_id DESC
+(15 rows)
+
+=== Rotate CSV log before pgBadger ===
+ pg_rotate_logfile 
+-------------------
+ t
+(1 row)
+
+Database/API checks passed. Run report.sh and inspect logs before publication.

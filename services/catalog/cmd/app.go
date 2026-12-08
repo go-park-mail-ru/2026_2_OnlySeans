@@ -121,7 +121,7 @@ func run(ctx context.Context) error {
 		usecase.NewAnalyticsUseCase(analyticsRepo),
 	)
 
-	server, err := cataloggrpc.NewServer(handler, cfg.S3.MaxPosterSize, grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("catalog", appLogger)))
+	server, err := cataloggrpc.NewServer(handler, cfg.S3.MaxPosterSize, grpc.ChainUnaryInterceptor(appMetrics.UnaryServerInterceptor(), grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("catalog", appLogger)))
 	if err != nil {
 		return fmt.Errorf("create catalog gRPC server: %w", err)
 	}

@@ -18,3 +18,10 @@
 - [Антон Самойлов](https://github.com/samantonio28) - Backend
 - [???]() - UX
 - [???]() - Database
+
+## СУБД: ДЗ3 - администрирование
+
+[Конфигурация, команды запуска и результаты проверок](deploy/db3/README.md).
+Отдельное окружение содержит runtime-роль, таймауты PostgreSQL, логирование,
+pg_stat_statements/auto_explain, отчёт pgBadger и измерения сервисов и БД.
+Приложены логи sqlmap и [запись asciinema](https://asciinema.org/a/i6mimKZF4Ff80yYk).

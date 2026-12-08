@@ -6,4 +6,5 @@ logs/
 
 .redis-password
 /.42c/
+/.env.db3
 AGENTS.md
