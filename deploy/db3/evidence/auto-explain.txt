@@ -1,0 +1,31 @@
+duration: 3003.127 ms  plan:
+Query Text: BEGIN; UPDATE db3_probe.lock_row SET value=value+1 WHERE id=1; SELECT pg_sleep(3); ROLLBACK;
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)
+
+duration: 250.438 ms  plan:
+Query Text: SELECT pg_sleep(0.25);
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)
+
+duration: 3003.248 ms  plan:
+Query Text: BEGIN; UPDATE db3_probe.lock_row SET value=value+1 WHERE id=1; SELECT pg_sleep(3); ROLLBACK;
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)
+
+duration: 250.482 ms  plan:
+Query Text: SELECT pg_sleep(0.25);
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)
+
+duration: 3003.108 ms  plan:
+Query Text: BEGIN; UPDATE db3_probe.lock_row SET value=value+1 WHERE id=1; SELECT pg_sleep(3); ROLLBACK;
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)
+
+duration: 250.788 ms  plan:
+Query Text: SELECT pg_sleep(0.25);
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)
+
+duration: 3004.361 ms  plan:
+Query Text: BEGIN; UPDATE db3_probe.lock_row SET value=value+1 WHERE id=1; SELECT pg_sleep(3); ROLLBACK;
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)
+
+duration: 250.493 ms  plan:
+Query Text: SELECT pg_sleep(0.25);
+Result  (cost=0.00..0.01 rows=1 width=4) (actual rows=1.00 loops=1)

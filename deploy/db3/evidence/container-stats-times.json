@@ -1,0 +1,8 @@
+{
+  "source": "Original file modification times captured after the run; UTC",
+  "snapshots": {
+    "container-stats-1.json": "2026-12-08T10:49:54.559844+00:00",
+    "container-stats-2.json": "2026-12-08T10:50:01.710748+00:00",
+    "container-stats-3.json": "2026-12-08T10:50:08.863072+00:00"
+  }
+}

@@ -1,0 +1,7 @@
+﻿{"BlockIO":"41kB / 0B","CPUPerc":"3.66%","Container":"onlyseans-db3-api-gateway-1","ID":"1c8057271c13","MemPerc":"0.12%","MemUsage":"13.95MiB / 11.42GiB","Name":"onlyseans-db3-api-gateway-1","NetIO":"448kB / 708kB","PIDs":"18"}
+{"BlockIO":"0B / 0B","CPUPerc":"0.34%","Container":"onlyseans-db3-auth-1","ID":"a29a3572fd25","MemPerc":"0.20%","MemUsage":"23.87MiB / 11.42GiB","Name":"onlyseans-db3-auth-1","NetIO":"164kB / 455kB","PIDs":"14"}
+{"BlockIO":"0B / 0B","CPUPerc":"0.00%","Container":"onlyseans-db3-user-1","ID":"235a95d90c67","MemPerc":"0.15%","MemUsage":"17.32MiB / 11.42GiB","Name":"onlyseans-db3-user-1","NetIO":"108kB / 334kB","PIDs":"15"}
+{"BlockIO":"0B / 0B","CPUPerc":"0.38%","Container":"onlyseans-db3-persons-1","ID":"45f49f6768ca","MemPerc":"0.10%","MemUsage":"11.38MiB / 11.42GiB","Name":"onlyseans-db3-persons-1","NetIO":"59.6kB / 238kB","PIDs":"16"}
+{"BlockIO":"0B / 0B","CPUPerc":"7.19%","Container":"onlyseans-db3-catalog-1","ID":"6dcfb88b34d3","MemPerc":"0.12%","MemUsage":"14.19MiB / 11.42GiB","Name":"onlyseans-db3-catalog-1","NetIO":"623kB / 909kB","PIDs":"15"}
+{"BlockIO":"0B / 0B","CPUPerc":"0.00%","Container":"onlyseans-db3-reviews-1","ID":"02146aa01248","MemPerc":"0.10%","MemUsage":"11.94MiB / 11.42GiB","Name":"onlyseans-db3-reviews-1","NetIO":"56.7kB / 207kB","PIDs":"15"}
+{"BlockIO":"7.75MB / 3.4MB","CPUPerc":"2.33%","Container":"db3-postgres","ID":"58c29131a58e","MemPerc":"0.51%","MemUsage":"59.04MiB / 11.42GiB","Name":"db3-postgres","NetIO":"566kB / 637kB","PIDs":"18"}
