@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: backend
+    static_configs:
+      - targets: ["api-gateway:8080"]
+  - job_name: auth
+    static_configs:
+      - targets: ["auth:9101"]
+  - job_name: user
+    static_configs:
+      - targets: ["user:9101"]
+  - job_name: persons
+    static_configs:
+      - targets: ["persons:9101"]
+  - job_name: catalog
+    static_configs:
+      - targets: ["catalog:9101"]
+  - job_name: reviews
+    static_configs:
+      - targets: ["reviews:9101"]
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]

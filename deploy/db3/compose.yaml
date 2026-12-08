@@ -1,0 +1,67 @@
+services:
+  db:
+    container_name: db3-postgres
+    environment:
+      DB3_APP_PASSWORD: "${DB3_APP_PASSWORD:?Run setup first}"
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    ports: !override
+      - "127.0.0.1:15433:5432"
+    volumes:
+      - ./deploy/db3/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./deploy/db3/db3.conf:/etc/postgresql/conf.d/db3.conf:ro
+      - ./deploy/db3/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./deploy/db3/init.sh:/docker-entrypoint-initdb.d/002_db3.sh:ro
+      - ./deploy/db3/roles.sql:/opt/db3/roles.sql:ro
+  redis:
+    container_name: db3-redis
+  rustfs:
+    container_name: db3-rustfs
+    ports: !override
+      - "127.0.0.1:28050:9000"
+      - "127.0.0.1:28051:9001"
+  api-gateway:
+    ports: !override
+      - "127.0.0.1:18080:8080"
+  grafana:
+    ports: !override
+      - "127.0.0.1:13000:3000"
+  prometheus:
+    ports: !override
+      - "127.0.0.1:19090:9090"
+    volumes:
+      - ./deploy/db3/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+  user:
+    environment: &runtime
+      PGUSER: onlyseans_app
+      PGPASSWORD: "${DB3_APP_PASSWORD:?Run setup first}"
+  persons:
+    environment: *runtime
+  catalog:
+    environment: *runtime
+  reviews:
+    environment:
+      <<: *runtime
+      METRICS_ADDR: ":9101"
+  tools:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: deploy/db3/tools.Dockerfile
+    environment:
+      PGHOST: db
+      PGDATABASE: "${DB_NAME}"
+      PGUSER: onlyseans_app
+      PGPASSWORD: "${DB3_APP_PASSWORD}"
+      ADMIN_USER: "${DB_USER}"
+      ADMIN_PASSWORD: "${DB_PASSWORD}"
+      API_URL: http://api-gateway:8080
+      TERM: xterm-256color
+    volumes:
+      - ./deploy/db3:/work:ro
+      - ./deploy/db3/evidence:/evidence
+      - db_data:/pgdata:ro
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.93.0/24
