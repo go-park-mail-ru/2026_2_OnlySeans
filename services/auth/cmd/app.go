@@ -72,7 +72,7 @@ func run(ctx context.Context) error {
 	sessions := usecase.NewSessionUseCase(sessionRepo, cfg.SessionTTL, appMetrics)
 	auth := usecase.NewAuthUseCase(userClient, sessions, &password.BcryptPasswordService{}, appMetrics)
 
-	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("auth", appLogger)))
+	server := grpc.NewServer(grpc.ChainUnaryInterceptor(appMetrics.UnaryServerInterceptor(), grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("auth", appLogger)))
 	pbauth.RegisterAuthServiceServer(server, authgrpc.NewAuthHandler(auth))
 
 	addr := net.JoinHostPort(cfg.GRPC.Host, cfg.GRPC.Port)

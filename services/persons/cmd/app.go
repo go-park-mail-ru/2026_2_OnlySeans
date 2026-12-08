@@ -58,7 +58,7 @@ func run(ctx context.Context) error {
 	personHandler := personsgrpc.NewPersonHandler(persons, catalog)
 	searchHandler := personsgrpc.NewSearchHandler(searchUseCase)
 
-	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("persons", appLogger)))
+	server := grpc.NewServer(grpc.ChainUnaryInterceptor(appMetrics.UnaryServerInterceptor(), grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("persons", appLogger)))
 	pb.RegisterPersonServiceServer(server, personHandler)
 	pb.RegisterPersonSearchServiceServer(server, searchHandler)
 
