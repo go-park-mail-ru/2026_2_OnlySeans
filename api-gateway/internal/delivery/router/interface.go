@@ -11,6 +11,7 @@ type filmsHandler interface {
 	DeleteFilm(http.ResponseWriter, *http.Request)
 	ListCollections(http.ResponseWriter, *http.Request)
 	GetCollection(http.ResponseWriter, *http.Request)
+	ListSimilarFilms(http.ResponseWriter, *http.Request)
 }
 
 type analyticsHandler interface {
@@ -85,4 +86,7 @@ type releasesHandler interface {
 	Unsubscribe(http.ResponseWriter, *http.Request)
 	Notifications(http.ResponseWriter, *http.Request)
 	ReadNotification(http.ResponseWriter, *http.Request)
+}
+
+type similarFilmsHandler interface {
 }

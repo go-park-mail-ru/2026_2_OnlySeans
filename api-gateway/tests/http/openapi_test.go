@@ -48,6 +48,10 @@ func (p openAPIRouteProbe) GetFilm(w http.ResponseWriter, r *http.Request) {
 	p.write(w, r, "GetFilm")
 }
 
+func (p openAPIRouteProbe) ListSimilarFilms(w http.ResponseWriter, r *http.Request) {
+	p.write(w, r, "ListSimilarFilms")
+}
+
 func (p openAPIRouteProbe) CreateFilm(w http.ResponseWriter, r *http.Request) {
 	p.write(w, r, "CreateFilm")
 }

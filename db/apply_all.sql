@@ -23,4 +23,6 @@
 \ir migrations/000028_film_open_event_type.up.sql
 \ir migrations/000029_search.up.sql
 \ir migrations/000030_premiere_interactions.up.sql
+\ir ../services/catalog/db/migrations/000031_tmdb_keywords.up.sql
+\ir ../services/catalog/db/migrations/000032_film_similar_ranking.up.sql
 \ir register_schema.sql

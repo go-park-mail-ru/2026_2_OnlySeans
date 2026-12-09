@@ -70,6 +70,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if filmsHandler := handlers.Films; filmsHandler != nil {
 		r.HandleFunc("/api/films", filmsHandler.ListFilms).Methods(http.MethodGet)
 		r.HandleFunc("/api/films/{id}", filmsHandler.GetFilm).Methods(http.MethodGet)
+		r.HandleFunc("/api/films/{id}/similar", filmsHandler.ListSimilarFilms).Methods(http.MethodGet)
 		r.HandleFunc("/api/genres", filmsHandler.ListGenres).Methods(http.MethodGet)
 		r.HandleFunc("/api/films", middleware.WrapMiddlewares(filmsHandler.CreateFilm, adminMiddlewares)).Methods(http.MethodPost)
 		r.HandleFunc("/api/films/{id}", middleware.WrapMiddlewares(filmsHandler.UpdateFilm, adminMiddlewares)).Methods(http.MethodPut)

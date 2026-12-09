@@ -1,7 +1,5 @@
 package postgres
 
-// The page and the standalone count query share this CTE. Counts cover both
-// film types even when a page is restricted to a single type.
 const filmSearchMatches = `
 WITH query_words AS (
     SELECT word

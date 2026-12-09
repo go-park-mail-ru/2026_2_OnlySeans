@@ -337,6 +337,31 @@ func (h *Handler) GetCollection(w http.ResponseWriter, r *http.Request) {
 	}, h.appLogger)
 }
 
+func (h *Handler) ListSimilarFilms(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r)
+	if !ok {
+		httprequest.LogRejected(h.appLogger, r, idVar, ErrInvalidFilmID)
+		writeError(r.Context(), w, ErrInvalidFilmID, h.appLogger)
+
+		return
+	}
+
+	result, err := h.client.ListSimilarFilms(r.Context(), id)
+	if err != nil {
+		writeError(r.Context(), w, err, h.appLogger)
+		return
+	}
+	Films := make([]filmResponseDTO, len(result.Films))
+
+	for i, film := range result.Films {
+		Films[i] = toFilmResponseDTO(film)
+	}
+
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, similarFilmsResponse{
+		Films: Films,
+	}, h.appLogger)
+}
+
 func pagination(r *http.Request) (limit, offset int, err error) {
 	limit, ok := queryInt(r, limitParam, defaultLimit)
 	if !ok || limit < minLimit || limit > maxLimit {

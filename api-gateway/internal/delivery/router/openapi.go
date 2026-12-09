@@ -263,3 +263,7 @@ func (a *openAPIAdapter) SearchPersons(w http.ResponseWriter, r *http.Request, p
 func (a *openAPIAdapter) ChangeMyPassword(w http.ResponseWriter, r *http.Request) {
 	a.next.ServeHTTP(w, r)
 }
+
+func (a *openAPIAdapter) ListSimilarFilms(w http.ResponseWriter, r *http.Request, id int64) {
+	a.next.ServeHTTP(w, r)
+}

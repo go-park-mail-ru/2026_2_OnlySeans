@@ -119,6 +119,7 @@ func run(ctx context.Context) error {
 		usecase.NewPreferencesUseCase(preferencesRepo, appMetrics),
 		posters,
 		usecase.NewAnalyticsUseCase(analyticsRepo),
+		usecase.NewListSimilarFilmsUseCase(filmsRepo, appMetrics, appLogger),
 	)
 
 	server, err := cataloggrpc.NewServer(handler, cfg.S3.MaxPosterSize, grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("catalog", appLogger)))

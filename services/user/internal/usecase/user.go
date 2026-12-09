@@ -180,7 +180,6 @@ func (u *userUseCase) GetAvatarURL(ctx context.Context, userID int64) (_ string,
 
 	avatar, err := u.avatarRepo.GetAvatar(ctx, userID)
 	if errors.Is(err, domain.ErrAvatarNotFound) {
-		// The account exists but has no assigned image.
 		return "", nil
 	}
 	if err != nil {
