@@ -255,6 +255,10 @@ services:
       rustfs-init:
         condition: service_completed_successfully
     environment:
+      WEB_PUSH_ENABLED: ${WEB_PUSH_ENABLED:-false}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       METRICS_ADDR: ":9101"
       PGHOST: db
       PGUSER: ${DB_USER}

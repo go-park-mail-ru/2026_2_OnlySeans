@@ -17,6 +17,38 @@ import (
 )
 
 func ptr[T any](v T) *T { return &v }
+
+func TestSubscriptionDefaultsAndWorldFallback(t *testing.T) {
+	db := cleanupDB(t)
+	execCleanup(t, db, `UPDATE film SET russia_premiere_date=NULL,
+		world_premiere_date=(now() AT TIME ZONE 'Europe/Moscow')::date + 1 WHERE id=2`)
+	repo := postgres.NewReleaseRepo(db, nil)
+	require.NoError(t, repo.SetSubscription(t.Context(), 1, 2, true, []int{7, 3}, false))
+	var days string
+	require.NoError(t, db.QueryRow(`SELECT string_agg(remind_before_days::text, ',' ORDER BY remind_before_days)
+		FROM release_subscription_reminder WHERE account_id=1 AND film_id=2`).Scan(&days))
+	require.Equal(t, "3,7", days)
+
+	execCleanup(t, db, `DELETE FROM release_subscription_reminder WHERE account_id=1 AND film_id=2`)
+	execCleanup(t, db, `INSERT INTO release_subscription_reminder VALUES (1,2,1)`)
+	require.NoError(t, repo.SetSubscription(t.Context(), 1, 2, true, []int{7, 3}, false))
+	require.NoError(t, db.QueryRow(`SELECT string_agg(remind_before_days::text, ',' ORDER BY remind_before_days)
+		FROM release_subscription_reminder WHERE account_id=1 AND film_id=2`).Scan(&days))
+	require.Equal(t, "1", days)
+	require.NoError(t, repo.SetSubscription(t.Context(), 1, 2, true, []int{0, 30}, true))
+	require.NoError(t, db.QueryRow(`SELECT string_agg(remind_before_days::text, ',' ORDER BY remind_before_days)
+		FROM release_subscription_reminder WHERE account_id=1 AND film_id=2`).Scan(&days))
+	require.Equal(t, "0,30", days)
+	require.Error(t, repo.SetSubscription(t.Context(), 1, 2, true, []int{7, 31}, true))
+	require.NoError(t, db.QueryRow(`SELECT string_agg(remind_before_days::text, ',' ORDER BY remind_before_days)
+		FROM release_subscription_reminder WHERE account_id=1 AND film_id=2`).Scan(&days))
+	require.Equal(t, "0,30", days)
+	require.NoError(t, repo.SetSubscription(t.Context(), 1, 2, false, nil, false))
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM release_subscription_reminder WHERE account_id=1 AND film_id=2`).Scan(&count))
+	require.Zero(t, count)
+}
+
 func day(t *testing.T, value string) time.Time {
 	t.Helper()
 
@@ -94,7 +126,7 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	require.EqualValues(t, 1, total)
 	require.Nil(t, items[0].WorldPremiereDate)
 	require.Nil(t, items[0].RussiaPremiereDate)
-	require.ErrorIs(t, uc.SetSubscription(ctx, user, film, true), domain.ErrReleaseUnavailable)
+	require.ErrorIs(t, uc.SetSubscription(ctx, user, film, true, nil), domain.ErrReleaseUnavailable)
 	require.NoError(t, uc.Update(ctx, film, domain.ReleaseInput{
 		WorldPremiereDate:    &tomorrow,
 		WorldPremiereDateSet: true,
@@ -147,8 +179,8 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	}
 
 	require.True(t, found)
-	require.NoError(t, uc.SetSubscription(ctx, user, film, true))
-	require.NoError(t, uc.SetSubscription(ctx, user, film, true))
+	require.NoError(t, uc.SetSubscription(ctx, user, film, true, nil))
+	require.NoError(t, uc.SetSubscription(ctx, user, film, true, nil))
 	require.NoError(t, uc.Update(ctx, film, domain.ReleaseInput{
 		RussiaPremiereDate:    &next,
 		RussiaPremiereDateSet: true,
@@ -179,8 +211,9 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualValues(t, 1, total)
 	require.Nil(t, items[0].RussiaPremiereDate)
-	require.NoError(t, uc.SetSubscription(ctx, user, film, true))
-	require.ErrorIs(t, uc.SetSubscription(ctx, other, film, true), domain.ErrReleaseUnavailable)
+	require.NoError(t, uc.SetSubscription(ctx, user, film, true, nil))
+	require.NoError(t, uc.SetSubscription(ctx, other, film, true, nil))
+	require.NoError(t, uc.SetSubscription(ctx, other, film, false, nil))
 
 	after := time.Date(today.Year(), today.Month(), today.Day(), 9, 0, 0, 0, domain.ReleaseLocation).AddDate(0, 0, 2)
 	count, err := repo.DeliverReminders(ctx, after)
@@ -190,12 +223,12 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 		RussiaPremiereDate:    &next,
 		RussiaPremiereDateSet: true,
 	}))
-	require.NoError(t, uc.SetSubscription(ctx, user, film, false))
-	require.NoError(t, uc.SetSubscription(ctx, user, film, false))
+	require.NoError(t, uc.SetSubscription(ctx, user, film, false, nil))
+	require.NoError(t, uc.SetSubscription(ctx, user, film, false, nil))
 	count, err = repo.DeliverReminders(ctx, after)
 	require.NoError(t, err)
 	require.Zero(t, count)
-	require.NoError(t, uc.SetSubscription(ctx, user, film, true))
+	require.NoError(t, uc.SetSubscription(ctx, user, film, true, []int{0}))
 	count, err = repo.DeliverReminders(ctx, after.Add(-time.Minute))
 	require.NoError(t, err)
 	require.Zero(t, count)
@@ -232,7 +265,7 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, items[0].WorldPremiereDate)
 	require.Equal(t, next, items[0].RussiaPremiereDate.Format(time.DateOnly))
-	require.NoError(t, uc.SetSubscription(ctx, user, film, false))
+	require.NoError(t, uc.SetSubscription(ctx, user, film, false, nil))
 	_, err = db.ExecContext(ctx, `DELETE FROM notification WHERE account_id=$1`, user)
 	require.NoError(t, err)
 }

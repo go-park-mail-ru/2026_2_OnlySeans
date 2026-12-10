@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/webpush"
 	sharedconfig "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/config"
 )
 
@@ -25,6 +26,7 @@ type S3Config struct {
 }
 
 type Config struct {
+	WebPush            webpush.Config                `yaml:"web_push"`
 	PersonsServiceAddr string                        `yaml:"persons_service_addr" env:"PERSONS_SERVICE_ADDR"`
 	Logger             sharedconfig.LoggerConfig     `yaml:"logger"`
 	Postgres           sharedconfig.PostgresConfig   `yaml:"postgres"`
@@ -66,6 +68,9 @@ func Load() *Config {
 }
 
 func (c *Config) Validate() error {
+	if err := c.WebPush.Validate(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(c.PersonsServiceAddr) == "" {
 		return errors.New("persons_service_addr is required")
 	}

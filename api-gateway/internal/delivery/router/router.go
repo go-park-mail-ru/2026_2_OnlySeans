@@ -80,6 +80,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 
 	if h := handlers.Releases; h != nil {
+		r.HandleFunc("/api/push/config", h.PushConfiguration).Methods(http.MethodGet)
 		r.HandleFunc("/api/releases", h.List).Methods(http.MethodGet)
 		r.HandleFunc("/api/releases/featured", h.Featured).Methods(http.MethodGet)
 		r.HandleFunc("/api/films/{id}/releases", h.FilmReleases).Methods(http.MethodGet)
@@ -89,6 +90,12 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/api/me/release-subscriptions/{id}", middleware.WrapMiddlewares(h.Unsubscribe, authenticatedMiddlewares)).Methods(http.MethodDelete)
 		r.HandleFunc("/api/me/notifications", middleware.WrapMiddlewares(h.Notifications, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/api/me/notifications/{id}/read", middleware.WrapMiddlewares(h.ReadNotification, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me/notifications/active", middleware.WrapMiddlewares(h.ActiveNotifications, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/me/notifications/unread-count", middleware.WrapMiddlewares(h.UnreadNotifications, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/api/me/notifications/{id}/shown", middleware.WrapMiddlewares(h.ShowNotification, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me/notifications/{id}/dismiss", middleware.WrapMiddlewares(h.DismissNotification, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me/push-subscriptions", middleware.WrapMiddlewares(h.SavePushSubscription, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc("/api/me/push-subscriptions", middleware.WrapMiddlewares(h.DeletePushSubscription, authenticatedMiddlewares)).Methods(http.MethodDelete)
 	}
 
 	if analyticsHandler := handlers.Analytics; analyticsHandler != nil {
