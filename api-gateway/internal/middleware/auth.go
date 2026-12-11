@@ -83,7 +83,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, al
 	// Resend the confirmed expiry on a session check to recover a lost renewal response.
 	// Ordinary same-day requests do not write the browser cookie.
 	migrate := candidates[0].Name != sessioncookie.Name || len(candidates) > 1
-	if canSetCookie && (renew || migrate || r.URL.Path == "/api/authorised") && session.ExpiresAt.After(time.Now()) {
+	if canSetCookie && (renew || migrate || r.URL.Path == "/authorised") && session.ExpiresAt.After(time.Now()) {
 		sessioncookie.ClearScoped(w, candidates, m.CookieSecure)
 		sessioncookie.Set(w, sessionID, session.ExpiresAt, m.CookieSecure)
 	}
@@ -95,7 +95,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, al
 
 func (m *AuthMiddleware) OptionalAuthenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/") || r.Method == http.MethodOptions {
+		if r.URL.Path == "/metrics" || strings.HasPrefix(r.URL.Path, "/static/") || r.Method == http.MethodOptions {
 			next.ServeHTTP(w, r)
 			return
 		}

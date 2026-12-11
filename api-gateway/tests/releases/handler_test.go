@@ -33,7 +33,7 @@ func TestListAndInputValidation(t *testing.T) {
 			client := mocks.NewMockReleaseServiceClient(gomock.NewController(t))
 			h := releases.NewHandler(client, nil)
 			w := httptest.NewRecorder()
-			h.List(w, httptest.NewRequest("GET", "/api/releases?"+query, nil))
+			h.List(w, httptest.NewRequest("GET", "/releases?"+query, nil))
 			require.Equal(t, 400, w.Code)
 		})
 	}
@@ -53,17 +53,17 @@ func TestListAndInputValidation(t *testing.T) {
 
 	h := releases.NewHandler(client, nil)
 	w := httptest.NewRecorder()
-	h.List(w, httptest.NewRequest("GET", "/api/releases?from=2026-12-01&to=2027-01-01", nil))
+	h.List(w, httptest.NewRequest("GET", "/releases?from=2026-12-01&to=2027-01-01", nil))
 	require.Equal(t, 200, w.Code)
 	var body map[string]any
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
 	require.Equal(t, []any{}, body["items"])
 	require.Equal(t, "no-store", w.Header().Get("Cache-Control"))
 	w = httptest.NewRecorder()
-	h.Featured(w, httptest.NewRequest("GET", "/api/releases/featured", nil))
+	h.Featured(w, httptest.NewRequest("GET", "/releases/featured", nil))
 	require.Equal(t, 200, w.Code)
 	w = httptest.NewRecorder()
-	h.Featured(w, httptest.NewRequest("GET", "/api/releases/featured?limit=11", nil))
+	h.Featured(w, httptest.NewRequest("GET", "/releases/featured?limit=11", nil))
 	require.Equal(t, 400, w.Code)
 }
 
@@ -89,7 +89,7 @@ func TestPremiereDateResponse(t *testing.T) {
 
 	h := releases.NewHandler(client, nil)
 	w := httptest.NewRecorder()
-	h.List(w, httptest.NewRequest("GET", "/api/releases?from=2026-12-01&to=2027-01-01", nil))
+	h.List(w, httptest.NewRequest("GET", "/releases?from=2026-12-01&to=2027-01-01", nil))
 	require.Equal(t, 200, w.Code)
 	var body struct {
 		Items []map[string]any `json:"items"`
@@ -122,14 +122,14 @@ func TestPatchPreservesAbsentFieldsAndRejectsBadBody(t *testing.T) {
 	h := releases.NewHandler(client, nil)
 
 	for _, body := range []string{`{"russia_premiere_date":"2027-01-03"}`, `{"russia_premiere_date":null}`} {
-		r := mux.SetURLVars(httptest.NewRequest("PATCH", "/api/films/9/releases", strings.NewReader(body)), map[string]string{"id": "9"})
+		r := mux.SetURLVars(httptest.NewRequest("PATCH", "/films/9/releases", strings.NewReader(body)), map[string]string{"id": "9"})
 		w := httptest.NewRecorder()
 		h.Update(w, r)
 		require.Equal(t, 204, w.Code)
 	}
 
 	for _, body := range []string{`{}`, `null`, `{"status":null}`, `{"film_id":1}`, `{"russia_premiere_date":123}`, `{"status":"cancelled"} {}`} {
-		r := mux.SetURLVars(httptest.NewRequest("PATCH", "/api/films/9/releases", strings.NewReader(body)), map[string]string{"id": "9"})
+		r := mux.SetURLVars(httptest.NewRequest("PATCH", "/films/9/releases", strings.NewReader(body)), map[string]string{"id": "9"})
 		w := httptest.NewRecorder()
 		h.Update(w, r)
 		require.Equal(t, 400, w.Code, body)
@@ -153,7 +153,7 @@ func TestSubscriptionIdentityIdempotentMethodsAndErrors(t *testing.T) {
 
 	h := releases.NewHandler(client, nil)
 	req := func() *http.Request {
-		r := mux.SetURLVars(httptest.NewRequest("PUT", "/api/me/release-subscriptions/7", nil), map[string]string{"id": "7"})
+		r := mux.SetURLVars(httptest.NewRequest("PUT", "/me/release-subscriptions/7", nil), map[string]string{"id": "7"})
 		return r.WithContext(middleware.ContextWithUserID(r.Context(), 42))
 	}
 	w := httptest.NewRecorder()
@@ -221,27 +221,27 @@ func TestRoutesRequireSessionAndAdvertisePatch(t *testing.T) {
 	}{
 		{
 			method: "PATCH",
-			path:   "/api/films/1/releases",
+			path:   "/films/1/releases",
 		},
 		{
 			method: "PUT",
-			path:   "/api/me/release-subscriptions/1",
+			path:   "/me/release-subscriptions/1",
 		},
 		{
 			method: "DELETE",
-			path:   "/api/me/release-subscriptions/1",
+			path:   "/me/release-subscriptions/1",
 		},
 		{
 			method: "GET",
-			path:   "/api/me/release-subscriptions",
+			path:   "/me/release-subscriptions",
 		},
 		{
 			method: "GET",
-			path:   "/api/me/notifications",
+			path:   "/me/notifications",
 		},
 		{
 			method: "PUT",
-			path:   "/api/me/notifications/1/read",
+			path:   "/me/notifications/1/read",
 		},
 	} {
 		w := httptest.NewRecorder()
@@ -255,10 +255,10 @@ func TestRoutesRequireSessionAndAdvertisePatch(t *testing.T) {
 	}).Return(&pb.ReleaseList{}, nil)
 
 	w := httptest.NewRecorder()
-	routes.ServeHTTP(w, httptest.NewRequest("GET", "/api/releases/featured", nil))
+	routes.ServeHTTP(w, httptest.NewRequest("GET", "/releases/featured", nil))
 	require.Equal(t, 200, w.Code)
 
-	r := httptest.NewRequest("OPTIONS", "/api/releases/1", nil)
+	r := httptest.NewRequest("OPTIONS", "/releases/1", nil)
 	r.Header.Set("Origin", "http://localhost:8000")
 	r.Header.Set("Access-Control-Request-Method", "PATCH")
 
@@ -287,7 +287,7 @@ func TestNotificationResponseAndOwnership(t *testing.T) {
 	}, nil)
 
 	h := releases.NewHandler(client, nil)
-	r := httptest.NewRequest("GET", "/api/me/notifications?limit=10", nil)
+	r := httptest.NewRequest("GET", "/me/notifications?limit=10", nil)
 	r = r.WithContext(middleware.ContextWithUserID(r.Context(), 7))
 	w := httptest.NewRecorder()
 	h.Notifications(w, r)
@@ -297,7 +297,8 @@ func TestNotificationResponseAndOwnership(t *testing.T) {
 		UserId:         7,
 		NotificationId: 12,
 	}).Return(&emptypb.Empty{}, nil)
-	r = mux.SetURLVars(httptest.NewRequest("PUT", "/api/me/notifications/12/read", nil), map[string]string{"id": "12"})
+
+	r = mux.SetURLVars(httptest.NewRequest("PUT", "/me/notifications/12/read", nil), map[string]string{"id": "12"})
 	r = r.WithContext(middleware.ContextWithUserID(r.Context(), 7))
 	w = httptest.NewRecorder()
 	h.ReadNotification(w, r)
@@ -311,6 +312,6 @@ func TestWorldRegionIsForwarded(t *testing.T) {
 	}).Return(&pb.ReleaseList{}, nil)
 
 	w := httptest.NewRecorder()
-	releases.NewHandler(client, nil).List(w, httptest.NewRequest("GET", "/api/releases?from=2026-12-01&to=2027-01-01&region=world", nil))
+	releases.NewHandler(client, nil).List(w, httptest.NewRequest("GET", "/releases?from=2026-12-01&to=2027-01-01&region=world", nil))
 	require.Equal(t, http.StatusOK, w.Code)
 }

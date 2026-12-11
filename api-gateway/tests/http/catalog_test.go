@@ -241,7 +241,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "film cards",
 			method: http.MethodGet,
-			path:   "/api/films",
+			path:   "/films",
 			rpc: []rpcExpectation{{
 				method: "ListFilms",
 				request: &pb.ListFilmsRequest{
@@ -258,7 +258,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "detailed films",
 			method: http.MethodGet,
-			path:   "/api/films?details=true&limit=2&offset=4",
+			path:   "/films?details=true&limit=2&offset=4",
 			rpc: []rpcExpectation{{
 				method: "ListFilms",
 				request: &pb.ListFilmsRequest{
@@ -278,7 +278,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "empty films",
 			method: http.MethodGet,
-			path:   "/api/films",
+			path:   "/films",
 			rpc: []rpcExpectation{{
 				method: "ListFilms",
 				request: &pb.ListFilmsRequest{
@@ -292,7 +292,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "film details",
 			method: http.MethodGet,
-			path:   "/api/films/42",
+			path:   "/films/42",
 			rpc: []rpcExpectation{
 				{
 					method: "GetFilm",
@@ -319,7 +319,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "create film",
 			method: http.MethodPost,
-			path:   "/api/films",
+			path:   "/films",
 			body:   `{"title":"Film","film_type":"movie","release_year":2020,"age_limit":0}`,
 			rpc: []rpcExpectation{{
 				method: "CreateFilm",
@@ -341,7 +341,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "update film",
 			method: http.MethodPut,
-			path:   "/api/films/42",
+			path:   "/films/42",
 			body:   `{"title":"Film","film_type":"movie","release_year":2020,"age_limit":0}`,
 			rpc: []rpcExpectation{{
 				method: "UpdateFilm",
@@ -361,7 +361,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "delete film",
 			method: http.MethodDelete,
-			path:   "/api/films/42",
+			path:   "/films/42",
 			rpc: []rpcExpectation{{
 				method: "DeleteFilm",
 				request: &pb.DeleteFilmRequest{
@@ -374,7 +374,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "collections",
 			method: http.MethodGet,
-			path:   "/api/collections",
+			path:   "/collections",
 			rpc: []rpcExpectation{{
 				method: "ListCollections",
 				request: &pb.ListCollectionsRequest{
@@ -391,7 +391,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "collection films",
 			method: http.MethodGet,
-			path:   "/api/collections/5",
+			path:   "/collections/5",
 			rpc: []rpcExpectation{{
 				method: "GetCollection",
 				request: &pb.GetCollectionRequest{
@@ -410,7 +410,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "set rating",
 			method: http.MethodPut,
-			path:   "/api/films/42/rating",
+			path:   "/films/42/rating",
 			body:   `{"score":8}`,
 			rpc: []rpcExpectation{{
 				method: "SetFilmRating",
@@ -434,7 +434,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "rating summary",
 			method: http.MethodGet,
-			path:   "/api/films/42/rating",
+			path:   "/films/42/rating",
 			rpc: []rpcExpectation{{
 				method: "GetFilmRating",
 				request: &pb.GetFilmRatingRequest{
@@ -454,7 +454,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "delete rating",
 			method: http.MethodDelete,
-			path:   "/api/films/42/rating",
+			path:   "/films/42/rating",
 			rpc: []rpcExpectation{{
 				method: "DeleteFilmRating",
 				request: &pb.DeleteFilmRatingRequest{
@@ -468,7 +468,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "personal rating absent",
 			method: http.MethodGet,
-			path:   "/api/films/42/rating/me",
+			path:   "/films/42/rating/me",
 			rpc: []rpcExpectation{{
 				method: "GetMyFilmRating",
 				request: &pb.GetMyFilmRatingRequest{
@@ -483,7 +483,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "personal rating present",
 			method: http.MethodGet,
-			path:   "/api/films/42/rating/me",
+			path:   "/films/42/rating/me",
 			rpc: []rpcExpectation{{
 				method: "GetMyFilmRating",
 				request: &pb.GetMyFilmRatingRequest{
@@ -500,7 +500,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "collection ratings empty page",
 			method: http.MethodGet,
-			path:   "/api/collections/5/ratings",
+			path:   "/collections/5/ratings",
 			rpc: []rpcExpectation{{
 				method: "GetCollectionRatings",
 				request: &pb.GetCollectionRatingsRequest{
@@ -517,7 +517,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "library empty lists",
 			method: http.MethodGet,
-			path:   "/api/me/library",
+			path:   "/me/library",
 			rpc: []rpcExpectation{{
 				method: "GetLibrary",
 				request: &pb.GetLibraryRequest{
@@ -535,7 +535,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "save library returns updated library",
 			method: http.MethodPut,
-			path:   "/api/me/library/lists/watched/42",
+			path:   "/me/library/lists/watched/42",
 			body:   `{"saved":false}`,
 			rpc: []rpcExpectation{
 				{
@@ -564,7 +564,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "get preferences legacy keys",
 			method: http.MethodGet,
-			path:   "/api/me/preferences",
+			path:   "/me/preferences",
 			rpc: []rpcExpectation{{
 				method: "GetPreferences",
 				request: &pb.GetPreferencesRequest{
@@ -583,7 +583,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "save false preference",
 			method: http.MethodPut,
-			path:   "/api/me/preferences",
+			path:   "/me/preferences",
 			body:   `{"key":"frame:sidebar-collapsed","value":false}`,
 			rpc: []rpcExpectation{{
 				method: "SavePreference",
@@ -600,7 +600,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:        "upload poster",
 			method:      http.MethodPost,
-			path:        "/api/films/42/poster",
+			path:        "/films/42/poster",
 			body:        multipartData,
 			contentType: multipartType,
 			rpc: []rpcExpectation{{
@@ -620,7 +620,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "get poster",
 			method: http.MethodGet,
-			path:   "/api/films/42/poster",
+			path:   "/films/42/poster",
 			rpc: []rpcExpectation{{
 				method: "GetPosterURL",
 				request: &pb.GetPosterURLRequest{
@@ -636,7 +636,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:      "get stored poster image without authentication",
 			method:    http.MethodGet,
-			path:      "/api/films/42/poster/image",
+			path:      "/films/42/poster/image",
 			anonymous: true,
 			rpc: []rpcExpectation{{
 				method:   "GetPosterURL",
@@ -649,7 +649,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "delete poster",
 			method: http.MethodDelete,
-			path:   "/api/films/42/poster",
+			path:   "/films/42/poster",
 			rpc: []rpcExpectation{{
 				method: "DeletePoster",
 				request: &pb.DeletePosterRequest{
@@ -662,7 +662,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "person filmography",
 			method: http.MethodGet,
-			path:   "/api/people/1",
+			path:   "/people/1",
 			rpc: []rpcExpectation{{
 				method: "GetFilm",
 				request: &pb.GetFilmRequest{
@@ -678,7 +678,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "film people checks film existence",
 			method: http.MethodGet,
-			path:   "/api/films/42/people",
+			path:   "/films/42/people",
 			rpc: []rpcExpectation{{
 				method: "GetFilm",
 				request: &pb.GetFilmRequest{
@@ -694,7 +694,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "missing film people",
 			method: http.MethodGet,
-			path:   "/api/films/42/people",
+			path:   "/films/42/people",
 			rpc: []rpcExpectation{{
 				method: "GetFilm",
 				request: &pb.GetFilmRequest{
@@ -708,7 +708,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "person filmography missing film",
 			method: http.MethodGet,
-			path:   "/api/people/1",
+			path:   "/people/1",
 			rpc: []rpcExpectation{{
 				method: "GetFilm",
 				request: &pb.GetFilmRequest{
@@ -723,14 +723,14 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "invalid pagination",
 			method: http.MethodGet,
-			path:   "/api/films?limit=0",
+			path:   "/films?limit=0",
 			status: 400,
 			json:   `{"error":"invalid limit: must be an integer from 1 to 100"}`,
 		},
 		{
 			name:   "missing age limit",
 			method: http.MethodPost,
-			path:   "/api/films",
+			path:   "/films",
 			body:   `{"title":"Film"}`,
 			status: 400,
 			json:   `{"error":"age_limit is required: invalid film input"}`,
@@ -738,7 +738,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "oversized film body",
 			method: http.MethodPost,
-			path:   "/api/films",
+			path:   "/films",
 			body:   `{"description":"` + strings.Repeat("x", 1<<20) + `"}`,
 			status: http.StatusRequestEntityTooLarge,
 			json:   `{"error":"request body exceeds 1 MiB"}`,
@@ -746,7 +746,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "oversized film body after first JSON value",
 			method: http.MethodPut,
-			path:   "/api/films/42",
+			path:   "/films/42",
 			body:   `{"title":"Film"}` + strings.Repeat(" ", 1<<20),
 			status: http.StatusRequestEntityTooLarge,
 			json:   `{"error":"request body exceeds 1 MiB"}`,
@@ -754,7 +754,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:      "missing session",
 			method:    http.MethodGet,
-			path:      "/api/me/library",
+			path:      "/me/library",
 			anonymous: true,
 			status:    401,
 			json:      `{"error":"unauthorized"}`,
@@ -762,7 +762,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "non admin film write",
 			method: http.MethodDelete,
-			path:   "/api/films/42",
+			path:   "/films/42",
 			role:   accountrole.Reader,
 			status: 403,
 			json:   `{"error":"forbidden"}`,
@@ -770,7 +770,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "invalid preference",
 			method: http.MethodPut,
-			path:   "/api/me/preferences",
+			path:   "/me/preferences",
 			body:   `{"key":"frame:catalog-view","value":"invalid"}`,
 			status: 400,
 			json:   `{"error":"invalid request data"}`,
@@ -778,7 +778,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "missing film error",
 			method: http.MethodGet,
-			path:   "/api/films/42",
+			path:   "/films/42",
 			rpc: []rpcExpectation{{
 				method: "GetFilm",
 				request: &pb.GetFilmRequest{
@@ -792,7 +792,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "library missing film localized",
 			method: http.MethodPut,
-			path:   "/api/me/library/lists/watched/42",
+			path:   "/me/library/lists/watched/42",
 			body:   `{"saved":true}`,
 			rpc: []rpcExpectation{{
 				method: "SetSaved",
@@ -810,7 +810,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:        "oversized poster error",
 			method:      http.MethodPost,
-			path:        "/api/films/42/poster",
+			path:        "/films/42/poster",
 			body:        multipartData,
 			contentType: multipartType,
 			rpc: []rpcExpectation{{
@@ -828,7 +828,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 		{
 			name:   "internal details hidden",
 			method: http.MethodGet,
-			path:   "/api/films/42",
+			path:   "/films/42",
 			rpc: []rpcExpectation{{
 				method: "GetFilm",
 				request: &pb.GetFilmRequest{

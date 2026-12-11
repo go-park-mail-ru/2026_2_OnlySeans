@@ -35,7 +35,7 @@ func newOpenAPIHandler(next http.Handler, search searchHandler, appLogger logger
 	}, openapi.GorillaServerOptions{
 		BaseRouter: routes,
 		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-			if search != nil && strings.HasPrefix(r.URL.Path, "/api/search/") {
+			if search != nil && strings.HasPrefix(r.URL.Path, "/search/") {
 				httpresponse.WriteErrorContext(r.Context(), w, http.StatusBadRequest, err.Error(), appLogger)
 				return
 			}

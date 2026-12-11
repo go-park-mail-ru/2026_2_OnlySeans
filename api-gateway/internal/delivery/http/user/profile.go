@@ -70,7 +70,7 @@ func (h *ProfileHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 
 	user, err := h.userClient.UpdateProfile(ctx, id, body.Email, body.Username)
 	if err != nil {
-		status, message := profileUpdateError(err, r.URL.Path == "/api/me/profile")
+		status, message := profileUpdateError(err, r.URL.Path == "/me/profile")
 		if status == http.StatusInternalServerError && h.appLogger != nil {
 			h.appLogger.ErrorContext(ctx, "update profile failed", map[string]any{"error": err.Error()})
 		}

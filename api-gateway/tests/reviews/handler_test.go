@@ -43,9 +43,9 @@ func TestCreateReviewUsesAuthenticatedUser(t *testing.T) {
 	require.NoError(t, err)
 
 	router := mux.NewRouter()
-	router.HandleFunc("/api/films/{id}/reviews", handler.CreateReview).Methods(http.MethodPost)
+	router.HandleFunc("/films/{id}/reviews", handler.CreateReview).Methods(http.MethodPost)
 
-	request := httptest.NewRequest(http.MethodPost, "/api/films/42/reviews", strings.NewReader(`{
+	request := httptest.NewRequest(http.MethodPost, "/films/42/reviews", strings.NewReader(`{
 		"title":"Обзор",
 		"content":"Текст отзыва с достаточным количеством символов для проверки"
 	}`))

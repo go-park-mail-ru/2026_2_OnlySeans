@@ -30,12 +30,12 @@ func TestGenreFilterAndDictionary(t *testing.T) {
 		},
 	}, accountrole.Admin)
 
-	request := httptest.NewRequest(http.MethodGet, "/api/films?genre=drama", nil)
+	request := httptest.NewRequest(http.MethodGet, "/films?genre=drama", nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	require.Equal(t, http.StatusOK, response.Code)
 
-	request = httptest.NewRequest(http.MethodGet, "/api/genres", nil)
+	request = httptest.NewRequest(http.MethodGet, "/genres", nil)
 	response = httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	require.Equal(t, http.StatusOK, response.Code)
@@ -52,7 +52,7 @@ func TestAdminGenreAnalytics(t *testing.T) {
 		response: &pb.TopGenresResponse{Genres: []*pb.GenreOpenStat{{GenreId: 1, Name: "драма", Slug: "drama", OpenCount: 12}}},
 	}}, accountrole.Admin)
 
-	request := httptest.NewRequest(http.MethodGet, "/api/admin/analytics/genres?from=2026-11-01&to=2026-12-01", nil)
+	request := httptest.NewRequest(http.MethodGet, "/admin/analytics/genres?from=2026-11-01&to=2026-12-01", nil)
 	request.AddCookie(&http.Cookie{Name: "session_id", Value: "test-session"})
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)

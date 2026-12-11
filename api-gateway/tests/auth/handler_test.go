@@ -200,7 +200,7 @@ func TestRegisterStages(t *testing.T) {
 			h := authhttp.NewAuthHandler(auth, users, testAuthLogger(t))
 			h.CookieSecure = true
 			response := httptest.NewRecorder()
-			h.Register(response, httptest.NewRequest(http.MethodPost, "/api/register", strings.NewReader(`{"email":" Mixed@example.test ","username":" Anna ","password":"Password1"}`)))
+			h.Register(response, httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(`{"email":" Mixed@example.test ","username":" Anna ","password":"Password1"}`)))
 			require.Equal(t, tt.wantStatus, response.Code)
 			require.Equal(t, tt.calls, calls)
 			require.NotContains(t, response.Body.String(), "private")
@@ -285,7 +285,7 @@ func TestLoginStages(t *testing.T) {
 			}
 			h := authhttp.NewAuthHandler(auth, users, testAuthLogger(t))
 			response := httptest.NewRecorder()
-			h.Login(response, httptest.NewRequest(http.MethodPost, "/api/login", strings.NewReader(`{"email":" Mixed@example.test ","password":"Password1"}`)))
+			h.Login(response, httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(`{"email":" Mixed@example.test ","password":"Password1"}`)))
 			require.Equal(t, tt.status, response.Code)
 			require.Equal(t, 1, logins)
 
@@ -334,7 +334,7 @@ func TestLogoutRouteChecksAndRevokesSessionWithoutRefreshing(t *testing.T) {
 	routes, err := router.NewRouter(router.Handlers{Auth: auth}, middleware.NewAuthMiddleware(client, nil, log), nil, log)
 	require.NoError(t, err)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "/logout", nil)
 	req.AddCookie(&http.Cookie{Name: authhttp.SessionCookieName, Value: "session"})
 	w := httptest.NewRecorder()
 	routes.ServeHTTP(w, req)
@@ -383,7 +383,7 @@ func TestLogout(t *testing.T) {
 			}
 			h := authhttp.NewAuthHandler(auth, userClientStub{}, testAuthLogger(t))
 
-			request := httptest.NewRequest(http.MethodPost, "/api/logout", nil)
+			request := httptest.NewRequest(http.MethodPost, "/logout", nil)
 			if tt.cookie {
 				request.AddCookie(&http.Cookie{
 					Name:  authhttp.SessionCookieName,
