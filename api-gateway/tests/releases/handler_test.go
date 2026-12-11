@@ -292,7 +292,7 @@ func TestNotificationResponseAndOwnership(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.Notifications(w, r)
 	require.Equal(t, 200, w.Code)
-	require.JSONEq(t, `{"items":[{"id":12,"message":"Premiere","is_read":false,"created_at":"2026-12-17T09:00:00Z","film_id":42,"notification_type":"release_reminder"}],"total":1,"limit":10,"offset":0}`, w.Body.String())
+	require.JSONEq(t, `{"items":[{"id":12,"message":"Premiere","is_read":false,"created_at":"2026-12-17T09:00:00Z","film_id":42,"notification_type":"release_reminder","release_revision":null,"remind_before_days":null,"superseded_at":null,"first_shown_at":null,"expires_at":null,"dismissed_at":null}],"total":1,"limit":10,"offset":0}`, w.Body.String())
 	client.EXPECT().ReadNotification(gomock.Any(), &pb.ReadNotificationRequest{
 		UserId:         7,
 		NotificationId: 12,

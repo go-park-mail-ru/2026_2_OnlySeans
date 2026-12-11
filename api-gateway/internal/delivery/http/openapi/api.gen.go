@@ -1130,12 +1130,18 @@ type ReleaseCalendarPatch struct {
 
 // ReleaseNotification defines model for ReleaseNotification.
 type ReleaseNotification struct {
-	CreatedAt        time.Time `json:"created_at"`
-	FilmId           *int64    `json:"film_id"`
-	Id               int64     `json:"id"`
-	IsRead           bool      `json:"is_read"`
-	Message          string    `json:"message"`
-	NotificationType *string   `json:"notification_type"`
+	CreatedAt        time.Time  `json:"created_at"`
+	DismissedAt      *time.Time `json:"dismissed_at,omitempty"`
+	ExpiresAt        *time.Time `json:"expires_at,omitempty"`
+	FilmId           *int64     `json:"film_id"`
+	FirstShownAt     *time.Time `json:"first_shown_at,omitempty"`
+	Id               int64      `json:"id"`
+	IsRead           bool       `json:"is_read"`
+	Message          string     `json:"message"`
+	NotificationType *string    `json:"notification_type"`
+	ReleaseRevision  *int64     `json:"release_revision,omitempty"`
+	RemindBeforeDays *int32     `json:"remind_before_days,omitempty"`
+	SupersededAt     *time.Time `json:"superseded_at,omitempty"`
 }
 
 // ReleaseNotificationPage defines model for ReleaseNotificationPage.
@@ -1544,16 +1550,43 @@ type MyNotificationsParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// ActiveMyNotificationsParams defines parameters for ActiveMyNotifications.
+type ActiveMyNotificationsParams struct {
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
 // ChangeMyPasswordJSONBody defines parameters for ChangeMyPassword.
 type ChangeMyPasswordJSONBody struct {
 	CurrentPassword *string `json:"current_password,omitempty"`
 	NewPassword     *string `json:"new_password,omitempty"`
 }
 
+// DeleteMyPushSubscriptionJSONBody defines parameters for DeleteMyPushSubscription.
+type DeleteMyPushSubscriptionJSONBody struct {
+	Endpoint string `json:"endpoint"`
+}
+
+// SaveMyPushSubscriptionJSONBody defines parameters for SaveMyPushSubscription.
+type SaveMyPushSubscriptionJSONBody struct {
+	Endpoint       string `json:"endpoint"`
+	ExpirationTime *int64 `json:"expirationTime,omitempty"`
+	Keys           struct {
+		Auth   string `json:"auth"`
+		P256dh string `json:"p256dh"`
+	} `json:"keys"`
+}
+
 // MyReleaseSubscriptionsParams defines parameters for MyReleaseSubscriptions.
 type MyReleaseSubscriptionsParams struct {
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// SubscribeToReleaseJSONBody defines parameters for SubscribeToRelease.
+type SubscribeToReleaseJSONBody struct {
+	// RemindBeforeDays Example: [7,3]
+	RemindBeforeDays *[]int32 `json:"remind_before_days,omitempty"`
 }
 
 // ListPersonsParams defines parameters for ListPersons.
@@ -1852,6 +1885,15 @@ type SaveMyPreferenceJSONRequestBody = PreferenceInput
 // UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
 type UpdateMyProfileJSONRequestBody = ProfileUpdate
 
+// DeleteMyPushSubscriptionJSONRequestBody defines body for DeleteMyPushSubscription for application/json ContentType.
+type DeleteMyPushSubscriptionJSONRequestBody DeleteMyPushSubscriptionJSONBody
+
+// SaveMyPushSubscriptionJSONRequestBody defines body for SaveMyPushSubscription for application/json ContentType.
+type SaveMyPushSubscriptionJSONRequestBody SaveMyPushSubscriptionJSONBody
+
+// SubscribeToReleaseJSONRequestBody defines body for SubscribeToRelease for application/json ContentType.
+type SubscribeToReleaseJSONRequestBody SubscribeToReleaseJSONBody
+
 // CreatePersonJSONRequestBody defines body for CreatePerson for application/json ContentType.
 type CreatePersonJSONRequestBody = PersonInput
 
@@ -2077,9 +2119,21 @@ type ServerInterface interface {
 	// MyNotifications Свои уведомления
 	// (GET /api/me/notifications)
 	MyNotifications(w http.ResponseWriter, r *http.Request, params MyNotificationsParams)
+	// ActiveMyNotifications Актуальные напоминания для показа
+	// (GET /api/me/notifications/active)
+	ActiveMyNotifications(w http.ResponseWriter, r *http.Request, params ActiveMyNotificationsParams)
+	// CountUnreadNotifications Количество актуальных непрочитанных напоминаний
+	// (GET /api/me/notifications/unread-count)
+	CountUnreadNotifications(w http.ResponseWriter, r *http.Request)
+	// DismissMyNotification Закрыть уведомление
+	// (PUT /api/me/notifications/{id}/dismiss)
+	DismissMyNotification(w http.ResponseWriter, r *http.Request, id int64)
 	// ReadMyNotification Отметить уведомление прочитанным
 	// (PUT /api/me/notifications/{id}/read)
 	ReadMyNotification(w http.ResponseWriter, r *http.Request, id int64)
+	// ShowMyNotification Подтвердить первый показ уведомления
+	// (PUT /api/me/notifications/{id}/shown)
+	ShowMyNotification(w http.ResponseWriter, r *http.Request, id int64)
 	// ChangeMyPassword Сменить свой пароль
 	// (PUT /api/me/password)
 	ChangeMyPassword(w http.ResponseWriter, r *http.Request)
@@ -2095,6 +2149,12 @@ type ServerInterface interface {
 	// UpdateMyProfile Изменить своё имя и email
 	// (PUT /api/me/profile)
 	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
+	// DeleteMyPushSubscription Удалить свою подписку браузера
+	// (DELETE /api/me/push-subscriptions)
+	DeleteMyPushSubscription(w http.ResponseWriter, r *http.Request)
+	// SaveMyPushSubscription Сохранить подписку браузера на Web Push
+	// (PUT /api/me/push-subscriptions)
+	SaveMyPushSubscription(w http.ResponseWriter, r *http.Request)
 	// MyReleaseSubscriptions Свои подписки на премьеры
 	// (GET /api/me/release-subscriptions)
 	MyReleaseSubscriptions(w http.ResponseWriter, r *http.Request, params MyReleaseSubscriptionsParams)
@@ -2122,6 +2182,9 @@ type ServerInterface interface {
 	// UpdatePerson Изменить персону
 	// (PUT /api/persons/{id})
 	UpdatePerson(w http.ResponseWriter, r *http.Request, id PersonID)
+	// GetPushConfiguration Получить публичные настройки Web Push
+	// (GET /api/push/config)
+	GetPushConfiguration(w http.ResponseWriter, r *http.Request)
 	// RegisterUser Регистрация
 	// (POST /api/register)
 	RegisterUser(w http.ResponseWriter, r *http.Request)
@@ -2980,6 +3043,92 @@ func (siw *ServerInterfaceWrapper) MyNotifications(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ActiveMyNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ActiveMyNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ActiveMyNotificationsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActiveMyNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CountUnreadNotifications operation middleware
+func (siw *ServerInterfaceWrapper) CountUnreadNotifications(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CountUnreadNotifications(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DismissMyNotification operation middleware
+func (siw *ServerInterfaceWrapper) DismissMyNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissMyNotification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReadMyNotification operation middleware
 func (siw *ServerInterfaceWrapper) ReadMyNotification(w http.ResponseWriter, r *http.Request) {
 
@@ -2997,6 +3146,32 @@ func (siw *ServerInterfaceWrapper) ReadMyNotification(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReadMyNotification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ShowMyNotification operation middleware
+func (siw *ServerInterfaceWrapper) ShowMyNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ShowMyNotification(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3067,6 +3242,34 @@ func (siw *ServerInterfaceWrapper) UpdateMyProfile(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateMyProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMyPushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMyPushSubscription(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveMyPushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) SaveMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveMyPushSubscription(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3329,6 +3532,20 @@ func (siw *ServerInterfaceWrapper) UpdatePerson(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdatePerson(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPushConfiguration operation middleware
+func (siw *ServerInterfaceWrapper) GetPushConfiguration(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPushConfiguration(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4373,6 +4590,20 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/api/me/release-subscriptions/{id}", wrapper.SubscribeToRelease).Methods(http.MethodPut)
 
 	r.HandleFunc(options.BaseURL+"/api/me/notifications", wrapper.MyNotifications).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/api/push/config", wrapper.GetPushConfiguration).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/api/me/push-subscriptions", wrapper.DeleteMyPushSubscription).Methods(http.MethodDelete)
+
+	r.HandleFunc(options.BaseURL+"/api/me/push-subscriptions", wrapper.SaveMyPushSubscription).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/api/me/notifications/unread-count", wrapper.CountUnreadNotifications).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/api/me/notifications/active", wrapper.ActiveMyNotifications).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/api/me/notifications/{id}/shown", wrapper.ShowMyNotification).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/api/me/notifications/{id}/dismiss", wrapper.DismissMyNotification).Methods(http.MethodPut)
 
 	r.HandleFunc(options.BaseURL+"/api/me/notifications/{id}/read", wrapper.ReadMyNotification).Methods(http.MethodPut)
 

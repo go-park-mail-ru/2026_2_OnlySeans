@@ -109,14 +109,28 @@ func TestReleaseUpdateValidatesAndPreservesExplicitNull(t *testing.T) {
 func TestReleasePersonalOperationsRequireUser(t *testing.T) {
 	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
 	uc := usecase.NewReleaseUseCase(repo)
-	require.ErrorIs(t, uc.SetSubscription(t.Context(), 0, 42, true), domain.ErrUnauthorized)
+	require.ErrorIs(t, uc.SetSubscription(t.Context(), 0, 42, true, nil), domain.ErrUnauthorized)
 	require.ErrorIs(t, uc.ReadNotification(t.Context(), 0, 42), domain.ErrUnauthorized)
 	_, _, err := uc.Notifications(t.Context(), 0, 10, 0)
 	require.ErrorIs(t, err, domain.ErrUnauthorized)
-	repo.EXPECT().SetSubscription(gomock.Any(), int64(7), int64(42), true).Return(domain.ErrReleaseUnavailable)
-	require.ErrorIs(t, uc.SetSubscription(t.Context(), 7, 42, true), domain.ErrReleaseUnavailable)
+	repo.EXPECT().SetSubscription(gomock.Any(), int64(7), int64(42), true, []int{7, 3}, false).Return(domain.ErrReleaseUnavailable)
+	require.ErrorIs(t, uc.SetSubscription(t.Context(), 7, 42, true, nil), domain.ErrReleaseUnavailable)
 	repo.EXPECT().ReadNotification(gomock.Any(), int64(7), int64(42)).Return(domain.ErrNotificationNotFound)
 	require.ErrorIs(t, uc.ReadNotification(t.Context(), 7, 42), domain.ErrNotificationNotFound)
+}
+
+func TestReleaseSubscriptionDaysAreValidatedBeforeRepository(t *testing.T) {
+	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
+
+	uc := usecase.NewReleaseUseCase(repo)
+	for _, days := range [][]int{{}, {-1}, {31}, {7, 3, 7}} {
+		require.ErrorIs(t, uc.SetSubscription(t.Context(), 7, 42, true, days), domain.ErrInvalidRelease)
+	}
+
+	repo.EXPECT().SetSubscription(gomock.Any(), int64(7), int64(42), true, []int{0, 30, 1}, true).Return(nil)
+	require.NoError(t, uc.SetSubscription(t.Context(), 7, 42, true, []int{0, 30, 1}))
+	repo.EXPECT().SetSubscription(gomock.Any(), int64(7), int64(42), false, gomock.Nil(), true).Return(nil)
+	require.NoError(t, uc.SetSubscription(t.Context(), 7, 42, false, []int{-1}))
 }
 
 func TestReleaseWorkerStopsAfterCancellation(t *testing.T) {

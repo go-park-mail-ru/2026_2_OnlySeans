@@ -209,6 +209,34 @@ func (a *openAPIAdapter) ReadMyNotification(w http.ResponseWriter, r *http.Reque
 	a.next.ServeHTTP(w, r)
 }
 
+func (a *openAPIAdapter) ActiveMyNotifications(w http.ResponseWriter, r *http.Request, params openapi.ActiveMyNotificationsParams) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) ShowMyNotification(w http.ResponseWriter, r *http.Request, id int64) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) SaveMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) GetPushConfiguration(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) CountUnreadNotifications(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) DeleteMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) DismissMyNotification(w http.ResponseWriter, r *http.Request, id int64) {
+	a.next.ServeHTTP(w, r)
+}
+
 func (a *openAPIAdapter) MyReleaseSubscriptions(w http.ResponseWriter, r *http.Request, params openapi.MyReleaseSubscriptionsParams) {
 	a.next.ServeHTTP(w, r)
 }

@@ -70,8 +70,7 @@ func TestPremiereDatesSurviveMigrationRoundTrip(t *testing.T) {
 	for _, date := range []any{"2027-01-15", nil} {
 		execCleanup(t, db, `UPDATE film SET world_premiere_date=$1,russia_premiere_date=$1 WHERE id=2`, date)
 
-		runCatalogMigrations(t, db, "000021_preserve_release_history.down.sql", "000019_release_calendar.down.sql",
-			"000019_release_calendar.up.sql", "000021_preserve_release_history.up.sql")
+		roundTripLegacyCalendar(t, db)
 		var world, russia sql.NullString
 		require.NoError(t, db.QueryRow(`SELECT world_premiere_date::text,russia_premiere_date::text FROM film WHERE id=2`).Scan(&world, &russia))
 
@@ -99,20 +98,34 @@ func TestDeliveredNotificationSurvivesCalendarRoundTrip(t *testing.T) {
 	runCatalogMigrations(t, db, "000026_drop_film_release.down.sql")
 	execCleanup(t, db, `UPDATE film SET russia_premiere_date=(now() AT TIME ZONE 'Europe/Moscow')::date WHERE id=2`)
 	execCleanup(t, db, `INSERT INTO release_subscription(account_id,film_id,created_at) VALUES(1,2,now()-interval '2 days') ON CONFLICT DO NOTHING`)
+	execCleanup(t, db, `INSERT INTO release_subscription_reminder VALUES(1,2,0)`)
 	repo := postgres.NewReleaseRepo(db, nil)
-	_, err := repo.DeliverReminders(t.Context(), time.Now().Add(24*time.Hour))
+	today := time.Now().In(domain.ReleaseLocation)
+	morning := time.Date(today.Year(), today.Month(), today.Day(), 9, 0, 0, 0, domain.ReleaseLocation)
+	_, err := repo.DeliverReminders(t.Context(), morning)
 	require.NoError(t, err)
 	var before int
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM notification WHERE account_id=1 AND film_id=2 AND notification_type='release_reminder'`).Scan(&before))
 	require.Equal(t, 1, before)
 
-	runCatalogMigrations(t, db, "000019_release_calendar.down.sql", "000019_release_calendar.up.sql")
+	roundTripLegacyCalendar(t, db)
 
-	_, err = repo.DeliverReminders(t.Context(), time.Now().Add(24*time.Hour))
+	_, err = repo.DeliverReminders(t.Context(), morning)
 	require.NoError(t, err)
 	var after int
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM notification WHERE account_id=1 AND film_id=2 AND notification_type='release_reminder'`).Scan(&after))
 	require.Equal(t, before, after)
+}
+
+func roundTripLegacyCalendar(t *testing.T, db *sql.DB) {
+	t.Helper()
+	execCleanup(t, db, `DROP TRIGGER film_release_revision ON film`)
+	runCatalogMigrations(t, db, "000035_reminder_delivery.down.sql", "000021_preserve_release_history.down.sql",
+		"000019_release_calendar.down.sql", "000019_release_calendar.up.sql",
+		"000021_preserve_release_history.up.sql", "000035_reminder_delivery.up.sql")
+	execCleanup(t, db, `CREATE TRIGGER film_release_revision
+		BEFORE UPDATE OF world_premiere_date,russia_premiere_date ON film
+		FOR EACH ROW EXECUTE FUNCTION bump_film_release_revision()`)
 }
 
 func runUpgrade(t *testing.T, db *sql.DB) {
@@ -135,14 +148,54 @@ func runUpgrade(t *testing.T, db *sql.DB) {
 }
 func TestFreshAndUnregisteredInstallationsCanUpgradeRepeatedly(t *testing.T) {
 	db := cleanupDB(t)
+	execCleanup(t, db, `INSERT INTO release_subscription (account_id, film_id) VALUES (1, 2)`)
+	execCleanup(t, db, `INSERT INTO release_subscription_reminder VALUES (1, 2, 1)`)
 	runUpgrade(t, db)
 	runUpgrade(t, db)
 	execCleanup(t, db, `DROP TABLE calendar_schema_migrations`)
 	runUpgrade(t, db)
 	runUpgrade(t, db)
 	var count int
-	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24,25,26,27,28,29,30)`).Scan(&count))
-	require.Equal(t, 11, count)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37)`).Scan(&count))
+	require.Equal(t, 18, count)
+	var days string
+	require.NoError(t, db.QueryRow(`
+		SELECT string_agg(remind_before_days::text, ',' ORDER BY remind_before_days)
+		FROM release_subscription_reminder WHERE account_id=1 AND film_id=2
+	`).Scan(&days))
+	require.Equal(t, "1", days)
+}
+
+func TestReleaseReminderMigrationUpgradesFromVersion30(t *testing.T) {
+	db := cleanupDB(t)
+	var registered bool
+	require.NoError(t, db.QueryRow(`SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=31)`).Scan(&registered))
+	require.True(t, registered)
+
+	runCatalogMigrations(t, db, "000031_release_notifications.down.sql")
+	execCleanup(t, db, `DELETE FROM calendar_schema_migrations WHERE version=31`)
+	execCleanup(t, db, `INSERT INTO release_subscription (account_id, film_id) VALUES (1, 2)`)
+
+	runUpgrade(t, db)
+	runUpgrade(t, db)
+	var days string
+	require.NoError(t, db.QueryRow(`
+		SELECT string_agg(remind_before_days::text, ',' ORDER BY remind_before_days)
+		FROM release_subscription_reminder WHERE account_id=1 AND film_id=2
+	`).Scan(&days))
+	require.Equal(t, "3,7", days)
+
+	for _, invalidDay := range []int{-1, 31} {
+		_, err := db.Exec(`INSERT INTO release_subscription_reminder VALUES (1, 2, $1)`, invalidDay)
+		require.ErrorContains(t, err, "SQLSTATE 23514")
+	}
+
+	_, err := db.Exec(`INSERT INTO release_subscription_reminder VALUES (1, 2, 7)`)
+	require.ErrorContains(t, err, "SQLSTATE 23505")
+	execCleanup(t, db, `DELETE FROM release_subscription WHERE account_id=1 AND film_id=2`)
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM release_subscription_reminder`).Scan(&count))
+	require.Zero(t, count)
 }
 func TestObjectDeletionDowngradeWithoutJournal(t *testing.T) {
 	db := cleanupDB(t)

@@ -16,15 +16,21 @@ const (
 )
 
 type ReleaseUseCase struct {
-	repo repository.ReleaseRepository
-	now  func() time.Time
+	repo    repository.ReleaseRepository
+	now     func() time.Time
+	metrics BusinessMetrics
 }
 
-func NewReleaseUseCase(repo repository.ReleaseRepository) *ReleaseUseCase {
-	return &ReleaseUseCase{
+func NewReleaseUseCase(repo repository.ReleaseRepository, observers ...BusinessMetrics) *ReleaseUseCase {
+	usecase := &ReleaseUseCase{
 		repo: repo,
 		now:  time.Now,
 	}
+	if len(observers) > 0 {
+		usecase.metrics = observers[0]
+	}
+
+	return usecase
 }
 
 func ReleasePagination(limit, offset int) (int, int, error) {
@@ -89,7 +95,7 @@ func (u *ReleaseUseCase) Update(ctx context.Context, id int64, input domain.Rele
 	return u.repo.Update(ctx, id, input)
 }
 
-func (u *ReleaseUseCase) SetSubscription(ctx context.Context, user, id int64, subscribed bool) error {
+func (u *ReleaseUseCase) SetSubscription(ctx context.Context, user, id int64, subscribed bool, requestedDays []int) error {
 	if user <= 0 {
 		return domain.ErrUnauthorized
 	}
@@ -98,7 +104,20 @@ func (u *ReleaseUseCase) SetSubscription(ctx context.Context, user, id int64, su
 		return domain.ErrInvalidRelease
 	}
 
-	return u.repo.SetSubscription(ctx, user, id, subscribed)
+	var days []int
+
+	if subscribed {
+		var err error
+
+		days, err = domain.NormalizeReminderDays(requestedDays)
+		if err != nil {
+			return err
+		}
+	}
+
+	replaceReminders := requestedDays != nil
+
+	return u.repo.SetSubscription(ctx, user, id, subscribed, days, replaceReminders)
 }
 
 func (u *ReleaseUseCase) Notifications(ctx context.Context, user int64, limit, offset int) ([]domain.Notification, int64, error) {
@@ -124,4 +143,73 @@ func (u *ReleaseUseCase) ReadNotification(ctx context.Context, user, id int64) e
 	}
 
 	return u.repo.ReadNotification(ctx, user, id)
+}
+
+func (u *ReleaseUseCase) ActiveNotifications(ctx context.Context, user int64, limit, offset int) ([]domain.Notification, int64, error) {
+	if user <= 0 {
+		return nil, 0, domain.ErrUnauthorized
+	}
+
+	limit, offset, err := ReleasePagination(limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return u.repo.ActiveNotifications(ctx, user, limit, offset, u.now())
+}
+
+func (u *ReleaseUseCase) UnreadNotifications(ctx context.Context, user int64) (int64, error) {
+	if user <= 0 {
+		return 0, domain.ErrUnauthorized
+	}
+
+	return u.repo.UnreadNotifications(ctx, user, u.now())
+}
+
+func (u *ReleaseUseCase) ShowNotification(ctx context.Context, user, id int64) error {
+	if user <= 0 {
+		return domain.ErrUnauthorized
+	}
+
+	if id <= 0 {
+		return domain.ErrInvalidRelease
+	}
+
+	return u.repo.ShowNotification(ctx, user, id, u.now())
+}
+
+func (u *ReleaseUseCase) DismissNotification(ctx context.Context, user, id int64) error {
+	if user <= 0 {
+		return domain.ErrUnauthorized
+	}
+
+	if id <= 0 {
+		return domain.ErrInvalidRelease
+	}
+
+	return u.repo.DismissNotification(ctx, user, id, u.now())
+}
+
+func (u *ReleaseUseCase) SavePushSubscription(ctx context.Context, user int64, subscription domain.PushSubscription) error {
+	if user <= 0 {
+		return domain.ErrUnauthorized
+	}
+
+	if err := subscription.Validate(); err != nil {
+		return err
+	}
+
+	return u.repo.SavePushSubscription(ctx, user, subscription)
+}
+
+func (u *ReleaseUseCase) DeletePushSubscription(ctx context.Context, user int64, endpoint string) error {
+	if user <= 0 {
+		return domain.ErrUnauthorized
+	}
+
+	if endpoint == "" || len(endpoint) > domain.MaxPushEndpointLength {
+		return domain.ErrInvalidRelease
+	}
+
+	return u.repo.DeletePushSubscription(ctx, user, endpoint)
 }

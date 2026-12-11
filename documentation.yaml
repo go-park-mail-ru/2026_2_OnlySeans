@@ -2024,9 +2024,17 @@ paths:
       - Календарь релизов
       operationId: subscribeToRelease
       summary: Напомнить о премьере
-      description: 'ID фильма. Без тела. Повторная подписка идемпотентна. Неизвестная или прошедшая российская дата:
-        409. Напоминание сохраняется на сайте после 09:00 Europe/Moscow в день российской премьеры. Перенос даты сохраняет
-        подписку, null приостанавливает напоминание. Повторное уведомление по уже доставленному фильму не создаётся.'
+      description: >-
+        ID фильма. Для новой подписки используется российская дата премьеры, а при её отсутствии - мировая.
+        Отсутствие обеих дат или прошедшая выбранная дата приводит к 409.
+        Тело запроса необязательно: при создании подписки отсутствие тела или поля remind_before_days
+        задаёт пороги [7, 3]. Значение null, пустой список, повторяющиеся дни и значения вне 0–30 запрещены.
+        Повторная подписка идемпотентна и пока сохраняет прежние настройки напоминаний.
+        Пороги сохраняются, но текущий worker ещё не использует их: уведомление создаётся
+        после 09:00 Europe/Moscow в день российской премьеры либо при последующем проходе worker.
+        Для мировой даты создание уведомления worker пока не реализовано.
+        Перенос даты сохраняет подписку; отсутствие российской даты приостанавливает текущий worker.
+        Повторное уведомление по уже доставленному фильму не создаётся.
       x-implementation-status: implemented
       security:
       - sessionCookie: []
@@ -2038,6 +2046,24 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                remind_before_days:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  example: [7, 3]
+                  items:
+                    type: integer
+                    format: int32
+                    minimum: 0
+                    maximum: 30
       responses:
         '204':
           description: Успешный ответ
@@ -2054,7 +2080,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Российская дата премьеры неизвестна или уже прошла
+          description: Дата премьеры отсутствует или выбранная дата уже прошла
           content:
             application/json:
               schema:
@@ -2185,6 +2211,210 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /api/push/config:
+    get:
+      tags: [Календарь релизов]
+      operationId: getPushConfiguration
+      summary: Получить публичные настройки Web Push
+      security: []
+      responses:
+        '200':
+          description: Приватный ключ никогда не возвращается. При выключенной отправке public_key пустой.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled, public_key]
+                properties:
+                  enabled:
+                    type: boolean
+                  public_key:
+                    type: string
+        '500':
+          description: Внутренняя ошибка
+  /api/me/push-subscriptions:
+    put:
+      tags: [Календарь релизов]
+      operationId: saveMyPushSubscription
+      summary: Сохранить подписку браузера на Web Push
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              additionalProperties: false
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                  maxLength: 2048
+                expirationTime:
+                  type: integer
+                  format: int64
+                  nullable: true
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  additionalProperties: false
+                  properties:
+                    p256dh:
+                      type: string
+                    auth:
+                      type: string
+      responses:
+        '204':
+          description: Подписка сохранена
+        '400':
+          description: Неверный адрес, ключи или тело запроса
+        '401':
+          description: Требуется вход
+        '500':
+          description: Внутренняя ошибка
+    delete:
+      tags: [Календарь релизов]
+      operationId: deleteMyPushSubscription
+      summary: Удалить свою подписку браузера
+      security:
+      - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint]
+              additionalProperties: false
+              properties:
+                endpoint:
+                  type: string
+                  maxLength: 2048
+      responses:
+        '204':
+          description: Подписка удалена либо уже отсутствовала
+        '400':
+          description: Неверное тело запроса
+        '401':
+          description: Требуется вход
+        '500':
+          description: Внутренняя ошибка
+  /api/me/notifications/unread-count:
+    get:
+      tags: [Календарь релизов]
+      operationId: countUnreadNotifications
+      summary: Количество актуальных непрочитанных напоминаний
+      description: Не включает закрытые, заменённые, истёкшие и устаревшие по версии премьеры уведомления.
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          description: Счётчик без изменения состояния уведомлений
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [unread_count]
+                properties:
+                  unread_count:
+                    type: integer
+                    format: int64
+                    minimum: 0
+        '401':
+          description: Требуется вход
+        '500':
+          description: Внутренняя ошибка
+  /api/me/notifications/active:
+    get:
+      tags: [Календарь релизов]
+      operationId: activeMyNotifications
+      summary: Актуальные напоминания для показа
+      description: Чтение не запускает срок. Исключаются закрытые, заменённые, истёкшие и устаревшие по версии премьеры уведомления. После дня премьеры по Москве напоминания не показываются. Прочтение само по себе не закрывает уведомление.
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          default: 100
+          minimum: 1
+          maximum: 500
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      responses:
+        '200':
+          description: Актуальные уведомления
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReleaseNotificationPage'
+        '401':
+          description: Требуется вход
+        '400':
+          description: Неверные параметры
+        '500':
+          description: Внутренняя ошибка
+  /api/me/notifications/{id}/shown:
+    put:
+      tags: [Календарь релизов]
+      operationId: showMyNotification
+      summary: Подтвердить первый показ уведомления
+      description: Без тела. Первый запрос запускает срок 10 часов. Повторный не продлевает срок. Неактуальное, чужое или отсутствующее уведомление возвращает 404.
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '204':
+          description: Показ подтверждён
+        '401':
+          description: Требуется вход
+        '404':
+          description: Уведомление не найдено или неактуально
+        '400':
+          description: Неверный идентификатор
+        '500':
+          description: Внутренняя ошибка
+  /api/me/notifications/{id}/dismiss:
+    put:
+      tags: [Календарь релизов]
+      operationId: dismissMyNotification
+      summary: Закрыть уведомление
+      description: Без тела. Повторный запрос не меняет время закрытия. Не изменяет статус прочтения и не удаляет историю.
+      security:
+      - sessionCookie: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '204':
+          description: Уведомление закрыто
+        '401':
+          description: Требуется вход
+        '404':
+          description: Уведомление не найдено
+        '400':
+          description: Неверный идентификатор
+        '500':
+          description: Внутренняя ошибка
   /api/me/notifications/{id}/read:
     put:
       tags:
@@ -2819,6 +3049,32 @@ components:
         film_id:
           type: integer
           format: int64
+          nullable: true
+        release_revision:
+          type: integer
+          format: int64
+          nullable: true
+        remind_before_days:
+          type: integer
+          format: int32
+          nullable: true
+          minimum: 0
+          maximum: 30
+        superseded_at:
+          type: string
+          format: date-time
+          nullable: true
+        first_shown_at:
+          type: string
+          format: date-time
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        dismissed_at:
+          type: string
+          format: date-time
           nullable: true
     ReleaseNotificationPage:
       type: object
