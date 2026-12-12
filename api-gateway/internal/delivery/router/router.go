@@ -19,6 +19,7 @@ type Handlers struct {
 	Auth            *auth.AuthHandler
 	Search          searchHandler
 	Films           filmsHandler
+	FilmLocations   filmLocationsHandler
 	Reviews         reviewsHandler
 	Persons         personsHandler
 	Files           filesHandler
@@ -78,6 +79,15 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 
 		r.HandleFunc("/collections", filmsHandler.ListCollections).Methods(http.MethodGet)
 		r.HandleFunc("/collections/{id}", filmsHandler.GetCollection).Methods(http.MethodGet)
+	}
+
+	if h := handlers.FilmLocations; h != nil {
+		r.HandleFunc("/film-locations", h.ListPublishedLocations).Methods(http.MethodGet)
+		r.HandleFunc("/films/{id}/locations", h.ListFilmLocations).Methods(http.MethodGet)
+		r.HandleFunc("/admin/films/{id}/locations", middleware.WrapMiddlewares(h.ListFilmLocationsForAdmin, adminMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/films/{id}/locations", middleware.WrapMiddlewares(h.CreateFilmLocation, adminMiddlewares)).Methods(http.MethodPost)
+		r.HandleFunc("/films/{id}/locations/{locationId}", middleware.WrapMiddlewares(h.UpdateFilmLocation, adminMiddlewares)).Methods(http.MethodPatch)
+		r.HandleFunc("/films/{id}/locations/{locationId}", middleware.WrapMiddlewares(h.DeleteFilmLocation, adminMiddlewares)).Methods(http.MethodDelete)
 	}
 
 	if h := handlers.Releases; h != nil {
