@@ -33,6 +33,10 @@ type collectionWithFilmsResponseDTO struct {
 	Films       []filmCardResponseDTO `json:"films"`
 }
 
+type similarFilmsResponse struct {
+	Films []filmResponseDTO `json:"films"`
+}
+
 type createFilmResponse struct {
 	ID int64 `json:"id"`
 }

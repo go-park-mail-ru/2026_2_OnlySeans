@@ -185,7 +185,7 @@ func TestToGRPCError(t *testing.T) {
 			stub := &catalogStub{
 				err: tc.err,
 			}
-			handler := cataloggrpc.NewCatalogHandler(stub, nil, nil, nil, nil, nil)
+			handler := cataloggrpc.NewCatalogHandler(stub, nil, nil, nil, nil, nil, nil)
 			_, err := handler.GetFilm(t.Context(), &pb.GetFilmRequest{
 				FilmId: 42,
 			})

@@ -68,7 +68,7 @@ func TestGracefulShutdown(t *testing.T) {
 				release:            make(chan struct{}),
 				ignoreCancellation: tc.force,
 			}
-			server, err := cataloggrpc.NewServer(cataloggrpc.NewCatalogHandler(films, nil, nil, nil, nil, nil), 5<<20)
+			server, err := cataloggrpc.NewServer(cataloggrpc.NewCatalogHandler(films, nil, nil, nil, nil, nil, nil), 5<<20)
 			require.NoError(t, err)
 
 			defer server.Stop()

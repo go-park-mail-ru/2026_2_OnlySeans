@@ -100,6 +100,20 @@ BEGIN;
 INSERT INTO calendar_schema_migrations(version) VALUES(30);
 COMMIT;
 \endif
+
+-- The similar-films branch originally used versions 31 and 32 before dev used them for releases.
+BEGIN;
+UPDATE calendar_schema_migrations SET version=38
+WHERE version=31
+  AND to_regclass(format('%I.film_tmdb_keyword', current_schema())) IS NOT NULL
+  AND to_regclass(format('%I.release_subscription_reminder', current_schema())) IS NULL;
+UPDATE calendar_schema_migrations SET version=39
+WHERE version=32
+  AND to_regclass(format('%I.film_similar_ranking', current_schema())) IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema()
+      AND table_name='film' AND column_name='release_revision');
+COMMIT;
+
 SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=31) AS migrated \gset
 \if :migrated
 \else
@@ -255,6 +269,34 @@ END $$;
 \ir ../services/catalog/db/migrations/000037_push_outbox.up.sql
 \endif
 INSERT INTO calendar_schema_migrations(version) VALUES(37);
+COMMIT;
+\endif
+
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=38) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+SELECT to_regclass(format('%I.tmdb_keyword', current_schema())) IS NOT NULL
+   AND to_regclass(format('%I.film_tmdb_keyword', current_schema())) IS NOT NULL
+   AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema()
+       AND table_name='film' AND column_name='tmdb_id') AS existing \gset
+\if :existing
+\else
+\ir ../services/catalog/db/migrations/000038_tmdb_keywords.up.sql
+\endif
+INSERT INTO calendar_schema_migrations(version) VALUES(38);
+COMMIT;
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=39) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+SELECT to_regclass(format('%I.film_similar_ranking', current_schema())) IS NOT NULL AS existing \gset
+\if :existing
+\else
+\ir ../services/catalog/db/migrations/000039_film_similar_ranking.up.sql
+\endif
+INSERT INTO calendar_schema_migrations(version) VALUES(39);
 COMMIT;
 \endif
 SELECT pg_advisory_unlock(2026020019);

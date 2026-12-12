@@ -30,4 +30,6 @@
 \ir ../services/catalog/db/migrations/000035_reminder_delivery.up.sql
 \ir ../services/catalog/db/migrations/000036_notification_lifecycle.up.sql
 \ir ../services/catalog/db/migrations/000037_push_outbox.up.sql
+\ir ../services/catalog/db/migrations/000038_tmdb_keywords.up.sql
+\ir ../services/catalog/db/migrations/000039_film_similar_ranking.up.sql
 \ir register_schema.sql

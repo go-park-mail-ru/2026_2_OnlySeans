@@ -2699,6 +2699,40 @@ paths:
           $ref: '#/components/responses/InternalError'
         '504':
           description: Search request timed out.
+  /films/{id}/similar:
+    get:
+      tags:
+        - Фильмы
+      operationId: listSimilarFilms
+      summary: Похожие фильмы
+      description: Возвращает похожие фильмы. Если рекомендаций нет, массив films пуст.
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID исходного фильма.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Список похожих фильмов.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimilarFilmsResponse'
+              example:
+                films: []
+        '400':
+          $ref: '#/components/responses/InvalidFilmId'
+        '404':
+          $ref: '#/components/responses/FilmNotFound'
+        '405':
+          $ref: '#/components/responses/RouteMethodNotAllowed'
+        '500':
+          $ref: '#/components/responses/InternalError'
 components:
   securitySchemes:
     sessionCookie:
@@ -4354,6 +4388,15 @@ components:
         total: 1
         limit: 20
         offset: 0
+    SimilarFilmsResponse:
+      type: object
+      required:
+        - films
+      properties:
+        films:
+          type: array
+          items:
+            $ref: '#/components/schemas/Film'
   responses:
     SearchSuggestions:
       description: Подсказки поиска по разделам.

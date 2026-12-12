@@ -1331,6 +1331,11 @@ type SearchSuggestionsResponse struct {
 	Persons []SearchPersonSuggestion `json:"persons"`
 }
 
+// SimilarFilmsResponse defines model for SimilarFilmsResponse.
+type SimilarFilmsResponse struct {
+	Films []Film `json:"films"`
+}
+
 // UploadAvatarResponse Example: {"filename":"8c6c028589154f0a8d2bc0a0a31cd084.png"}
 type UploadAvatarResponse struct {
 	// Filename Имя сохранённого аватара, совпадает с avatar_filename в профиле.
@@ -2092,6 +2097,9 @@ type ServerInterface interface {
 	// UpdateRelease Изменить даты премьер фильма
 	// (PATCH /films/{id}/releases)
 	UpdateRelease(w http.ResponseWriter, r *http.Request, id int64)
+	// ListSimilarFilms Похожие фильмы
+	// (GET /films/{id}/similar)
+	ListSimilarFilms(w http.ResponseWriter, r *http.Request, id int64)
 	// LoginUser Вход
 	// (POST /login)
 	LoginUser(w http.ResponseWriter, r *http.Request)
@@ -2855,6 +2863,32 @@ func (siw *ServerInterfaceWrapper) UpdateRelease(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateRelease(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListSimilarFilms operation middleware
+func (siw *ServerInterfaceWrapper) ListSimilarFilms(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListSimilarFilms(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4612,6 +4646,8 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/search/films", wrapper.SearchFilms).Methods(http.MethodGet)
 
 	r.HandleFunc(options.BaseURL+"/search/persons", wrapper.SearchPersons).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/films/{id}/similar", wrapper.ListSimilarFilms).Methods(http.MethodGet)
 
 	return r
 }

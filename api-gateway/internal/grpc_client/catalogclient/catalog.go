@@ -36,6 +36,7 @@ type CatalogClient interface {
 	TopGenres(ctx context.Context, from, to time.Time, limit int) (*pb.TopGenresResponse, error)
 	GenreAge(ctx context.Context, genreSlug string, from, to time.Time) (*pb.GenreAgeResponse, error)
 	RecordFilmOpen(ctx context.Context, visitorPublicID string, accountID *int64, filmID int64) error
+	ListSimilarFilms(ctx context.Context, filmID int64) (*pb.ListFilmSimilarFilmResponse, error)
 }
 
 type catalogClient struct {
@@ -124,6 +125,21 @@ func (c *catalogClient) RecordFilmOpen(ctx context.Context, visitorPublicID stri
 func (c *catalogClient) GetFilm(ctx context.Context, id int64) (*pb.GetFilmResponse, error) {
 	result, err := c.client.GetFilm(ctx, &pb.GetFilmRequest{
 		FilmId: id,
+	})
+	if err != nil {
+		return nil, fromGRPCError(err)
+	}
+
+	if result == nil {
+		return nil, ErrInternal
+	}
+
+	return result, nil
+}
+
+func (c *catalogClient) ListSimilarFilms(ctx context.Context, filmID int64) (*pb.ListFilmSimilarFilmResponse, error) {
+	result, err := c.client.ListSimilarFilms(ctx, &pb.ListSimilarFilmsRequest{
+		FilmId: filmID,
 	})
 	if err != nil {
 		return nil, fromGRPCError(err)
