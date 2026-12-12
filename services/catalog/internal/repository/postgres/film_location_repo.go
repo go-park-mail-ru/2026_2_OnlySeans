@@ -248,12 +248,12 @@ func (r *FilmLocationRepo) DeleteFilmLocation(ctx context.Context, filmID domain
 	return err
 }
 
-func filmLocationCoordinateArgs(coordinates *domain.Coordinates) (latitude, longitude any) {
+func filmLocationCoordinateArgs(coordinates *domain.Coordinates) (*float64, *float64) {
 	if coordinates == nil {
 		return nil, nil
 	}
 
-	return coordinates.Latitude, coordinates.Longitude
+	return &coordinates.Latitude, &coordinates.Longitude
 }
 
 func scanFilmLocation(row interface{ Scan(...any) error }) (domain.FilmLocation, error) {

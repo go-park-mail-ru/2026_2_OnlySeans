@@ -1,26 +1,26 @@
 package filmlocations
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/gorilla/mux"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httprequest"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/filmlocationsclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
 
 type Handler struct {
-	client pb.FilmLocationServiceClient
+	client filmlocationsclient.Client
 	logger logger.Logger
 }
 
-func NewHandler(client pb.FilmLocationServiceClient, appLogger logger.Logger) *Handler {
+func NewHandler(client filmlocationsclient.Client, appLogger logger.Logger) *Handler {
 	return &Handler{
 		client: client,
 		logger: appLogger,
@@ -78,136 +78,137 @@ func (h *Handler) ListFilmLocationsForAdmin(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *Handler) ListPublishedLocations(w http.ResponseWriter, r *http.Request) {
-	result, err := h.client.ListPublishedLocations(r.Context(), &emptypb.Empty{})
+	ctx := r.Context()
+
+	result, err := h.client.ListPublishedLocations(ctx)
 	if err != nil {
-		h.writeRPCError(w, r, err)
+		h.writeError(ctx, w, err)
 		return
 	}
 
-	h.writeFilmLocations(w, r, result)
+	h.writeFilmLocations(ctx, w, result)
 }
 
 func (h *Handler) listFilmLocations(w http.ResponseWriter, r *http.Request, includeDrafts bool) {
-	filmID, ok := h.readPathID(w, r, "id", "film")
-	if !ok {
-		return
-	}
+	ctx := r.Context()
 
-	result, err := h.client.ListFilmLocations(r.Context(), &pb.ListFilmLocationsRequest{
-		FilmId:        filmID,
-		IncludeDrafts: includeDrafts,
-	})
+	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
-		h.writeRPCError(w, r, err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
 		return
 	}
 
-	h.writeFilmLocations(w, r, result)
+	result, err := h.client.ListFilmLocations(ctx, filmID, includeDrafts)
+	if err != nil {
+		h.writeError(ctx, w, err)
+		return
+	}
+
+	h.writeFilmLocations(ctx, w, result)
 }
 
-func (h *Handler) writeFilmLocations(w http.ResponseWriter, r *http.Request, result *pb.ListFilmLocationsResponse) {
+func (h *Handler) writeFilmLocations(ctx context.Context, w http.ResponseWriter, result *pb.ListFilmLocationsResponse) {
 	locations := make([]locationResponse, 0, len(result.Locations))
 	for _, location := range result.Locations {
 		locations = append(locations, toFilmLocationResponse(location))
 	}
 
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, struct {
+	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, struct {
 		Locations []locationResponse `json:"locations"`
 	}{Locations: locations}, h.logger)
 }
 
 func (h *Handler) CreateFilmLocation(w http.ResponseWriter, r *http.Request) {
-	filmID, ok := h.readPathID(w, r, "id", "film")
-	if !ok {
-		return
-	}
+	ctx := r.Context()
 
-	input, ok := h.decodeFilmLocationInput(w, r)
-	if !ok {
-		return
-	}
-
-	location, err := h.client.CreateFilmLocation(r.Context(), &pb.CreateFilmLocationRequest{
-		FilmId:   filmID,
-		Location: input,
-	})
+	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
-		h.writeRPCError(w, r, err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
 		return
 	}
 
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusCreated, toFilmLocationResponse(location), h.logger)
+	input, ok := h.decodeFilmLocationInput(ctx, w, r)
+	if !ok {
+		return
+	}
+
+	location, err := h.client.CreateFilmLocation(ctx, filmID, input)
+	if err != nil {
+		h.writeError(ctx, w, err)
+		return
+	}
+
+	httpresponse.WriteJSONContext(ctx, w, http.StatusCreated, toFilmLocationResponse(location), h.logger)
 }
 
 func (h *Handler) UpdateFilmLocation(w http.ResponseWriter, r *http.Request) {
-	filmID, ok := h.readPathID(w, r, "id", "film")
-	if !ok {
-		return
-	}
+	ctx := r.Context()
 
-	locationID, ok := h.readPathID(w, r, "locationId", "location")
-	if !ok {
-		return
-	}
-
-	input, ok := h.decodeFilmLocationInput(w, r)
-	if !ok {
-		return
-	}
-
-	location, err := h.client.UpdateFilmLocation(r.Context(), &pb.UpdateFilmLocationRequest{
-		FilmId:     filmID,
-		LocationId: locationID,
-		Location:   input,
-	})
+	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
-		h.writeRPCError(w, r, err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
 		return
 	}
 
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, toFilmLocationResponse(location), h.logger)
+	locationID, err := parsePathID(mux.Vars(r)["locationId"])
+	if err != nil {
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "location "+err.Error(), h.logger)
+		return
+	}
+
+	input, ok := h.decodeFilmLocationInput(ctx, w, r)
+	if !ok {
+		return
+	}
+
+	location, err := h.client.UpdateFilmLocation(ctx, filmID, locationID, input)
+	if err != nil {
+		h.writeError(ctx, w, err)
+		return
+	}
+
+	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, toFilmLocationResponse(location), h.logger)
 }
 
 func (h *Handler) DeleteFilmLocation(w http.ResponseWriter, r *http.Request) {
-	filmID, ok := h.readPathID(w, r, "id", "film")
-	if !ok {
-		return
-	}
+	ctx := r.Context()
 
-	locationID, ok := h.readPathID(w, r, "locationId", "location")
-	if !ok {
-		return
-	}
-
-	_, err := h.client.DeleteFilmLocation(r.Context(), &pb.DeleteFilmLocationRequest{
-		FilmId:     filmID,
-		LocationId: locationID,
-	})
+	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
-		h.writeRPCError(w, r, err)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
+		return
+	}
+
+	locationID, err := parsePathID(mux.Vars(r)["locationId"])
+	if err != nil {
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "location "+err.Error(), h.logger)
+		return
+	}
+
+	if err := h.client.DeleteFilmLocation(ctx, filmID, locationID); err != nil {
+		h.writeError(ctx, w, err)
 		return
 	}
 
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *Handler) readPathID(w http.ResponseWriter, r *http.Request, variable, entity string) (int64, bool) {
-	id, err := strconv.ParseInt(mux.Vars(r)[variable], 10, 64)
+func parsePathID(raw string) (int64, error) {
+	id, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil || id <= 0 {
-		httpresponse.WriteErrorContext(r.Context(), w, http.StatusBadRequest, entity+" id must be a positive integer", h.logger)
-		return 0, false
+		return 0, errors.New("id must be a positive integer")
 	}
 
-	return id, true
+	return id, nil
 }
 
-func (h *Handler) decodeFilmLocationInput(w http.ResponseWriter, r *http.Request) (*pb.FilmLocationInput, bool) {
+func (h *Handler) decodeFilmLocationInput(ctx context.Context, w http.ResponseWriter, r *http.Request) (*pb.FilmLocationInput, bool) {
 	var input struct {
 		pb.FilmLocationInput
 		Photos *[]string `json:"photos"`
 	}
 	if err := httprequest.DecodeJSON(w, r, &input); err != nil {
-		httpresponse.WriteErrorContext(r.Context(), w, http.StatusBadRequest, httprequest.ErrInvalidBody.Error(), h.logger)
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, httprequest.ErrInvalidBody.Error(), h.logger)
 		return nil, false
 	}
 
@@ -218,15 +219,16 @@ func (h *Handler) decodeFilmLocationInput(w http.ResponseWriter, r *http.Request
 	return &input.FilmLocationInput, true
 }
 
-func (h *Handler) writeRPCError(w http.ResponseWriter, r *http.Request, err error) {
-	rpc := status.Convert(err)
-	switch rpc.Code() {
-	case codes.InvalidArgument:
-		httpresponse.WriteErrorContext(r.Context(), w, http.StatusBadRequest, rpc.Message(), h.logger)
-	case codes.NotFound:
-		httpresponse.WriteErrorContext(r.Context(), w, http.StatusNotFound, rpc.Message(), h.logger)
+func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, filmlocationsclient.ErrInvalidLocation):
+		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, filmlocationsclient.ErrInvalidLocation.Error(), h.logger)
+	case errors.Is(err, filmlocationsclient.ErrFilmNotFound):
+		httpresponse.WriteErrorContext(ctx, w, http.StatusNotFound, filmlocationsclient.ErrFilmNotFound.Error(), h.logger)
+	case errors.Is(err, filmlocationsclient.ErrLocationNotFound):
+		httpresponse.WriteErrorContext(ctx, w, http.StatusNotFound, filmlocationsclient.ErrLocationNotFound.Error(), h.logger)
 	default:
-		h.logger.ErrorContext(r.Context(), "film location RPC failed", map[string]any{"error": err})
-		httpresponse.WriteErrorContext(r.Context(), w, http.StatusInternalServerError, httpresponse.InternalErrorMessage, h.logger)
+		h.logger.ErrorContext(ctx, "film location request failed", map[string]any{"error": err})
+		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, httpresponse.InternalErrorMessage, h.logger)
 	}
 }

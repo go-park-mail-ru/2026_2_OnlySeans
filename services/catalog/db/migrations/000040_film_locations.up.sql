@@ -1,4 +1,4 @@
-CREATE TABLE film_location (
+CREATE TABLE IF NOT EXISTS film_location (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     film_id     bigint NOT NULL REFERENCES film (id) ON DELETE CASCADE,
     name        text NOT NULL CHECK (length(btrim(name)) > 0),
@@ -16,4 +16,4 @@ CREATE TABLE film_location (
     )
 );
 
-CREATE INDEX film_location_film_order_idx ON film_location (film_id, sort_order, id);
+CREATE INDEX IF NOT EXISTS film_location_film_order_idx ON film_location (film_id, sort_order, id);

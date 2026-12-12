@@ -3,6 +3,8 @@
 package main
 
 //go:generate -command mockgen go run go.uber.org/mock/mockgen
+//go:generate mockgen -destination=api-gateway/tests/mocks/auth_client.go -package=mocks github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient AuthClient
+//go:generate mockgen -destination=api-gateway/tests/mocks/user_client.go -package=mocks github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient UserClient
 //go:generate mockgen -source=services/persons/internal/domain/person_repository.go -destination=services/persons/tests/mocks/repository.go -package=mocks
 //go:generate mockgen -source=services/persons/internal/usecase/persons.go -destination=services/persons/tests/mocks/usecase.go -package=mocks
 //go:generate mockgen -source=services/persons/internal/domain/person_catalog.go -destination=services/persons/tests/mocks/catalog_repository.go -package=mocks

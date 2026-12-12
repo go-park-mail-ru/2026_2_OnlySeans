@@ -21,7 +21,247 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/tests/testutil"
 )
 
-func TestFilmLocationLifecycle(t *testing.T) {
+const (
+	locationTestFilmTitle    = "Film location test"
+	locationTestPrimaryPhoto = "https://example.test/one.jpg"
+	locationTestSecondPhoto  = "https://example.test/two.jpg"
+	locationTestLegacyPhoto  = "https://example.test/legacy.jpg"
+)
+
+func TestListFilmLocations(t *testing.T) {
+	fixture := newFilmLocationFixture(t)
+
+	for _, test := range []struct {
+		name          string
+		filmID        int64
+		seed          bool
+		published     bool
+		global        bool
+		includeDrafts bool
+		wantVisible   bool
+		wantCode      codes.Code
+	}{
+		{name: "film without locations", filmID: fixture.filmID},
+		{name: "missing film", filmID: fixture.filmID + fixture.otherFilmID + 1_000_000, wantCode: codes.NotFound},
+		{name: "public list hides drafts", filmID: fixture.filmID, seed: true},
+		{name: "admin list includes drafts", filmID: fixture.filmID, seed: true, includeDrafts: true, wantVisible: true},
+		{name: "public list includes published locations", filmID: fixture.filmID, seed: true, published: true, wantVisible: true},
+		{name: "global list hides drafts", seed: true, global: true},
+		{name: "global list includes published locations", seed: true, published: true, global: true, wantVisible: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var location *pb.FilmLocation
+
+			if test.seed {
+				input := filmLocationTestInput()
+				input.Published = proto.Bool(test.published)
+				location = fixture.createLocation(t, input)
+			}
+
+			var (
+				result *pb.ListFilmLocationsResponse
+				err    error
+			)
+			if test.global {
+				result, err = fixture.client.ListPublishedLocations(t.Context(), &emptypb.Empty{})
+			} else {
+				result, err = fixture.client.ListFilmLocations(t.Context(), &pb.ListFilmLocationsRequest{
+					FilmId: test.filmID, IncludeDrafts: test.includeDrafts,
+				})
+			}
+
+			require.Equal(t, test.wantCode, status.Code(err))
+
+			if test.wantCode != codes.OK {
+				return
+			}
+
+			visible := result.Locations
+			if test.global {
+				visible = slices.DeleteFunc(visible, func(entry *pb.FilmLocation) bool {
+					return entry.FilmId != fixture.filmID
+				})
+			}
+
+			if test.wantVisible {
+				require.Len(t, visible, 1)
+				require.True(t, proto.Equal(location, visible[0]))
+			} else {
+				require.Empty(t, visible)
+			}
+		})
+	}
+}
+
+func TestCreateFilmLocation(t *testing.T) {
+	fixture := newFilmLocationFixture(t)
+
+	for _, test := range []struct {
+		name      string
+		longitude *float64
+		wantCode  codes.Code
+	}{
+		{name: "coordinates require longitude", wantCode: codes.InvalidArgument},
+		{name: "creates a draft with a legacy photo and latitude zero", longitude: proto.Float64(42)},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			input := filmLocationTestInput()
+			input.Coordinates.Longitude = test.longitude
+			location, err := fixture.client.CreateFilmLocation(t.Context(), &pb.CreateFilmLocationRequest{
+				FilmId: fixture.filmID, Location: input,
+			})
+			require.Equal(t, test.wantCode, status.Code(err))
+
+			if test.wantCode != codes.OK {
+				return
+			}
+
+			require.False(t, location.Published)
+			require.Equal(t, "Лестница", location.Name)
+			require.NotNil(t, location.GetCoordinates().Latitude)
+			require.Zero(t, location.GetCoordinates().GetLatitude())
+			require.Equal(t, []string{locationTestLegacyPhoto}, location.Photos)
+		})
+	}
+}
+
+func TestUpdateFilmLocation(t *testing.T) {
+	fixture := newFilmLocationFixture(t)
+	publish := &pb.FilmLocationInput{
+		Published:        proto.Bool(true),
+		ClearCoordinates: true,
+		Address:          proto.String(""),
+		Category:         proto.String("street"),
+		Country:          proto.String("  Исландия  "),
+		Visitable:        proto.Bool(true),
+		Photos:           &pb.FilmLocationPhotos{Urls: []string{locationTestPrimaryPhoto, locationTestSecondPhoto}},
+	}
+
+	for _, test := range []struct {
+		name       string
+		filmID     int64
+		seedFacets bool
+		input      *pb.FilmLocationInput
+		want       *pb.FilmLocation
+		wantCode   codes.Code
+	}{
+		{name: "wrong film", filmID: fixture.otherFilmID, input: publish, wantCode: codes.NotFound},
+		{
+			name: "publishes with updated details and photos", filmID: fixture.filmID, input: publish,
+			want: &pb.FilmLocation{
+				Published: true, Category: "street", Country: "Исландия", Visitable: true,
+				PhotoUrl: locationTestPrimaryPhoto, Photos: []string{locationTestPrimaryPhoto, locationTestSecondPhoto},
+			},
+		},
+		{
+			name: "replaces the first photo only", filmID: fixture.filmID, seedFacets: true,
+			input: &pb.FilmLocationInput{PhotoUrl: proto.String(locationTestPrimaryPhoto)},
+			want: &pb.FilmLocation{
+				Address: "ул. Тестовая", Category: "street", Visitable: true,
+				Coordinates: &pb.FilmLocationCoordinates{Latitude: proto.Float64(0), Longitude: proto.Float64(42)},
+				PhotoUrl:    locationTestPrimaryPhoto, Photos: []string{locationTestPrimaryPhoto, locationTestSecondPhoto},
+			},
+		},
+		{
+			name: "clears the first photo only", filmID: fixture.filmID, seedFacets: true,
+			input: &pb.FilmLocationInput{PhotoUrl: proto.String("")},
+			want: &pb.FilmLocation{
+				Address: "ул. Тестовая", Category: "street", Visitable: true,
+				Coordinates: &pb.FilmLocationCoordinates{Latitude: proto.Float64(0), Longitude: proto.Float64(42)},
+				PhotoUrl:    locationTestSecondPhoto, Photos: []string{locationTestSecondPhoto},
+			},
+		},
+		{
+			name: "rejects an invalid category", filmID: fixture.filmID,
+			input: &pb.FilmLocationInput{Category: proto.String("invalid")}, wantCode: codes.InvalidArgument,
+		},
+		{
+			name: "explicit empty array clears all photos", filmID: fixture.filmID, seedFacets: true,
+			input: &pb.FilmLocationInput{Photos: &pb.FilmLocationPhotos{}, Visitable: proto.Bool(false)},
+			want: &pb.FilmLocation{
+				Address: "ул. Тестовая", Category: "street",
+				Coordinates: &pb.FilmLocationCoordinates{Latitude: proto.Float64(0), Longitude: proto.Float64(42)},
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			input := filmLocationTestInput()
+
+			input.Photos = &pb.FilmLocationPhotos{Urls: []string{locationTestLegacyPhoto, locationTestSecondPhoto}}
+			if test.seedFacets {
+				input.Category = proto.String("street")
+				input.Visitable = proto.Bool(true)
+			}
+
+			location := fixture.createLocation(t, input)
+
+			updated, err := fixture.client.UpdateFilmLocation(t.Context(), &pb.UpdateFilmLocationRequest{
+				FilmId: test.filmID, LocationId: location.Id, Location: test.input,
+			})
+			require.Equal(t, test.wantCode, status.Code(err))
+
+			if test.wantCode != codes.OK {
+				return
+			}
+
+			want := proto.CloneOf(test.want)
+			want.Id = location.Id
+			want.FilmId = fixture.filmID
+			want.Name = "Лестница"
+			want.Kind = "both"
+			want.FilmTitle = locationTestFilmTitle
+			want.FilmYear = 2020
+			want.FilmGenres = []string{"Map test genre"}
+			require.True(t, proto.Equal(want, updated), "want %s, got %s", want, updated)
+
+			list, err := fixture.client.ListFilmLocations(t.Context(), &pb.ListFilmLocationsRequest{
+				FilmId: fixture.filmID, IncludeDrafts: true,
+			})
+			require.NoError(t, err)
+			require.Len(t, list.Locations, 1)
+			require.True(t, proto.Equal(want, list.Locations[0]))
+		})
+	}
+}
+
+func TestDeleteFilmLocation(t *testing.T) {
+	fixture := newFilmLocationFixture(t)
+
+	for _, test := range []struct {
+		name      string
+		filmID    int64
+		wantCode  codes.Code
+		wantCount int
+	}{
+		{name: "wrong film leaves location intact", filmID: fixture.otherFilmID, wantCode: codes.NotFound, wantCount: 1},
+		{name: "correct film deletes location", filmID: fixture.filmID},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			location := fixture.createLocation(t, filmLocationTestInput())
+			_, err := fixture.client.DeleteFilmLocation(t.Context(), &pb.DeleteFilmLocationRequest{
+				FilmId: test.filmID, LocationId: location.Id,
+			})
+			require.Equal(t, test.wantCode, status.Code(err))
+
+			list, err := fixture.client.ListFilmLocations(t.Context(), &pb.ListFilmLocationsRequest{
+				FilmId: fixture.filmID, IncludeDrafts: true,
+			})
+			require.NoError(t, err)
+			require.Len(t, list.Locations, test.wantCount)
+		})
+	}
+}
+
+type filmLocationFixture struct {
+	db          *sql.DB
+	client      pb.FilmLocationServiceClient
+	filmID      int64
+	otherFilmID int64
+}
+
+func newFilmLocationFixture(t *testing.T) filmLocationFixture {
+	t.Helper()
+
 	db := filmLocationTestDB(t)
 	ctx := t.Context()
 	createFilm := func(title string) int64 {
@@ -36,7 +276,7 @@ func TestFilmLocationLifecycle(t *testing.T) {
 
 		return filmID
 	}
-	filmID := createFilm("Film location test")
+	filmID := createFilm(locationTestFilmTitle)
 	otherFilmID := createFilm("Other film location test")
 	var genreID int64
 	err := db.QueryRowContext(ctx, `INSERT INTO genre (name, slug)
@@ -53,145 +293,43 @@ func TestFilmLocationLifecycle(t *testing.T) {
 		_, err := db.Exec(`DELETE FROM film_genre WHERE film_id = $1 AND genre_id = $2`, filmID, genreID)
 		require.NoError(t, err)
 	})
-	const primaryPhoto = "https://example.test/one.jpg"
-	const secondPhoto = "https://example.test/two.jpg"
-	const legacyPhoto = "https://example.test/legacy.jpg"
+
 	server := grpc.NewServer()
 	pb.RegisterFilmLocationServiceServer(server, delivery.NewFilmLocationHandler(
 		usecase.NewFilmLocationUseCase(postgres.NewFilmLocationRepo(db)),
 	))
-	client := pb.NewFilmLocationServiceClient(testutil.IntegrationGRPC(t, server))
 
-	listing, err := client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{FilmId: filmID})
+	return filmLocationFixture{
+		db: db, client: pb.NewFilmLocationServiceClient(testutil.IntegrationGRPC(t, server)),
+		filmID: filmID, otherFilmID: otherFilmID,
+	}
+}
+
+func (fixture filmLocationFixture) createLocation(t *testing.T, input *pb.FilmLocationInput) *pb.FilmLocation {
+	t.Helper()
+
+	location, err := fixture.client.CreateFilmLocation(t.Context(), &pb.CreateFilmLocationRequest{
+		FilmId: fixture.filmID, Location: input,
+	})
 	require.NoError(t, err)
-	require.Empty(t, listing.Locations)
+	t.Cleanup(func() {
+		_, err := fixture.db.Exec(`DELETE FROM film_location WHERE id = $1`, location.Id)
+		require.NoError(t, err)
+	})
 
-	_, err = client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{FilmId: filmID + otherFilmID + 1_000_000})
-	require.Equal(t, codes.NotFound, status.Code(err))
+	return location
+}
 
-	create := &pb.CreateFilmLocationRequest{
-		FilmId: filmID,
-		Location: &pb.FilmLocationInput{
-			Name:        proto.String("  Лестница  "),
-			Kind:        proto.String("both"),
-			Address:     proto.String("ул. Тестовая"),
-			PhotoUrl:    proto.String(legacyPhoto),
-			Coordinates: &pb.FilmLocationCoordinates{Latitude: proto.Float64(0)},
+func filmLocationTestInput() *pb.FilmLocationInput {
+	return &pb.FilmLocationInput{
+		Name:     proto.String("  Лестница  "),
+		Kind:     proto.String("both"),
+		Address:  proto.String("ул. Тестовая"),
+		PhotoUrl: proto.String(locationTestLegacyPhoto),
+		Coordinates: &pb.FilmLocationCoordinates{
+			Latitude: proto.Float64(0), Longitude: proto.Float64(42),
 		},
 	}
-	_, err = client.CreateFilmLocation(ctx, create)
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
-
-	create.Location.Coordinates.Longitude = proto.Float64(42)
-	draft, err := client.CreateFilmLocation(ctx, create)
-	require.NoError(t, err)
-	require.False(t, draft.Published)
-	require.Equal(t, "Лестница", draft.Name)
-	require.NotNil(t, draft.Coordinates.Latitude)
-	require.Zero(t, draft.Coordinates.GetLatitude())
-	require.Equal(t, []string{legacyPhoto}, draft.Photos)
-
-	all, err := client.ListPublishedLocations(ctx, &emptypb.Empty{})
-	require.NoError(t, err)
-
-	for _, location := range all.Locations {
-		require.NotEqual(t, draft.Id, location.Id)
-	}
-
-	listing, err = client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{FilmId: filmID})
-	require.NoError(t, err)
-	require.Empty(t, listing.Locations)
-	listing, err = client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{
-		FilmId:        filmID,
-		IncludeDrafts: true,
-	})
-	require.NoError(t, err)
-	require.Len(t, listing.Locations, 1)
-
-	update := &pb.UpdateFilmLocationRequest{
-		FilmId:     otherFilmID,
-		LocationId: draft.Id,
-		Location: &pb.FilmLocationInput{
-			Published:        proto.Bool(true),
-			ClearCoordinates: true,
-			Address:          proto.String(""),
-			Category:         proto.String("street"),
-			Country:          proto.String("  Исландия  "),
-			Visitable:        proto.Bool(true),
-			Photos:           &pb.FilmLocationPhotos{Urls: []string{primaryPhoto, secondPhoto}},
-		},
-	}
-	_, err = client.UpdateFilmLocation(ctx, update)
-	require.Equal(t, codes.NotFound, status.Code(err))
-
-	update.FilmId = filmID
-	published, err := client.UpdateFilmLocation(ctx, update)
-	require.NoError(t, err)
-	require.Equal(t, draft.Name, published.Name)
-	require.Equal(t, draft.Kind, published.Kind)
-	require.Empty(t, published.Address)
-	require.Nil(t, published.Coordinates)
-	require.True(t, published.Published)
-	require.Equal(t, primaryPhoto, published.PhotoUrl)
-	require.Equal(t, []string{primaryPhoto, secondPhoto}, published.Photos)
-
-	listing, err = client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{FilmId: filmID})
-	require.NoError(t, err)
-	require.Len(t, listing.Locations, 1)
-	require.Equal(t, []string{primaryPhoto, secondPhoto}, listing.Locations[0].Photos)
-
-	all, err = client.ListPublishedLocations(ctx, &emptypb.Empty{})
-	require.NoError(t, err)
-	require.True(t, slices.ContainsFunc(all.Locations, func(location *pb.FilmLocation) bool {
-		return proto.Equal(location, published)
-	}))
-	require.Equal(t, "Film location test", published.FilmTitle)
-	require.EqualValues(t, 2020, published.FilmYear)
-	require.Equal(t, []string{"Map test genre"}, published.FilmGenres)
-	require.Equal(t, "street", published.Category)
-	require.Equal(t, "Исландия", published.Country)
-	require.True(t, published.Visitable)
-
-	update.Location = &pb.FilmLocationInput{PhotoUrl: proto.String(legacyPhoto)}
-	updated, err := client.UpdateFilmLocation(ctx, update)
-	require.NoError(t, err)
-	require.Equal(t, []string{legacyPhoto, secondPhoto}, updated.Photos)
-	require.True(t, updated.Visitable)
-
-	update.Location = &pb.FilmLocationInput{PhotoUrl: proto.String("")}
-	updated, err = client.UpdateFilmLocation(ctx, update)
-	require.NoError(t, err)
-	require.Equal(t, []string{secondPhoto}, updated.Photos)
-	require.Equal(t, secondPhoto, updated.PhotoUrl)
-
-	update.Location = &pb.FilmLocationInput{Category: proto.String("invalid")}
-	_, err = client.UpdateFilmLocation(ctx, update)
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
-
-	update.Location = &pb.FilmLocationInput{Photos: &pb.FilmLocationPhotos{}, Visitable: proto.Bool(false)}
-	updated, err = client.UpdateFilmLocation(ctx, update)
-	require.NoError(t, err)
-	require.Empty(t, updated.Photos)
-	require.Empty(t, updated.PhotoUrl)
-	require.False(t, updated.Visitable)
-	require.Equal(t, "street", updated.Category)
-
-	_, err = client.DeleteFilmLocation(ctx, &pb.DeleteFilmLocationRequest{
-		FilmId:     otherFilmID,
-		LocationId: draft.Id,
-	})
-	require.Equal(t, codes.NotFound, status.Code(err))
-	_, err = client.DeleteFilmLocation(ctx, &pb.DeleteFilmLocationRequest{
-		FilmId:     filmID,
-		LocationId: draft.Id,
-	})
-	require.NoError(t, err)
-	listing, err = client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{
-		FilmId:        filmID,
-		IncludeDrafts: true,
-	})
-	require.NoError(t, err)
-	require.Empty(t, listing.Locations)
 }
 
 func filmLocationTestDB(t *testing.T) *sql.DB {

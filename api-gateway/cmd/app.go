@@ -28,6 +28,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/router"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/filmlocationsclient"
 	personsclient "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/personscleint"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/reviewsclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
@@ -195,7 +196,7 @@ func run(ctx context.Context) error {
 		Persons:         personsHandler,
 		PersonCatalog:   personCatalogHandler,
 		Films:           filmsHandler,
-		FilmLocations:   locationshttp.NewHandler(pbcatalog.NewFilmLocationServiceClient(catalogConn), appLogger),
+		FilmLocations:   locationshttp.NewHandler(filmlocationsclient.New(pbcatalog.NewFilmLocationServiceClient(catalogConn)), appLogger),
 		Ratings:         ratingsHandler,
 		PersonalRating:  personalRatingHandler,
 		Library:         libraryHandler,

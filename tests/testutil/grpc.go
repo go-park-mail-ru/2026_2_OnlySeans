@@ -11,7 +11,6 @@ import (
 	"google.golang.org/grpc/test/bufconn"
 )
 
-// IntegrationGRPC starts a test server on an in-memory connection.
 func IntegrationGRPC(t *testing.T, server *grpc.Server) *grpc.ClientConn {
 	t.Helper()
 
