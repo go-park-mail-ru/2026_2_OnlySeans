@@ -1,6 +1,4 @@
-//go:build integration
-
-package integration_test
+package releasecalendar_test
 
 import (
 	"database/sql"
@@ -24,14 +22,8 @@ import (
 )
 
 func TestFilmLocationLifecycle(t *testing.T) {
-	dsn := os.Getenv("FILM_LOCATIONS_TEST_DATABASE_URL")
-	if dsn == "" {
-		t.Skip("set FILM_LOCATIONS_TEST_DATABASE_URL to a migrated PostgreSQL test database")
-	}
+	db := filmLocationTestDB(t)
 	ctx := t.Context()
-	db, err := sql.Open("pgx", dsn)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = db.Close() })
 	createFilm := func(title string) int64 {
 		var filmID int64
 		err := db.QueryRowContext(ctx, `INSERT INTO film (title, film_type, production_year, age_limit)
@@ -41,18 +33,20 @@ func TestFilmLocationLifecycle(t *testing.T) {
 			_, err := db.Exec(`DELETE FROM film WHERE id = $1`, filmID)
 			require.NoError(t, err)
 		})
+
 		return filmID
 	}
 	filmID := createFilm("Film location test")
 	otherFilmID := createFilm("Other film location test")
 	var genreID int64
-	err = db.QueryRowContext(ctx, `INSERT INTO genre (name, slug)
+	err := db.QueryRowContext(ctx, `INSERT INTO genre (name, slug)
 		VALUES ('Map test genre', 'map-test-genre') RETURNING id`).Scan(&genreID)
 	require.NoError(t, err)
 	t.Cleanup(func() {
 		_, err := db.Exec(`DELETE FROM genre WHERE id = $1`, genreID)
 		require.NoError(t, err)
 	})
+
 	_, err = db.ExecContext(ctx, `INSERT INTO film_genre (film_id, genre_id) VALUES ($1, $2)`, filmID, genreID)
 	require.NoError(t, err)
 	t.Cleanup(func() {
@@ -71,6 +65,7 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	listing, err := client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{FilmId: filmID})
 	require.NoError(t, err)
 	require.Empty(t, listing.Locations)
+
 	_, err = client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{FilmId: filmID + otherFilmID + 1_000_000})
 	require.Equal(t, codes.NotFound, status.Code(err))
 
@@ -86,6 +81,7 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	}
 	_, err = client.CreateFilmLocation(ctx, create)
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
+
 	create.Location.Coordinates.Longitude = proto.Float64(42)
 	draft, err := client.CreateFilmLocation(ctx, create)
 	require.NoError(t, err)
@@ -94,8 +90,10 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	require.NotNil(t, draft.Coordinates.Latitude)
 	require.Zero(t, draft.Coordinates.GetLatitude())
 	require.Equal(t, []string{legacyPhoto}, draft.Photos)
+
 	all, err := client.ListPublishedLocations(ctx, &emptypb.Empty{})
 	require.NoError(t, err)
+
 	for _, location := range all.Locations {
 		require.NotEqual(t, draft.Id, location.Id)
 	}
@@ -125,6 +123,7 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	}
 	_, err = client.UpdateFilmLocation(ctx, update)
 	require.Equal(t, codes.NotFound, status.Code(err))
+
 	update.FilmId = filmID
 	published, err := client.UpdateFilmLocation(ctx, update)
 	require.NoError(t, err)
@@ -135,10 +134,12 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	require.True(t, published.Published)
 	require.Equal(t, primaryPhoto, published.PhotoUrl)
 	require.Equal(t, []string{primaryPhoto, secondPhoto}, published.Photos)
+
 	listing, err = client.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{FilmId: filmID})
 	require.NoError(t, err)
 	require.Len(t, listing.Locations, 1)
 	require.Equal(t, []string{primaryPhoto, secondPhoto}, listing.Locations[0].Photos)
+
 	all, err = client.ListPublishedLocations(ctx, &emptypb.Empty{})
 	require.NoError(t, err)
 	require.True(t, slices.ContainsFunc(all.Locations, func(location *pb.FilmLocation) bool {
@@ -156,9 +157,11 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{legacyPhoto, secondPhoto}, updated.Photos)
 	require.True(t, updated.Visitable)
+
 	update.Location = &pb.FilmLocationInput{Category: proto.String("invalid")}
 	_, err = client.UpdateFilmLocation(ctx, update)
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
+
 	update.Location = &pb.FilmLocationInput{Photos: &pb.FilmLocationPhotos{}, Visitable: proto.Bool(false)}
 	updated, err = client.UpdateFilmLocation(ctx, update)
 	require.NoError(t, err)
@@ -183,4 +186,23 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Empty(t, listing.Locations)
+}
+
+func filmLocationTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+
+	if dsn := os.Getenv("FILM_LOCATIONS_TEST_DATABASE_URL"); dsn != "" {
+		db, err := sql.Open("pgx", dsn)
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, db.Close()) })
+
+		return db
+	}
+
+	dsn := os.Getenv("RELEASE_CALENDAR_TEST_DSN")
+	if dsn == "" {
+		t.Skip("set RELEASE_CALENDAR_TEST_DSN or FILM_LOCATIONS_TEST_DATABASE_URL for PostgreSQL integration")
+	}
+
+	return isolatedCalendarDatabase(t, dsn)
 }

@@ -304,7 +304,11 @@ SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=40) AS mig
 \if :migrated
 \else
 BEGIN;
+SELECT to_regclass(format('%I.film_location', current_schema())) IS NOT NULL AS existing \gset
+\if :existing
+\else
 \ir ../services/catalog/db/migrations/000040_film_locations.up.sql
+\endif
 INSERT INTO calendar_schema_migrations(version) VALUES(40);
 COMMIT;
 \endif
@@ -312,7 +316,11 @@ SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=41) AS mig
 \if :migrated
 \else
 BEGIN;
+SELECT to_regclass(format('%I.film_location_photo', current_schema())) IS NOT NULL AS existing \gset
+\if :existing
+\else
 \ir ../services/catalog/db/migrations/000041_film_location_photos.up.sql
+\endif
 INSERT INTO calendar_schema_migrations(version) VALUES(41);
 COMMIT;
 \endif
@@ -320,7 +328,14 @@ SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=42) AS mig
 \if :migrated
 \else
 BEGIN;
+SELECT count(*) = 3 AS existing
+FROM information_schema.columns
+WHERE table_schema=current_schema() AND table_name='film_location'
+  AND column_name IN ('category', 'visitable', 'country') \gset
+\if :existing
+\else
 \ir ../services/catalog/db/migrations/000042_film_location_facets.up.sql
+\endif
 INSERT INTO calendar_schema_migrations(version) VALUES(42);
 COMMIT;
 \endif
