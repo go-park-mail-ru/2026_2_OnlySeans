@@ -108,7 +108,8 @@ jobs:
           "${compose[@]}" run --rm --no-deps calendar-migrate
           "${compose[@]}" up -d --no-build --wait --wait-timeout 180
 
+          gateway_address="$("${compose[@]}" port api-gateway 8080)"
           curl --fail --silent --show-error \
             --retry 12 --retry-all-errors --retry-delay 5 --max-time 10 \
-            'http://127.0.0.1:8080/api/films?limit=1'
+            "http://$gateway_address/films?limit=1"
           EOF

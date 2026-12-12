@@ -35,7 +35,7 @@ func newOpenAPIHandler(next http.Handler, search searchHandler, appLogger logger
 	}, openapi.GorillaServerOptions{
 		BaseRouter: routes,
 		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
-			if search != nil && strings.HasPrefix(r.URL.Path, "/api/search/") {
+			if search != nil && strings.HasPrefix(r.URL.Path, "/search/") {
 				httpresponse.WriteErrorContext(r.Context(), w, http.StatusBadRequest, err.Error(), appLogger)
 				return
 			}
@@ -206,6 +206,34 @@ func (a *openAPIAdapter) MyNotifications(w http.ResponseWriter, r *http.Request,
 }
 
 func (a *openAPIAdapter) ReadMyNotification(w http.ResponseWriter, r *http.Request, id int64) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) ActiveMyNotifications(w http.ResponseWriter, r *http.Request, params openapi.ActiveMyNotificationsParams) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) ShowMyNotification(w http.ResponseWriter, r *http.Request, id int64) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) SaveMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) GetPushConfiguration(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) CountUnreadNotifications(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) DeleteMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+	a.next.ServeHTTP(w, r)
+}
+
+func (a *openAPIAdapter) DismissMyNotification(w http.ResponseWriter, r *http.Request, id int64) {
 	a.next.ServeHTTP(w, r)
 }
 

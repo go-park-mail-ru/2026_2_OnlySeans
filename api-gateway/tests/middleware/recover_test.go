@@ -84,7 +84,7 @@ func TestWithRecover(t *testing.T) {
 			spy := newRecoverSpyLogger(t)
 			handler := router.WithRecover(tt.handler, spy)
 
-			req := httptest.NewRequest(http.MethodGet, "/api/films", nil)
+			req := httptest.NewRequest(http.MethodGet, "/films", nil)
 			rec := httptest.NewRecorder()
 
 			require.NotPanics(t, func() { handler.ServeHTTP(rec, req) })
@@ -108,7 +108,7 @@ func TestWithRecover(t *testing.T) {
 			assert.Equal(t, "panic recovered", entry.msg)
 			assert.Equal(t, tt.wantPanic, entry.fields["panic"])
 			assert.Equal(t, http.MethodGet, entry.fields["method"])
-			assert.Equal(t, "/api/films", entry.fields["path"])
+			assert.Equal(t, "/films", entry.fields["path"])
 		})
 	}
 }

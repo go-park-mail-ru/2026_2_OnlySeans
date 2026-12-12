@@ -51,6 +51,7 @@ func (h *CatalogHandler) ListSimilarFilms(ctx context.Context, req *pb.ListSimil
 	if req == nil {
 		return nil, missingRequest()
 	}
+
 	if h.similar == nil {
 		return h.UnimplementedCatalogServiceServer.ListSimilarFilms(ctx, req)
 	}

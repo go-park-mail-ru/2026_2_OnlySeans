@@ -32,14 +32,19 @@ func TestMatchSearchesLocalizedAndOriginalTitlesAcrossPages(t *testing.T) {
 		require.Equal(t, "Bearer test-token", req.Header.Get("Authorization"))
 		query := req.URL.Query()
 		require.Equal(t, "2010", query.Get("primary_release_year"))
+
 		if query.Get("query") == "Inception" {
 			return `{"total_pages":1,"results":[{"id":1,"original_title":"INCEPTION","release_date":"2010-01-01"}]}`
 		}
+
 		require.Equal(t, "Начало", query.Get("query"))
+
 		if query.Get("page") == "1" {
 			return `{"total_pages":2,"results":[{"id":1,"title":"Начало","release_date":"2010-01-01"},{"id":3,"title":"Начало","release_date":"2011-01-01"}]}`
 		}
+
 		require.Equal(t, "2", query.Get("page"))
+
 		return `{"total_pages":2,"results":[{"id":2,"title":"Начало","release_date":"2010-02-01"}]}`
 	})
 
@@ -68,11 +73,13 @@ func TestKeywordsDistinguishEmptyListFromUnexpectedResponse(t *testing.T) {
 				require.Equal(t, tt.path, req.URL.Path)
 				return tt.body
 			})
+
 			keywords, err := client.keywords(t.Context(), catalogFilm{filmType: tt.filmType, tmdbID: sql.NullInt64{Int64: 42, Valid: true}})
 			if tt.want == nil {
 				require.Error(t, err)
 				return
 			}
+
 			require.NoError(t, err)
 			require.Equal(t, tt.want, keywords)
 		})

@@ -141,7 +141,6 @@ func (c *catalogClient) ListSimilarFilms(ctx context.Context, filmID int64) (*pb
 	result, err := c.client.ListSimilarFilms(ctx, &pb.ListSimilarFilmsRequest{
 		FilmId: filmID,
 	})
-
 	if err != nil {
 		return nil, fromGRPCError(err)
 	}

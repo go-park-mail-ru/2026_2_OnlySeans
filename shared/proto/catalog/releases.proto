@@ -1,9 +1,11 @@
 syntax = "proto3";
 package catalog.v1;
-option go_package = "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog;catalogv1";
-import "shared/proto/catalog/catalog.proto";
+
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
+import "shared/proto/catalog/catalog.proto";
+
+option go_package = "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog;catalogv1";
 
 service ReleaseService {
   rpc ListReleases(ListReleasesRequest) returns (ReleaseList);
@@ -12,6 +14,13 @@ service ReleaseService {
   rpc ListReleaseSubscriptions(ReleaseUserRequest) returns (ReleaseList);
   rpc ListNotifications(ReleaseUserRequest) returns (NotificationList);
   rpc ReadNotification(ReadNotificationRequest) returns (google.protobuf.Empty);
+  rpc ListActiveNotifications(ReleaseUserRequest) returns (NotificationList);
+  rpc ShowNotification(ReadNotificationRequest) returns (google.protobuf.Empty);
+  rpc DismissNotification(ReadNotificationRequest) returns (google.protobuf.Empty);
+  rpc SavePushSubscription(PushSubscriptionRequest) returns (google.protobuf.Empty);
+  rpc DeletePushSubscription(PushSubscriptionRequest) returns (google.protobuf.Empty);
+  rpc GetPushConfiguration(google.protobuf.Empty) returns (PushConfiguration);
+  rpc CountUnreadNotifications(ReleaseUserRequest) returns (UnreadNotificationCount);
 }
 message Release {
   reserved 1, 2, 3, 4, 5;
@@ -30,7 +39,10 @@ message ListReleasesRequest {
   bool featured = 9;
   string region = 10;
 }
-message ReleaseList { repeated Release items = 1; int64 total = 2; }
+message ReleaseList {
+  repeated Release items = 1;
+  int64 total = 2;
+}
 message ReleaseInput {
   reserved 1, 2, 3, 4;
   optional string world_premiere_date = 5;
@@ -38,9 +50,23 @@ message ReleaseInput {
   bool world_premiere_date_set = 7;
   bool russia_premiere_date_set = 8;
 }
-message UpdateReleaseRequest { reserved 1; ReleaseInput input = 2; int64 film_id = 3; }
-message SetReleaseSubscriptionRequest { int64 user_id = 1; reserved 2; bool subscribed = 3; int64 film_id = 4; }
-message ReleaseUserRequest { int64 user_id = 1; int32 limit = 2; int32 offset = 3; }
+message UpdateReleaseRequest {
+  reserved 1;
+  ReleaseInput input = 2;
+  int64 film_id = 3;
+}
+message SetReleaseSubscriptionRequest {
+  int64 user_id = 1;
+  reserved 2;
+  bool subscribed = 3;
+  int64 film_id = 4;
+  ReleaseReminderOptions reminders = 5;
+}
+message ReleaseUserRequest {
+  int64 user_id = 1;
+  int32 limit = 2;
+  int32 offset = 3;
+}
 message Notification {
   int64 id = 1;
   string message = 2;
@@ -49,6 +75,37 @@ message Notification {
   reserved 5;
   optional int64 film_id = 7;
   optional string notification_type = 6;
+  optional int64 release_revision = 8;
+  optional int32 remind_before_days = 9;
+  google.protobuf.Timestamp superseded_at = 10;
+  google.protobuf.Timestamp first_shown_at = 11;
+  google.protobuf.Timestamp expires_at = 12;
+  google.protobuf.Timestamp dismissed_at = 13;
 }
-message NotificationList { repeated Notification items = 1; int64 total = 2; }
-message ReadNotificationRequest { int64 user_id = 1; int64 notification_id = 2; }
+message NotificationList {
+  repeated Notification items = 1;
+  int64 total = 2;
+}
+message ReadNotificationRequest {
+  int64 user_id = 1;
+  int64 notification_id = 2;
+}
+message ReleaseReminderOptions {
+  repeated int32 remind_before_days = 1;
+}
+
+message PushSubscriptionRequest {
+  int64 user_id = 1;
+  string endpoint = 2;
+  string p256dh = 3;
+  string auth = 4;
+}
+
+message PushConfiguration {
+  bool enabled = 1;
+  string public_key = 2;
+}
+
+message UnreadNotificationCount {
+  int64 unread_count = 1;
+}

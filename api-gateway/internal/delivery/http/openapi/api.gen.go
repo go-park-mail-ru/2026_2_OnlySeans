@@ -1046,7 +1046,7 @@ type Profile struct {
 	Ratings []ProfileFilm `json:"ratings"`
 	Reviews int           `json:"reviews"`
 	User    struct {
-		// AvatarFilename Имя текущего аватара. Отсутствует, если аватар не назначен. Для получения ссылки используется GET /api/avatars/{filename}.
+		// AvatarFilename Имя текущего аватара. Отсутствует, если аватар не назначен. Для получения ссылки используется GET /avatars/{filename}.
 		AvatarFilename *string   `json:"avatar_filename,omitempty"`
 		CreatedAt      time.Time `json:"created_at"`
 		Email          string    `json:"email"`
@@ -1102,7 +1102,7 @@ type RegistrationRequiresLogin struct {
 	UserId        int64  `json:"user_id"`
 }
 
-// ReleaseCalendarItem Карточка календаря без полного описания фильма. Полное описание доступно через GET /api/films/{id}.
+// ReleaseCalendarItem Карточка календаря без полного описания фильма. Полное описание доступно через GET /films/{id}.
 type ReleaseCalendarItem struct {
 	// Film Фильм. Необязательные поля (original_title, duration_min, description, poster_url,
 	// trailer_url) без значения в JSON отсутствуют, null не возвращается.
@@ -1130,12 +1130,18 @@ type ReleaseCalendarPatch struct {
 
 // ReleaseNotification defines model for ReleaseNotification.
 type ReleaseNotification struct {
-	CreatedAt        time.Time `json:"created_at"`
-	FilmId           *int64    `json:"film_id"`
-	Id               int64     `json:"id"`
-	IsRead           bool      `json:"is_read"`
-	Message          string    `json:"message"`
-	NotificationType *string   `json:"notification_type"`
+	CreatedAt        time.Time  `json:"created_at"`
+	DismissedAt      *time.Time `json:"dismissed_at,omitempty"`
+	ExpiresAt        *time.Time `json:"expires_at,omitempty"`
+	FilmId           *int64     `json:"film_id"`
+	FirstShownAt     *time.Time `json:"first_shown_at,omitempty"`
+	Id               int64      `json:"id"`
+	IsRead           bool       `json:"is_read"`
+	Message          string     `json:"message"`
+	NotificationType *string    `json:"notification_type"`
+	ReleaseRevision  *int64     `json:"release_revision,omitempty"`
+	RemindBeforeDays *int32     `json:"remind_before_days,omitempty"`
+	SupersededAt     *time.Time `json:"superseded_at,omitempty"`
 }
 
 // ReleaseNotificationPage defines model for ReleaseNotificationPage.
@@ -1338,7 +1344,7 @@ type UploadAvatarResponse struct {
 
 // User Example: {"email":"viewer@example.com","id":1,"username":"Кинозритель"}
 type User struct {
-	// AvatarFilename Имя текущего аватара. Отсутствует, если аватар не назначен. Для получения ссылки используется GET /api/avatars/{filename}.
+	// AvatarFilename Имя текущего аватара. Отсутствует, если аватар не назначен. Для получения ссылки используется GET /avatars/{filename}.
 	AvatarFilename *string `json:"avatar_filename,omitempty"`
 	Email          string  `json:"email"`
 	Id             int     `json:"id"`
@@ -1549,16 +1555,43 @@ type MyNotificationsParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// ActiveMyNotificationsParams defines parameters for ActiveMyNotifications.
+type ActiveMyNotificationsParams struct {
+	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
+	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
 // ChangeMyPasswordJSONBody defines parameters for ChangeMyPassword.
 type ChangeMyPasswordJSONBody struct {
 	CurrentPassword *string `json:"current_password,omitempty"`
 	NewPassword     *string `json:"new_password,omitempty"`
 }
 
+// DeleteMyPushSubscriptionJSONBody defines parameters for DeleteMyPushSubscription.
+type DeleteMyPushSubscriptionJSONBody struct {
+	Endpoint string `json:"endpoint"`
+}
+
+// SaveMyPushSubscriptionJSONBody defines parameters for SaveMyPushSubscription.
+type SaveMyPushSubscriptionJSONBody struct {
+	Endpoint       string `json:"endpoint"`
+	ExpirationTime *int64 `json:"expirationTime,omitempty"`
+	Keys           struct {
+		Auth   string `json:"auth"`
+		P256dh string `json:"p256dh"`
+	} `json:"keys"`
+}
+
 // MyReleaseSubscriptionsParams defines parameters for MyReleaseSubscriptions.
 type MyReleaseSubscriptionsParams struct {
 	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
+}
+
+// SubscribeToReleaseJSONBody defines parameters for SubscribeToRelease.
+type SubscribeToReleaseJSONBody struct {
+	// RemindBeforeDays Example: [7,3]
+	RemindBeforeDays *[]int32 `json:"remind_before_days,omitempty"`
 }
 
 // ListPersonsParams defines parameters for ListPersons.
@@ -1857,6 +1890,15 @@ type SaveMyPreferenceJSONRequestBody = PreferenceInput
 // UpdateMyProfileJSONRequestBody defines body for UpdateMyProfile for application/json ContentType.
 type UpdateMyProfileJSONRequestBody = ProfileUpdate
 
+// DeleteMyPushSubscriptionJSONRequestBody defines body for DeleteMyPushSubscription for application/json ContentType.
+type DeleteMyPushSubscriptionJSONRequestBody DeleteMyPushSubscriptionJSONBody
+
+// SaveMyPushSubscriptionJSONRequestBody defines body for SaveMyPushSubscription for application/json ContentType.
+type SaveMyPushSubscriptionJSONRequestBody SaveMyPushSubscriptionJSONBody
+
+// SubscribeToReleaseJSONRequestBody defines body for SubscribeToRelease for application/json ContentType.
+type SubscribeToReleaseJSONRequestBody SubscribeToReleaseJSONBody
+
 // CreatePersonJSONRequestBody defines body for CreatePerson for application/json ContentType.
 type CreatePersonJSONRequestBody = PersonInput
 
@@ -1993,160 +2035,181 @@ func (t *RegisterUser201JSONResponseBody) UnmarshalJSON(b []byte) error {
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetAuthorised Проверка авторизации
-	// (GET /api/authorised)
+	// (GET /authorised)
 	GetAuthorised(w http.ResponseWriter, r *http.Request)
 	// UploadAvatar Загрузить аватар
-	// (POST /api/avatars)
+	// (POST /avatars)
 	UploadAvatar(w http.ResponseWriter, r *http.Request)
 	// GetAvatarURL Получить ссылку на аватар
-	// (GET /api/avatars/{filename})
+	// (GET /avatars/{filename})
 	GetAvatarURL(w http.ResponseWriter, r *http.Request, filename string)
 	// ListCollections Список подборок
-	// (GET /api/collections)
+	// (GET /collections)
 	ListCollections(w http.ResponseWriter, r *http.Request, params ListCollectionsParams)
 	// GetCollectionById Подборка по id
-	// (GET /api/collections/{id})
+	// (GET /collections/{id})
 	GetCollectionById(w http.ResponseWriter, r *http.Request, id int64, params GetCollectionByIdParams)
 	// GetCollectionFilmRatings Рейтинги фильмов подборки
-	// (GET /api/collections/{id}/ratings)
+	// (GET /collections/{id}/ratings)
 	GetCollectionFilmRatings(w http.ResponseWriter, r *http.Request, id int64, params GetCollectionFilmRatingsParams)
 	// ListFilms Список фильмов
-	// (GET /api/films)
+	// (GET /films)
 	ListFilms(w http.ResponseWriter, r *http.Request, params ListFilmsParams)
 	// CreateFilm Создать фильм
-	// (POST /api/films)
+	// (POST /films)
 	CreateFilm(w http.ResponseWriter, r *http.Request)
 	// DeleteFilm Удалить фильм
-	// (DELETE /api/films/{id})
+	// (DELETE /films/{id})
 	DeleteFilm(w http.ResponseWriter, r *http.Request, id int64)
 	// GetFilmById Фильм по id
-	// (GET /api/films/{id})
+	// (GET /films/{id})
 	GetFilmById(w http.ResponseWriter, r *http.Request, id int64)
 	// UpdateFilm Обновить фильм
-	// (PUT /api/films/{id})
+	// (PUT /films/{id})
 	UpdateFilm(w http.ResponseWriter, r *http.Request, id int64)
 	// GetFilmPersons Получить участников фильма
-	// (GET /api/films/{id}/people)
+	// (GET /films/{id}/people)
 	GetFilmPersons(w http.ResponseWriter, r *http.Request, id int64)
 	// DeleteFilmPoster Удалить привязки постеров фильма
-	// (DELETE /api/films/{id}/poster)
+	// (DELETE /films/{id}/poster)
 	DeleteFilmPoster(w http.ResponseWriter, r *http.Request, id int64)
 	// GetFilmPosterURL Получить ссылку на основной постер фильма
-	// (GET /api/films/{id}/poster)
+	// (GET /films/{id}/poster)
 	GetFilmPosterURL(w http.ResponseWriter, r *http.Request, id int64)
 	// UploadFilmPoster Загрузить или заменить основной постер фильма
-	// (POST /api/films/{id}/poster)
+	// (POST /films/{id}/poster)
 	UploadFilmPoster(w http.ResponseWriter, r *http.Request, id int64)
 	// DeleteFilmRating Удалить свою оценку
-	// (DELETE /api/films/{id}/rating)
+	// (DELETE /films/{id}/rating)
 	DeleteFilmRating(w http.ResponseWriter, r *http.Request, id int64)
 	// GetFilmRating Средняя оценка фильма
-	// (GET /api/films/{id}/rating)
+	// (GET /films/{id}/rating)
 	GetFilmRating(w http.ResponseWriter, r *http.Request, id int64)
 	// SetFilmRating Поставить или изменить оценку
-	// (PUT /api/films/{id}/rating)
+	// (PUT /films/{id}/rating)
 	SetFilmRating(w http.ResponseWriter, r *http.Request, id int64)
 	// GetMyFilmRating Получить личную оценку фильма
-	// (GET /api/films/{id}/rating/me)
+	// (GET /films/{id}/rating/me)
 	GetMyFilmRating(w http.ResponseWriter, r *http.Request, id int64)
 	// FilmReleases Две даты премьер фильма
-	// (GET /api/films/{id}/releases)
+	// (GET /films/{id}/releases)
 	FilmReleases(w http.ResponseWriter, r *http.Request, id int64, params FilmReleasesParams)
 	// UpdateRelease Изменить даты премьер фильма
-	// (PATCH /api/films/{id}/releases)
+	// (PATCH /films/{id}/releases)
 	UpdateRelease(w http.ResponseWriter, r *http.Request, id int64)
 	// ListSimilarFilms Похожие фильмы
-	// (GET /api/films/{id}/similar)
+	// (GET /films/{id}/similar)
 	ListSimilarFilms(w http.ResponseWriter, r *http.Request, id int64)
 	// LoginUser Вход
-	// (POST /api/login)
+	// (POST /login)
 	LoginUser(w http.ResponseWriter, r *http.Request)
 	// LogoutUser Выход
-	// (POST /api/logout)
+	// (POST /logout)
 	LogoutUser(w http.ResponseWriter, r *http.Request)
 	// UpdateMyProfileLegacy Совместимый маршрут обновления имени и email
-	// (PUT /api/me)
+	// (PUT /me)
 	UpdateMyProfileLegacy(w http.ResponseWriter, r *http.Request)
 	// DeleteMyAvatar Удалить свою аватарку
-	// (DELETE /api/me/avatar)
+	// (DELETE /me/avatar)
 	DeleteMyAvatar(w http.ResponseWriter, r *http.Request)
 	// GetMyAvatarURL Получить ссылку на свою текущую аватарку
-	// (GET /api/me/avatar)
+	// (GET /me/avatar)
 	GetMyAvatarURL(w http.ResponseWriter, r *http.Request)
 	// UpdateMyAvatar Обновить свою аватарку
-	// (PUT /api/me/avatar)
+	// (PUT /me/avatar)
 	UpdateMyAvatar(w http.ResponseWriter, r *http.Request)
 	// GetMyLibrary Получить списки пользователя
-	// (GET /api/me/library)
+	// (GET /me/library)
 	GetMyLibrary(w http.ResponseWriter, r *http.Request)
 	// SetLibraryFilm Добавить или убрать фильм из списка
-	// (PUT /api/me/library/lists/{list}/{film})
+	// (PUT /me/library/lists/{list}/{film})
 	SetLibraryFilm(w http.ResponseWriter, r *http.Request, list string, film int64)
 	// MyNotifications Свои уведомления
-	// (GET /api/me/notifications)
+	// (GET /me/notifications)
 	MyNotifications(w http.ResponseWriter, r *http.Request, params MyNotificationsParams)
+	// ActiveMyNotifications Актуальные напоминания для показа
+	// (GET /me/notifications/active)
+	ActiveMyNotifications(w http.ResponseWriter, r *http.Request, params ActiveMyNotificationsParams)
+	// CountUnreadNotifications Количество актуальных непрочитанных напоминаний
+	// (GET /me/notifications/unread-count)
+	CountUnreadNotifications(w http.ResponseWriter, r *http.Request)
+	// DismissMyNotification Закрыть уведомление
+	// (PUT /me/notifications/{id}/dismiss)
+	DismissMyNotification(w http.ResponseWriter, r *http.Request, id int64)
 	// ReadMyNotification Отметить уведомление прочитанным
-	// (PUT /api/me/notifications/{id}/read)
+	// (PUT /me/notifications/{id}/read)
 	ReadMyNotification(w http.ResponseWriter, r *http.Request, id int64)
+	// ShowMyNotification Подтвердить первый показ уведомления
+	// (PUT /me/notifications/{id}/shown)
+	ShowMyNotification(w http.ResponseWriter, r *http.Request, id int64)
 	// ChangeMyPassword Сменить свой пароль
-	// (PUT /api/me/password)
+	// (PUT /me/password)
 	ChangeMyPassword(w http.ResponseWriter, r *http.Request)
 	// GetMyPreferences Получить настройки интерфейса
-	// (GET /api/me/preferences)
+	// (GET /me/preferences)
 	GetMyPreferences(w http.ResponseWriter, r *http.Request)
 	// SaveMyPreference Сохранить настройку интерфейса
-	// (PUT /api/me/preferences)
+	// (PUT /me/preferences)
 	SaveMyPreference(w http.ResponseWriter, r *http.Request)
 	// GetMyProfile Получить свой профиль, избранное, оценки и число отзывов
-	// (GET /api/me/profile)
+	// (GET /me/profile)
 	GetMyProfile(w http.ResponseWriter, r *http.Request)
 	// UpdateMyProfile Изменить своё имя и email
-	// (PUT /api/me/profile)
+	// (PUT /me/profile)
 	UpdateMyProfile(w http.ResponseWriter, r *http.Request)
+	// DeleteMyPushSubscription Удалить свою подписку браузера
+	// (DELETE /me/push-subscriptions)
+	DeleteMyPushSubscription(w http.ResponseWriter, r *http.Request)
+	// SaveMyPushSubscription Сохранить подписку браузера на Web Push
+	// (PUT /me/push-subscriptions)
+	SaveMyPushSubscription(w http.ResponseWriter, r *http.Request)
 	// MyReleaseSubscriptions Свои подписки на премьеры
-	// (GET /api/me/release-subscriptions)
+	// (GET /me/release-subscriptions)
 	MyReleaseSubscriptions(w http.ResponseWriter, r *http.Request, params MyReleaseSubscriptionsParams)
 	// UnsubscribeFromRelease Отменить напоминание
-	// (DELETE /api/me/release-subscriptions/{id})
+	// (DELETE /me/release-subscriptions/{id})
 	UnsubscribeFromRelease(w http.ResponseWriter, r *http.Request, id int64)
 	// SubscribeToRelease Напомнить о премьере
-	// (PUT /api/me/release-subscriptions/{id})
+	// (PUT /me/release-subscriptions/{id})
 	SubscribeToRelease(w http.ResponseWriter, r *http.Request, id int64)
 	// GetPersonCatalog Получить карточку и фильмографию персоны
-	// (GET /api/people/{id})
+	// (GET /people/{id})
 	GetPersonCatalog(w http.ResponseWriter, r *http.Request, id int64)
 	// ListPersons Получить список персон
-	// (GET /api/persons)
+	// (GET /persons)
 	ListPersons(w http.ResponseWriter, r *http.Request, params ListPersonsParams)
 	// CreatePerson Создать персону
-	// (POST /api/persons)
+	// (POST /persons)
 	CreatePerson(w http.ResponseWriter, r *http.Request)
 	// DeletePerson Удалить персону
-	// (DELETE /api/persons/{id})
+	// (DELETE /persons/{id})
 	DeletePerson(w http.ResponseWriter, r *http.Request, id PersonID)
 	// GetPerson Получить карточку персоны
-	// (GET /api/persons/{id})
+	// (GET /persons/{id})
 	GetPerson(w http.ResponseWriter, r *http.Request, id PersonID)
 	// UpdatePerson Изменить персону
-	// (PUT /api/persons/{id})
+	// (PUT /persons/{id})
 	UpdatePerson(w http.ResponseWriter, r *http.Request, id PersonID)
+	// GetPushConfiguration Получить публичные настройки Web Push
+	// (GET /push/config)
+	GetPushConfiguration(w http.ResponseWriter, r *http.Request)
 	// RegisterUser Регистрация
-	// (POST /api/register)
+	// (POST /register)
 	RegisterUser(w http.ResponseWriter, r *http.Request)
 	// ListReleases Календарь релизов
-	// (GET /api/releases)
+	// (GET /releases)
 	ListReleases(w http.ResponseWriter, r *http.Request, params ListReleasesParams)
 	// FeaturedReleases Ближайшие премьеры для баннера
-	// (GET /api/releases/featured)
+	// (GET /releases/featured)
 	FeaturedReleases(w http.ResponseWriter, r *http.Request, params FeaturedReleasesParams)
 	// SearchFilms Найти фильмы и сериалы
-	// (GET /api/search/films)
+	// (GET /search/films)
 	SearchFilms(w http.ResponseWriter, r *http.Request, params SearchFilmsParams)
 	// SearchPersons Найти актёров и режиссёров
-	// (GET /api/search/persons)
+	// (GET /search/persons)
 	SearchPersons(w http.ResponseWriter, r *http.Request, params SearchPersonsParams)
 	// GetSearchSuggestions Подсказки поиска
-	// (GET /api/search/suggest)
+	// (GET /search/suggest)
 	GetSearchSuggestions(w http.ResponseWriter, r *http.Request, params GetSearchSuggestionsParams)
 }
 
@@ -3014,6 +3077,92 @@ func (siw *ServerInterfaceWrapper) MyNotifications(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ActiveMyNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ActiveMyNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ActiveMyNotificationsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "offset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "offset", r.URL.Query(), &params.Offset, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "offset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "offset", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ActiveMyNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CountUnreadNotifications operation middleware
+func (siw *ServerInterfaceWrapper) CountUnreadNotifications(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CountUnreadNotifications(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DismissMyNotification operation middleware
+func (siw *ServerInterfaceWrapper) DismissMyNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DismissMyNotification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReadMyNotification operation middleware
 func (siw *ServerInterfaceWrapper) ReadMyNotification(w http.ResponseWriter, r *http.Request) {
 
@@ -3031,6 +3180,32 @@ func (siw *ServerInterfaceWrapper) ReadMyNotification(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReadMyNotification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ShowMyNotification operation middleware
+func (siw *ServerInterfaceWrapper) ShowMyNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id int64
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int64", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ShowMyNotification(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3101,6 +3276,34 @@ func (siw *ServerInterfaceWrapper) UpdateMyProfile(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateMyProfile(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteMyPushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) DeleteMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteMyPushSubscription(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SaveMyPushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) SaveMyPushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SaveMyPushSubscription(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3363,6 +3566,20 @@ func (siw *ServerInterfaceWrapper) UpdatePerson(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdatePerson(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetPushConfiguration operation middleware
+func (siw *ServerInterfaceWrapper) GetPushConfiguration(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPushConfiguration(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4314,109 +4531,123 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
-	r.HandleFunc(options.BaseURL+"/api/me/profile", wrapper.GetMyProfile).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/profile", wrapper.GetMyProfile).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/me/profile", wrapper.UpdateMyProfile).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/me/profile", wrapper.UpdateMyProfile).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/me/password", wrapper.ChangeMyPassword).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/me/password", wrapper.ChangeMyPassword).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/me", wrapper.UpdateMyProfileLegacy).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/me", wrapper.UpdateMyProfileLegacy).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/me/avatar", wrapper.DeleteMyAvatar).Methods(http.MethodDelete)
+	r.HandleFunc(options.BaseURL+"/me/avatar", wrapper.DeleteMyAvatar).Methods(http.MethodDelete)
 
-	r.HandleFunc(options.BaseURL+"/api/me/avatar", wrapper.GetMyAvatarURL).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/avatar", wrapper.GetMyAvatarURL).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/me/avatar", wrapper.UpdateMyAvatar).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/me/avatar", wrapper.UpdateMyAvatar).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/avatars/{filename}", wrapper.GetAvatarURL).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/avatars/{filename}", wrapper.GetAvatarURL).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/avatars", wrapper.UploadAvatar).Methods(http.MethodPost)
+	r.HandleFunc(options.BaseURL+"/avatars", wrapper.UploadAvatar).Methods(http.MethodPost)
 
-	r.HandleFunc(options.BaseURL+"/api/register", wrapper.RegisterUser).Methods(http.MethodPost)
+	r.HandleFunc(options.BaseURL+"/register", wrapper.RegisterUser).Methods(http.MethodPost)
 
-	r.HandleFunc(options.BaseURL+"/api/login", wrapper.LoginUser).Methods(http.MethodPost)
+	r.HandleFunc(options.BaseURL+"/login", wrapper.LoginUser).Methods(http.MethodPost)
 
-	r.HandleFunc(options.BaseURL+"/api/logout", wrapper.LogoutUser).Methods(http.MethodPost)
+	r.HandleFunc(options.BaseURL+"/logout", wrapper.LogoutUser).Methods(http.MethodPost)
 
-	r.HandleFunc(options.BaseURL+"/api/authorised", wrapper.GetAuthorised).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/authorised", wrapper.GetAuthorised).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films", wrapper.ListFilms).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/films", wrapper.ListFilms).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films", wrapper.CreateFilm).Methods(http.MethodPost)
+	r.HandleFunc(options.BaseURL+"/films", wrapper.CreateFilm).Methods(http.MethodPost)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}", wrapper.DeleteFilm).Methods(http.MethodDelete)
+	r.HandleFunc(options.BaseURL+"/films/{id}", wrapper.DeleteFilm).Methods(http.MethodDelete)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}", wrapper.GetFilmById).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/films/{id}", wrapper.GetFilmById).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}", wrapper.UpdateFilm).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/films/{id}", wrapper.UpdateFilm).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/collections", wrapper.ListCollections).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/collections", wrapper.ListCollections).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/collections/{id}", wrapper.GetCollectionById).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/collections/{id}", wrapper.GetCollectionById).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/poster", wrapper.DeleteFilmPoster).Methods(http.MethodDelete)
+	r.HandleFunc(options.BaseURL+"/films/{id}/poster", wrapper.DeleteFilmPoster).Methods(http.MethodDelete)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/poster", wrapper.GetFilmPosterURL).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/films/{id}/poster", wrapper.GetFilmPosterURL).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/poster", wrapper.UploadFilmPoster).Methods(http.MethodPost)
+	r.HandleFunc(options.BaseURL+"/films/{id}/poster", wrapper.UploadFilmPoster).Methods(http.MethodPost)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/rating", wrapper.DeleteFilmRating).Methods(http.MethodDelete)
+	r.HandleFunc(options.BaseURL+"/films/{id}/rating", wrapper.DeleteFilmRating).Methods(http.MethodDelete)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/rating", wrapper.GetFilmRating).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/films/{id}/rating", wrapper.GetFilmRating).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/rating", wrapper.SetFilmRating).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/films/{id}/rating", wrapper.SetFilmRating).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/collections/{id}/ratings", wrapper.GetCollectionFilmRatings).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/collections/{id}/ratings", wrapper.GetCollectionFilmRatings).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/persons", wrapper.ListPersons).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/persons", wrapper.ListPersons).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/persons", wrapper.CreatePerson).Methods(http.MethodPost)
+	r.HandleFunc(options.BaseURL+"/persons", wrapper.CreatePerson).Methods(http.MethodPost)
 
-	r.HandleFunc(options.BaseURL+"/api/persons/{id}", wrapper.DeletePerson).Methods(http.MethodDelete)
+	r.HandleFunc(options.BaseURL+"/persons/{id}", wrapper.DeletePerson).Methods(http.MethodDelete)
 
-	r.HandleFunc(options.BaseURL+"/api/persons/{id}", wrapper.GetPerson).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/persons/{id}", wrapper.GetPerson).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/persons/{id}", wrapper.UpdatePerson).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/persons/{id}", wrapper.UpdatePerson).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/me/library", wrapper.GetMyLibrary).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/library", wrapper.GetMyLibrary).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/me/library/lists/{list}/{film}", wrapper.SetLibraryFilm).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/me/library/lists/{list}/{film}", wrapper.SetLibraryFilm).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/me/preferences", wrapper.GetMyPreferences).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/preferences", wrapper.GetMyPreferences).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/me/preferences", wrapper.SaveMyPreference).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/me/preferences", wrapper.SaveMyPreference).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/rating/me", wrapper.GetMyFilmRating).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/films/{id}/rating/me", wrapper.GetMyFilmRating).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/people", wrapper.GetFilmPersons).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/films/{id}/people", wrapper.GetFilmPersons).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/people/{id}", wrapper.GetPersonCatalog).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/people/{id}", wrapper.GetPersonCatalog).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/releases", wrapper.ListReleases).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/releases", wrapper.ListReleases).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/releases/featured", wrapper.FeaturedReleases).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/releases/featured", wrapper.FeaturedReleases).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/releases", wrapper.FilmReleases).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/films/{id}/releases", wrapper.FilmReleases).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/releases", wrapper.UpdateRelease).Methods(http.MethodPatch)
+	r.HandleFunc(options.BaseURL+"/films/{id}/releases", wrapper.UpdateRelease).Methods(http.MethodPatch)
 
-	r.HandleFunc(options.BaseURL+"/api/me/release-subscriptions", wrapper.MyReleaseSubscriptions).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/release-subscriptions", wrapper.MyReleaseSubscriptions).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/me/release-subscriptions/{id}", wrapper.UnsubscribeFromRelease).Methods(http.MethodDelete)
+	r.HandleFunc(options.BaseURL+"/me/release-subscriptions/{id}", wrapper.UnsubscribeFromRelease).Methods(http.MethodDelete)
 
-	r.HandleFunc(options.BaseURL+"/api/me/release-subscriptions/{id}", wrapper.SubscribeToRelease).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/me/release-subscriptions/{id}", wrapper.SubscribeToRelease).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/me/notifications", wrapper.MyNotifications).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/notifications", wrapper.MyNotifications).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/me/notifications/{id}/read", wrapper.ReadMyNotification).Methods(http.MethodPut)
+	r.HandleFunc(options.BaseURL+"/push/config", wrapper.GetPushConfiguration).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/search/suggest", wrapper.GetSearchSuggestions).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/push-subscriptions", wrapper.DeleteMyPushSubscription).Methods(http.MethodDelete)
 
-	r.HandleFunc(options.BaseURL+"/api/search/films", wrapper.SearchFilms).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/push-subscriptions", wrapper.SaveMyPushSubscription).Methods(http.MethodPut)
 
-	r.HandleFunc(options.BaseURL+"/api/search/persons", wrapper.SearchPersons).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/notifications/unread-count", wrapper.CountUnreadNotifications).Methods(http.MethodGet)
 
-	r.HandleFunc(options.BaseURL+"/api/films/{id}/similar", wrapper.ListSimilarFilms).Methods(http.MethodGet)
+	r.HandleFunc(options.BaseURL+"/me/notifications/active", wrapper.ActiveMyNotifications).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/me/notifications/{id}/shown", wrapper.ShowMyNotification).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/me/notifications/{id}/dismiss", wrapper.DismissMyNotification).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/me/notifications/{id}/read", wrapper.ReadMyNotification).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/search/suggest", wrapper.GetSearchSuggestions).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/search/films", wrapper.SearchFilms).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/search/persons", wrapper.SearchPersons).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/films/{id}/similar", wrapper.ListSimilarFilms).Methods(http.MethodGet)
 
 	return r
 }

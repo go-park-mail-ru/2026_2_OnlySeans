@@ -9,6 +9,7 @@ import (
 	"github.com/gorilla/mux"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/filmdto"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httprequest"
@@ -305,16 +306,31 @@ func (h *Handler) setSubscription(w http.ResponseWriter, r *http.Request, on boo
 		return
 	}
 
+	var reminders *pb.ReleaseReminderOptions
+	if on {
+		reminders, err = decodeSubscriptionRequest(w, r)
+		if err != nil {
+			h.fail(w, r, err)
+			return
+		}
+	}
+
 	_, err = h.client.SetReleaseSubscription(r.Context(), &pb.SetReleaseSubscriptionRequest{
 		UserId:     user,
 		FilmId:     id,
 		Subscribed: on,
+		Reminders:  reminders,
 	})
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 
+	if h.appLogger != nil {
+		h.appLogger.InfoContext(r.Context(), "release subscription updated", map[string]any{
+			"account_id": user, "film_id": id, "subscribed": on,
+		})
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -335,13 +351,26 @@ func (h *Handler) Subscriptions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Notifications(w http.ResponseWriter, r *http.Request) {
+	h.notifications(w, r, false)
+}
+
+func (h *Handler) ActiveNotifications(w http.ResponseWriter, r *http.Request) {
+	h.notifications(w, r, true)
+}
+
+func (h *Handler) notifications(w http.ResponseWriter, r *http.Request, active bool) {
 	req, err := userRequest(r)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 
-	data, err := h.client.ListNotifications(r.Context(), req)
+	var data *pb.NotificationList
+	if active {
+		data, err = h.client.ListActiveNotifications(r.Context(), req)
+	} else {
+		data, err = h.client.ListNotifications(r.Context(), req)
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -350,22 +379,23 @@ func (h *Handler) Notifications(w http.ResponseWriter, r *http.Request) {
 	items := make([]notificationDTO, len(data.Items))
 	for i, n := range data.Items {
 		items[i] = notificationDTO{
-			ID:        n.Id,
-			Message:   n.Message,
-			IsRead:    n.IsRead,
-			CreatedAt: n.CreatedAt.AsTime(),
-			FilmID:    n.FilmId,
-			Type:      n.NotificationType,
+			ID:               n.Id,
+			Message:          n.Message,
+			IsRead:           n.IsRead,
+			CreatedAt:        n.CreatedAt.AsTime(),
+			FilmID:           n.FilmId,
+			Type:             n.NotificationType,
+			ReleaseRevision:  n.ReleaseRevision,
+			RemindBeforeDays: n.RemindBeforeDays,
+			SupersededAt:     notificationTime(n.SupersededAt),
+			FirstShownAt:     notificationTime(n.FirstShownAt),
+			ExpiresAt:        notificationTime(n.ExpiresAt),
+			DismissedAt:      notificationTime(n.DismissedAt),
 		}
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, struct {
-		Items  []notificationDTO `json:"items"`
-		Total  int64             `json:"total"`
-		Limit  int32             `json:"limit"`
-		Offset int32             `json:"offset"`
-	}{
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, notificationPageResponse{
 		Items:  items,
 		Total:  data.Total,
 		Limit:  req.Limit,
@@ -373,20 +403,39 @@ func (h *Handler) Notifications(w http.ResponseWriter, r *http.Request) {
 	}, h.appLogger)
 }
 
-type notificationDTO struct {
-	ID        int64     `json:"id"`
-	Message   string    `json:"message"`
-	IsRead    bool      `json:"is_read"`
-	CreatedAt time.Time `json:"created_at"`
-	FilmID    *int64    `json:"film_id"`
-	Type      *string   `json:"notification_type"`
+func notificationTime(value *timestamppb.Timestamp) *time.Time {
+	if value == nil {
+		return nil
+	}
+
+	date := value.AsTime()
+
+	return &date
 }
 
 func (h *Handler) ReadNotification(w http.ResponseWriter, r *http.Request) {
+	h.notificationAction(w, r, "read")
+}
+
+func (h *Handler) ShowNotification(w http.ResponseWriter, r *http.Request) {
+	h.notificationAction(w, r, "shown")
+}
+
+func (h *Handler) DismissNotification(w http.ResponseWriter, r *http.Request) {
+	h.notificationAction(w, r, "dismiss")
+}
+
+func (h *Handler) notificationAction(w http.ResponseWriter, r *http.Request, action string) {
 	id, err := pathID(r)
 	if err != nil {
 		h.fail(w, r, err)
 		return
+	}
+
+	if h.appLogger != nil {
+		h.appLogger.InfoContext(r.Context(), "notification state requested", map[string]any{
+			"notification_id": id, "action": action,
+		})
 	}
 
 	user, ok := middleware.UserIDFromContext(r.Context())
@@ -395,10 +444,19 @@ func (h *Handler) ReadNotification(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, err = h.client.ReadNotification(r.Context(), &pb.ReadNotificationRequest{
+	req := &pb.ReadNotificationRequest{
 		UserId:         user,
 		NotificationId: id,
-	})
+	}
+
+	switch action {
+	case "shown":
+		_, err = h.client.ShowNotification(r.Context(), req)
+	case "dismiss":
+		_, err = h.client.DismissNotification(r.Context(), req)
+	default:
+		_, err = h.client.ReadNotification(r.Context(), req)
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return

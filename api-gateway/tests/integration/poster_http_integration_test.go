@@ -126,7 +126,7 @@ func TestRustFSPosterHTTP(t *testing.T) {
 			_, err = part.Write(tt.data)
 			require.NoError(t, err)
 			require.NoError(t, writer.Close())
-			request, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/api/films/"+tt.filmID+"/poster", &body)
+			request, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/films/"+tt.filmID+"/poster", &body)
 			require.NoError(t, err)
 			request.Header.Set("Content-Type", writer.FormDataContentType())
 			if tt.authenticated {
@@ -150,7 +150,7 @@ func TestRustFSPosterHTTP(t *testing.T) {
 			cleanupUploadedPoster(created.Filename)
 			require.NotEqual(t, previousFilename, created.Filename)
 			previousFilename = created.Filename
-			readResponse, err := httpClient.Get(server.URL + "/api/films/9")
+			readResponse, err := httpClient.Get(server.URL + "/films/9")
 			require.NoError(t, err)
 			defer readResponse.Body.Close()
 			require.Equal(t, http.StatusOK, readResponse.StatusCode)
@@ -170,7 +170,7 @@ func TestRustFSPosterHTTP(t *testing.T) {
 			data, err := io.ReadAll(download.Body)
 			require.NoError(t, err)
 			require.Equal(t, tt.data, data)
-			getPoster, err := httpClient.Get(server.URL + "/api/films/9/poster")
+			getPoster, err := httpClient.Get(server.URL + "/films/9/poster")
 			require.NoError(t, err)
 			require.Equal(t, http.StatusOK, getPoster.StatusCode)
 			var posterURL struct {
@@ -190,7 +190,7 @@ func TestRustFSPosterHTTP(t *testing.T) {
 	}
 	for _, role := range []accountrole.Role{accountrole.Reader, accountrole.Admin} {
 		users.role = role
-		request, err := http.NewRequestWithContext(ctx, http.MethodDelete, server.URL+"/api/films/9/poster", nil)
+		request, err := http.NewRequestWithContext(ctx, http.MethodDelete, server.URL+"/films/9/poster", nil)
 		require.NoError(t, err)
 		request.AddCookie(&http.Cookie{
 			Name:  authdelivery.SessionCookieName,
@@ -205,11 +205,11 @@ func TestRustFSPosterHTTP(t *testing.T) {
 			require.Equal(t, http.StatusNoContent, response.StatusCode)
 		}
 	}
-	missingPoster, err := httpClient.Get(server.URL + "/api/films/9/poster")
+	missingPoster, err := httpClient.Get(server.URL + "/films/9/poster")
 	require.NoError(t, err)
 	missingPoster.Body.Close()
 	require.Equal(t, http.StatusNotFound, missingPoster.StatusCode)
-	missingImage, err := httpClient.Get(server.URL + "/api/films/9/poster/image")
+	missingImage, err := httpClient.Get(server.URL + "/films/9/poster/image")
 	require.NoError(t, err)
 	missingImage.Body.Close()
 	require.Equal(t, http.StatusNotFound, missingImage.StatusCode)

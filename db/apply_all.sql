@@ -23,6 +23,13 @@
 \ir migrations/000028_film_open_event_type.up.sql
 \ir migrations/000029_search.up.sql
 \ir migrations/000030_premiere_interactions.up.sql
-\ir ../services/catalog/db/migrations/000031_tmdb_keywords.up.sql
-\ir ../services/catalog/db/migrations/000032_film_similar_ranking.up.sql
+\ir ../services/catalog/db/migrations/000031_release_notifications.up.sql
+\ir ../services/catalog/db/migrations/000032_release_revision.up.sql
+\ir ../services/catalog/db/migrations/000033_release_reminder_processing.up.sql
+\ir ../services/catalog/db/migrations/000034_notification_reminder_identity.up.sql
+\ir ../services/catalog/db/migrations/000035_reminder_delivery.up.sql
+\ir ../services/catalog/db/migrations/000036_notification_lifecycle.up.sql
+\ir ../services/catalog/db/migrations/000037_push_outbox.up.sql
+\ir ../services/catalog/db/migrations/000038_tmdb_keywords.up.sql
+\ir ../services/catalog/db/migrations/000039_film_similar_ranking.up.sql
 \ir register_schema.sql

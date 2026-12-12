@@ -109,15 +109,23 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "film ID is passed unchanged",
 			method:    "GET",
-			path:      "/api/films/42",
+			path:      "/films/42",
 			status:    200,
 			operation: "GetFilm",
 			vars:      map[string]string{"id": "42"},
 		},
 		{
+			name:      "similar films route preserves the film ID",
+			method:    "GET",
+			path:      "/films/42/similar",
+			status:    200,
+			operation: "ListSimilarFilms",
+			vars:      map[string]string{"id": "42"},
+		},
+		{
 			name:      "invalid ID reaches original validator",
 			method:    "GET",
-			path:      "/api/films/not-a-number",
+			path:      "/films/not-a-number",
 			status:    200,
 			operation: "GetFilm",
 			vars:      map[string]string{"id": "not-a-number"},
@@ -125,7 +133,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "overflow ID reaches original validator",
 			method:    "GET",
-			path:      "/api/films/999999999999999999999999999",
+			path:      "/films/999999999999999999999999999",
 			status:    200,
 			operation: "GetFilm",
 			vars:      map[string]string{"id": "999999999999999999999999999"},
@@ -133,7 +141,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "invalid pagination reaches original validator",
 			method:    "GET",
-			path:      "/api/films?limit=bad&offset=-1&details=true",
+			path:      "/films?limit=bad&offset=-1&details=true",
 			status:    200,
 			operation: "ListFilms",
 			vars:      map[string]string{},
@@ -142,7 +150,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "repeated pagination is preserved",
 			method:    "GET",
-			path:      "/api/films?limit=2&limit=3",
+			path:      "/films?limit=2&limit=3",
 			status:    200,
 			operation: "ListFilms",
 			vars:      map[string]string{},
@@ -151,14 +159,14 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:   "anonymous write is rejected before handler",
 			method: "POST",
-			path:   "/api/films",
+			path:   "/films",
 			body:   "{",
 			status: 401,
 		},
 		{
 			name:   "reader write is rejected before handler",
 			method: "POST",
-			path:   "/api/films",
+			path:   "/films",
 			body:   "{",
 			cookie: true,
 			role:   accountrole.Reader,
@@ -167,7 +175,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "admin body is not consumed by generated server",
 			method:    "POST",
-			path:      "/api/films",
+			path:      "/films",
 			body:      "{\"title\":\"Film\"}",
 			cookie:    true,
 			role:      accountrole.Admin,
@@ -178,14 +186,14 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:   "authentication precedes invalid path validation",
 			method: "PUT",
-			path:   "/api/films/bad",
+			path:   "/films/bad",
 			body:   "{}",
 			status: 401,
 		},
 		{
 			name:      "admin invalid ID reaches original handler",
 			method:    "PUT",
-			path:      "/api/films/bad",
+			path:      "/films/bad",
 			body:      "{}",
 			cookie:    true,
 			role:      accountrole.Admin,
@@ -196,7 +204,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "admin delete is routed",
 			method:    "DELETE",
-			path:      "/api/films/42",
+			path:      "/films/42",
 			cookie:    true,
 			role:      accountrole.Admin,
 			status:    200,
@@ -206,7 +214,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "collection parameters are preserved",
 			method:    "GET",
-			path:      "/api/collections/3?limit=2&offset=1",
+			path:      "/collections/3?limit=2&offset=1",
 			status:    200,
 			operation: "GetCollection",
 			vars:      map[string]string{"id": "3"},
@@ -215,13 +223,13 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:   "library route remains authenticated",
 			method: "GET",
-			path:   "/api/me/library",
+			path:   "/me/library",
 			status: 401,
 		},
 		{
 			name:      "library is routed",
 			method:    "GET",
-			path:      "/api/me/library",
+			path:      "/me/library",
 			cookie:    true,
 			role:      accountrole.Reader,
 			status:    200,
@@ -231,14 +239,14 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:   "library malformed ID keeps authentication",
 			method: "PUT",
-			path:   "/api/me/library/lists/favorite/bad",
+			path:   "/me/library/lists/favorite/bad",
 			body:   "{}",
 			status: 401,
 		},
 		{
 			name:      "library variables and body are preserved",
 			method:    "PUT",
-			path:      "/api/me/library/lists/favorite/42",
+			path:      "/me/library/lists/favorite/42",
 			body:      "{\"saved\":true}",
 			cookie:    true,
 			role:      accountrole.Reader,
@@ -249,7 +257,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "preferences body is preserved",
 			method:    "PUT",
-			path:      "/api/me/preferences",
+			path:      "/me/preferences",
 			body:      "{\"key\":\"frame:catalog-view\",\"value\":\"grid\"}",
 			cookie:    true,
 			role:      accountrole.Reader,
@@ -260,14 +268,14 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:      "disabled handler is not exposed",
 			method:    "GET",
-			path:      "/api/films/42",
+			path:      "/films/42",
 			omitFilms: true,
 			status:    404,
 		},
 		{
 			name:   "disabled profile does not require authentication",
 			method: "GET",
-			path:   "/api/me/profile",
+			path:   "/me/profile",
 			status: 404,
 		},
 		{
@@ -281,19 +289,19 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 		{
 			name:   "unknown path remains missing",
 			method: "GET",
-			path:   "/api/no-such-path",
+			path:   "/no-such-path",
 			status: 404,
 		},
 		{
 			name:   "unsupported method remains rejected",
 			method: "PATCH",
-			path:   "/api/films/42",
+			path:   "/films/42",
 			status: 405,
 		},
 		{
 			name:   "preflight remains handled by CORS",
 			method: "OPTIONS",
-			path:   "/api/no-such-path",
+			path:   "/no-such-path",
 			status: 204,
 		},
 	}

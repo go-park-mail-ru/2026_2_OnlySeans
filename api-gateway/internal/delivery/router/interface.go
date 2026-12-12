@@ -86,7 +86,11 @@ type releasesHandler interface {
 	Unsubscribe(http.ResponseWriter, *http.Request)
 	Notifications(http.ResponseWriter, *http.Request)
 	ReadNotification(http.ResponseWriter, *http.Request)
-}
-
-type similarFilmsHandler interface {
+	ActiveNotifications(http.ResponseWriter, *http.Request)
+	ShowNotification(http.ResponseWriter, *http.Request)
+	DismissNotification(http.ResponseWriter, *http.Request)
+	SavePushSubscription(http.ResponseWriter, *http.Request)
+	DeletePushSubscription(http.ResponseWriter, *http.Request)
+	PushConfiguration(http.ResponseWriter, *http.Request)
+	UnreadNotifications(http.ResponseWriter, *http.Request)
 }

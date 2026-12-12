@@ -351,6 +351,7 @@ func (h *Handler) ListSimilarFilms(w http.ResponseWriter, r *http.Request) {
 		writeError(r.Context(), w, err, h.appLogger)
 		return
 	}
+
 	Films := make([]filmResponseDTO, len(result.Films))
 
 	for i, film := range result.Films {

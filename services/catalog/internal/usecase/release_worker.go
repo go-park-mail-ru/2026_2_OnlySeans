@@ -22,6 +22,14 @@ func (u *ReleaseUseCase) RunReminders(ctx context.Context, appLogger logger.Logg
 
 		cancel()
 
+		if u.metrics != nil {
+			u.metrics.RecordBusinessOutcome("catalog.releaseReminderBatch", err == nil)
+
+			for range count {
+				u.metrics.RecordBusinessOutcome("catalog.releaseReminderCreated", true)
+			}
+		}
+
 		if err != nil && ctx.Err() == nil && appLogger != nil {
 			appLogger.ErrorContext(ctx, "release reminders failed", map[string]any{"error": err.Error()})
 		}

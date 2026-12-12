@@ -62,7 +62,7 @@ func TestRegisterThenRepeatThenLogin(t *testing.T) {
 	}
 
 	registered := httptest.NewRecorder()
-	h.Register(registered, request("/api/register"))
+	h.Register(registered, request("/register"))
 	require.Equal(t, http.StatusCreated, registered.Code)
 	require.NotContains(t, registered.Body.String(), "login_required")
 	require.Equal(t, "private, no-store", registered.Header().Get("Cache-Control"))
@@ -71,12 +71,12 @@ func TestRegisterThenRepeatThenLogin(t *testing.T) {
 	require.Equal(t, map[string]bool{"new": true}, sessions)
 
 	repeated := httptest.NewRecorder()
-	h.Register(repeated, request("/api/register"))
+	h.Register(repeated, request("/register"))
 	require.Equal(t, http.StatusConflict, repeated.Code)
 	require.Empty(t, repeated.Result().Cookies())
 
 	loggedIn := httptest.NewRecorder()
-	h.Login(loggedIn, request("/api/login"))
+	h.Login(loggedIn, request("/login"))
 	require.Equal(t, http.StatusOK, loggedIn.Code)
 	require.Len(t, loggedIn.Result().Cookies(), 1)
 	require.Equal(t, sessioncookie.Name, loggedIn.Result().Cookies()[0].Name)
@@ -99,7 +99,7 @@ func TestRegistrationRequiresLoginIfSessionCannotBeIssued(t *testing.T) {
 	h := authhttp.NewAuthHandler(auth, users, testAuthLogger(t))
 
 	response := httptest.NewRecorder()
-	h.Register(response, httptest.NewRequest(http.MethodPost, "/api/register", strings.NewReader(registerBody)))
+	h.Register(response, httptest.NewRequest(http.MethodPost, "/register", strings.NewReader(registerBody)))
 
 	require.Equal(t, http.StatusCreated, response.Code)
 	require.JSONEq(t, `{"user_id":8,"login_required":true,"message":"Account created. Please log in."}`, response.Body.String())
@@ -131,7 +131,7 @@ func TestAccountSwitchRequiresRevokingOldSession(t *testing.T) {
 				},
 			}
 			h := authhttp.NewAuthHandler(auth, users, testAuthLogger(t))
-			request := httptest.NewRequest(http.MethodPost, "/api/"+operation, strings.NewReader(registerBody))
+			request := httptest.NewRequest(http.MethodPost, "/"+operation, strings.NewReader(registerBody))
 			request.AddCookie(&http.Cookie{Name: sessioncookie.Name, Value: "old"})
 			request.AddCookie(&http.Cookie{Name: sessioncookie.ScopedName("old"), Value: "old"})
 

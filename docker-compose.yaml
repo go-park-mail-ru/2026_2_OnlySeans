@@ -1,4 +1,13 @@
 services:
+  frontend:
+    build:
+      context: ../frontend
+    depends_on:
+      - api-gateway
+    ports:
+      - "127.0.0.1:8000:80"
+    restart: unless-stopped
+
   prometheus:
     image: prom/prometheus:latest
     ports:
@@ -30,13 +39,12 @@ services:
 
   db:
     image: postgres:18.1
-    container_name: postgres_db
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - db_data:/var/lib/postgresql
       - ./db:/schema/db:ro
@@ -91,7 +99,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: redis_db
     secrets:
       - redis_password
     command:
@@ -119,7 +126,6 @@ services:
 
   rustfs:
     image: rustfs/rustfs:1.0.4
-    container_name: rustfs
     ports:
       - "8050:9000"
       - "8051:9001"
@@ -260,6 +266,10 @@ services:
       rustfs-init:
         condition: service_completed_successfully
     environment:
+      WEB_PUSH_ENABLED: ${WEB_PUSH_ENABLED:-false}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       METRICS_ADDR: ":9101"
       PGHOST: db
       PGUSER: ${DB_USER}
@@ -290,7 +300,7 @@ services:
       reviews:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${API_PORT:-8080}:8080"
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
@@ -382,6 +392,8 @@ configs:
         addr: "0.0.0.0:8080"
         allowed_origins:
           - "http://localhost:8000"
+          - "http://localhost:3000"
+          - "http://127.0.0.1:3000"
         cookie_secure: false
         max_poster_size: 5242880
       auth_service_addr: "auth:50052"

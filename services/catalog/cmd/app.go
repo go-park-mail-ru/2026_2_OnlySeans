@@ -14,6 +14,7 @@ import (
 	cataloggrpc "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/delivery/grpc"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/config"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/grpcserver"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/webpush"
 	catalogpostgres "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
 	catalogs3 "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/s3"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
@@ -127,9 +128,18 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create catalog gRPC server: %w", err)
 	}
 
-	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger)
-	releases := usecase.NewReleaseUseCase(releaseRepo)
-	pbcatalog.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases))
+	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger, appMetrics)
+	releases := usecase.NewReleaseUseCase(releaseRepo, appMetrics)
+
+	pushSender, err := webpush.New(cfg.WebPush)
+	if err != nil {
+		return fmt.Errorf("configure web push: %w", err)
+	}
+
+	pbcatalog.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases, cataloggrpc.PushOptions{
+		Enabled:   cfg.WebPush.Enabled,
+		PublicKey: cfg.WebPush.PublicKey,
+	}))
 
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	workerDone := make(chan struct{})
@@ -139,7 +149,19 @@ func run(ctx context.Context) error {
 	cleanupDone := make(chan struct{})
 	go func() { defer close(cleanupDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
 
-	defer func() { stopWorker(); <-workerDone; <-cleanupDone }()
+	pushDone := make(chan struct{})
+
+	if cfg.WebPush.Enabled {
+		go func() {
+			defer close(pushDone)
+
+			usecase.NewPushWorker(releaseRepo, pushSender, appMetrics).Run(workerCtx, appLogger)
+		}()
+	} else {
+		close(pushDone)
+	}
+
+	defer func() { stopWorker(); <-workerDone; <-cleanupDone; <-pushDone }()
 	defer server.Stop()
 
 	personsConn, err := grpc.NewClient(cfg.PersonsServiceAddr, grpc.WithTransportCredentials(insecure.NewCredentials()),
