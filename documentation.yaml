@@ -53,7 +53,7 @@ x-rate-limits:
   description: |-
     Лимитов запросов пока нет. Сервер не возвращает 429 и Retry-After.
 paths:
-  /api/genres:
+  /genres:
     get:
       tags:
       - Жанры
@@ -110,7 +110,7 @@ paths:
             text/plain:
               schema:
                 type: string
-  /api/me/profile:
+  /me/profile:
     get:
       tags: [Профиль]
       operationId: getMyProfile
@@ -138,7 +138,7 @@ paths:
       summary: Изменить своё имя и email
       description: |-
         Оба поля обязательны. ID пользователя берётся из сессии; пробелы по краям обрезаются.
-        Загрузка аватарки выполняется отдельно через PUT /api/me/avatar.
+        Загрузка аватарки выполняется отдельно через PUT /me/avatar.
       security:
         - sessionCookie: []
       requestBody:
@@ -171,7 +171,7 @@ paths:
                   value: {error: email taken}
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/me/password:
+  /me/password:
     put:
       tags: [Профиль]
       operationId: changeMyPassword
@@ -220,7 +220,7 @@ paths:
           description: Сервис пользователей недоступен
         '504':
           description: Время ожидания сервиса пользователей истекло
-  /api/me:
+  /me:
     put:
       tags: [Профиль]
       operationId: updateMyProfileLegacy
@@ -249,7 +249,7 @@ paths:
           description: Имя или email уже используются.
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/me/avatar:
+  /me/avatar:
     get:
       tags:
         - Файлы
@@ -293,7 +293,7 @@ paths:
         Принимает один JPEG или PNG в multipart-поле avatar. Использует ID пользователя из сессии.
         Загружает новый файл в RustFS и заменяет привязку аватарки в PostgreSQL.
         Если аватарка ещё не назначена, устанавливает её. Возвращает 200 и новое имя файла.
-        Ограничения совпадают с POST /api/avatars. Старый объект и его метаданные сохраняются.
+        Ограничения совпадают с POST /avatars. Старый объект и его метаданные сохраняются.
       security:
         - sessionCookie: []
       requestBody:
@@ -346,7 +346,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/avatars/{filename}:
+  /avatars/{filename}:
     get:
       tags:
         - Файлы
@@ -383,7 +383,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/avatars:
+  /avatars:
     post:
       tags:
         - Файлы
@@ -434,7 +434,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/register:
+  /register:
     post:
       tags:
         - Регистрация
@@ -448,7 +448,7 @@ paths:
         Пользователь в ответе нужен фронтенду, чтобы сразу показать имя без отдельного запроса.
         После создания аккаунта возвращается 201, даже если автоматический вход не удался.
         В этом случае ответ содержит user_id, login_required=true и сообщение о необходимости входа;
-        новая cookie сессии не выдаётся. Повторять регистрацию не нужно — используйте /api/login.
+        новая cookie сессии не выдаётся. Повторять регистрацию не нужно — используйте /login.
       x-implementation-status: implemented
       security: []
       requestBody:
@@ -477,7 +477,7 @@ paths:
           $ref: '#/components/responses/AccountConflict'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/login:
+  /login:
     post:
       tags:
         - Авторизация
@@ -514,7 +514,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/logout:
+  /logout:
     post:
       tags:
         - Авторизация
@@ -545,7 +545,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/authorised:
+  /authorised:
     get:
       tags:
         - Авторизация
@@ -556,7 +556,7 @@ paths:
         и 401, если пользователь не авторизован. Нужна фронтенду, чтобы при загрузке страницы
         понять, вошёл ли пользователь. Запрос отправляется с credentials: include.
         Если аватар назначен, user.avatar_filename содержит имя файла. Поле отсутствует без аватара.
-        Актуальную временную ссылку на изображение получают через GET /api/avatars/{filename}.
+        Актуальную временную ссылку на изображение получают через GET /avatars/{filename}.
       x-implementation-status: implemented
       security:
         - sessionCookie: []
@@ -573,7 +573,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/films:
+  /films:
     get:
       tags:
         - Фильмы
@@ -643,7 +643,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/films/{id}:
+  /films/{id}:
     get:
       tags:
         - Фильмы
@@ -761,7 +761,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/collections:
+  /collections:
     get:
       tags:
         - Подборки
@@ -771,7 +771,7 @@ paths:
         Возвращает страницу подборок вместе с фильмами. Вход не нужен.
         Пагинация через limit и offset применяется к подборкам, а не к фильмам.
         В каждой подборке отдаётся до 100 фильмов (первые 100 в порядке внутри подборки).
-        Полный список фильмов с пагинацией — в GET /api/collections/{id}.
+        Полный список фильмов с пагинацией — в GET /collections/{id}.
         Подборки идут в порядке добавления. Поиска и сортировки нет.
       x-implementation-status: implemented
       security: []
@@ -791,7 +791,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/collections/{id}:
+  /collections/{id}:
     get:
       tags:
         - Подборки
@@ -832,7 +832,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/films/{id}/poster:
+  /films/{id}/poster:
     get:
       tags: [Файлы]
       operationId: getFilmPosterURL
@@ -943,7 +943,7 @@ paths:
           description: Превышен размер файла или всего запроса.
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/films/{id}/poster/image:
+  /films/{id}/poster/image:
     get:
       tags: [Файлы]
       operationId: getFilmPosterImage
@@ -970,7 +970,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
-  /api/films/{id}/rating:
+  /films/{id}/rating:
     parameters:
       - name: id
         in: path
@@ -1087,7 +1087,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/collections/{id}/ratings:
+  /collections/{id}/ratings:
     get:
       tags:
         - Рейтинги
@@ -1145,7 +1145,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/films/{id}/reviews:
+  /films/{id}/reviews:
     parameters:
       - name: id
         in: path
@@ -1231,7 +1231,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/reviews/{id}:
+  /reviews/{id}:
     parameters:
       - name: id
         in: path
@@ -1316,7 +1316,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/persons:
+  /persons:
     get:
       tags:
         - Персоны
@@ -1348,7 +1348,7 @@ paths:
       description: |-
         Доступно пользователям с действующей сессией и ролью admin или editor.
         Принимает один JSON-объект размером до 1 МиБ, неизвестные поля запрещены.
-        Возвращает только ID созданной персоны. Карточка доступна через GET /api/persons/{id}.
+        Возвращает только ID созданной персоны. Карточка доступна через GET /persons/{id}.
       security:
         - sessionCookie: []
       requestBody:
@@ -1374,7 +1374,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/persons/{id}:
+  /persons/{id}:
     parameters:
       - $ref: '#/components/parameters/PersonID'
     get:
@@ -1461,7 +1461,7 @@ paths:
           $ref: '#/components/responses/RouteMethodNotAllowed'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/me/library:
+  /me/library:
     get:
       tags:
       - Библиотека
@@ -1482,7 +1482,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/me/library/lists/{list}/{film}:
+  /me/library/lists/{list}/{film}:
     put:
       tags:
       - Библиотека
@@ -1535,7 +1535,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/me/preferences:
+  /me/preferences:
     get:
       tags:
       - Настройки
@@ -1578,7 +1578,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/films/{id}/rating/me:
+  /films/{id}/rating/me:
     get:
       tags:
       - Рейтинги
@@ -1613,7 +1613,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/films/{id}/people:
+  /films/{id}/people:
     get:
       tags:
       - Персоны
@@ -1645,7 +1645,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/people/{id}:
+  /people/{id}:
     get:
       tags:
       - Персоны
@@ -1677,7 +1677,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '500':
           $ref: '#/components/responses/InternalError'
-  /api/releases:
+  /releases:
     get:
       tags:
       - Календарь релизов
@@ -1761,7 +1761,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/releases/featured:
+  /releases/featured:
     get:
       tags:
       - Календарь релизов
@@ -1824,7 +1824,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/films/{id}/releases:
+  /films/{id}/releases:
     get:
       tags:
       - Календарь релизов
@@ -1954,7 +1954,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/me/release-subscriptions:
+  /me/release-subscriptions:
     get:
       tags:
       - Календарь релизов
@@ -2018,7 +2018,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/me/release-subscriptions/{id}:
+  /me/release-subscriptions/{id}:
     put:
       tags:
       - Календарь релизов
@@ -2147,7 +2147,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/me/notifications:
+  /me/notifications:
     get:
       tags:
       - Календарь релизов
@@ -2211,7 +2211,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/push/config:
+  /push/config:
     get:
       tags: [Календарь релизов]
       operationId: getPushConfiguration
@@ -2232,7 +2232,7 @@ paths:
                     type: string
         '500':
           description: Внутренняя ошибка
-  /api/me/push-subscriptions:
+  /me/push-subscriptions:
     put:
       tags: [Календарь релизов]
       operationId: saveMyPushSubscription
@@ -2301,7 +2301,7 @@ paths:
           description: Требуется вход
         '500':
           description: Внутренняя ошибка
-  /api/me/notifications/unread-count:
+  /me/notifications/unread-count:
     get:
       tags: [Календарь релизов]
       operationId: countUnreadNotifications
@@ -2326,7 +2326,7 @@ paths:
           description: Требуется вход
         '500':
           description: Внутренняя ошибка
-  /api/me/notifications/active:
+  /me/notifications/active:
     get:
       tags: [Календарь релизов]
       operationId: activeMyNotifications
@@ -2361,7 +2361,7 @@ paths:
           description: Неверные параметры
         '500':
           description: Внутренняя ошибка
-  /api/me/notifications/{id}/shown:
+  /me/notifications/{id}/shown:
     put:
       tags: [Календарь релизов]
       operationId: showMyNotification
@@ -2388,7 +2388,7 @@ paths:
           description: Неверный идентификатор
         '500':
           description: Внутренняя ошибка
-  /api/me/notifications/{id}/dismiss:
+  /me/notifications/{id}/dismiss:
     put:
       tags: [Календарь релизов]
       operationId: dismissMyNotification
@@ -2415,7 +2415,7 @@ paths:
           description: Неверный идентификатор
         '500':
           description: Внутренняя ошибка
-  /api/me/notifications/{id}/read:
+  /me/notifications/{id}/read:
     put:
       tags:
       - Календарь релизов
@@ -2466,7 +2466,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-  /api/search/suggest:
+  /search/suggest:
     get:
       tags:
         - Поиск
@@ -2504,7 +2504,7 @@ paths:
           $ref: '#/components/responses/InternalError'
         '504':
           description: Search request timed out.
-  /api/search/films:
+  /search/films:
     get:
       tags: [Поиск]
       operationId: searchFilms
@@ -2572,7 +2572,7 @@ paths:
           $ref: '#/components/responses/InternalError'
         '504':
           description: Search request timed out.
-  /api/me/search/films:
+  /me/search/films:
     get:
       tags: [Поиск]
       operationId: searchMyFilms
@@ -2643,7 +2643,7 @@ paths:
           $ref: '#/components/responses/InternalError'
         '504':
           description: Search request timed out.
-  /api/search/persons:
+  /search/persons:
     get:
       tags: [Поиск]
       operationId: searchPersons
@@ -2966,7 +2966,7 @@ components:
       example: [12, 16]
   schemas:
     ReleaseCalendarItem:
-      description: Карточка календаря без полного описания фильма. Полное описание доступно через GET /api/films/{id}.
+      description: Карточка календаря без полного описания фильма. Полное описание доступно через GET /films/{id}.
       type: object
       required:
       - film_id
@@ -3758,7 +3758,7 @@ components:
           type: string
         avatar_filename:
           type: string
-          description: Имя текущего аватара. Отсутствует, если аватар не назначен. Для получения ссылки используется GET /api/avatars/{filename}.
+          description: Имя текущего аватара. Отсутствует, если аватар не назначен. Для получения ссылки используется GET /avatars/{filename}.
       required:
         - id
         - email

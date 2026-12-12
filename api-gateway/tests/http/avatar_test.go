@@ -46,7 +46,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "upload",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "avatar",
 			files:         1,
 			data:          []byte("image bytes"),
@@ -57,7 +57,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "replace own avatar",
 			method:        http.MethodPut,
-			path:          "/api/me/avatar",
+			path:          "/me/avatar",
 			field:         "avatar",
 			files:         1,
 			data:          []byte("image bytes"),
@@ -68,7 +68,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:   "anonymous upload",
 			method: http.MethodPost,
-			path:   "/api/avatars",
+			path:   "/avatars",
 			field:  "avatar",
 			files:  1,
 			data:   []byte("image bytes"),
@@ -77,14 +77,14 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "missing file",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			authenticated: true,
 			status:        http.StatusUnprocessableEntity,
 		},
 		{
 			name:          "wrong field",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "photo",
 			files:         1,
 			data:          []byte("image bytes"),
@@ -94,7 +94,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "duplicate file",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "avatar",
 			files:         2,
 			data:          []byte("image bytes"),
@@ -104,7 +104,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "empty file",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "avatar",
 			files:         1,
 			authenticated: true,
@@ -113,7 +113,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "oversized file",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "avatar",
 			files:         1,
 			data:          make([]byte, imageutil.MaxAvatarSize+1),
@@ -123,7 +123,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "invalid image from user service",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "avatar",
 			files:         1,
 			data:          []byte("invalid"),
@@ -135,7 +135,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "deleted account",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "avatar",
 			files:         1,
 			data:          []byte("image bytes"),
@@ -147,7 +147,7 @@ func TestGatewayAvatarUpload(t *testing.T) {
 		{
 			name:          "storage failure",
 			method:        http.MethodPost,
-			path:          "/api/avatars",
+			path:          "/avatars",
 			field:         "avatar",
 			files:         1,
 			data:          []byte("image bytes"),

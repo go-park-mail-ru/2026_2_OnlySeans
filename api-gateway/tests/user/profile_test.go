@@ -80,7 +80,7 @@ func TestProfileGet(t *testing.T) {
 
 			handler := userhttp.NewProfileHandler(client, appLogger)
 
-			request := httptest.NewRequest(http.MethodGet, "/api/me/profile?user_id=99", nil)
+			request := httptest.NewRequest(http.MethodGet, "/me/profile?user_id=99", nil)
 			if tt.authenticated {
 				request = request.WithContext(middleware.ContextWithUserID(request.Context(), 7))
 			}
@@ -182,7 +182,7 @@ func TestProfileUpdate(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		for _, path := range []string{"/api/me/profile", "/api/me"} {
+		for _, path := range []string{"/me/profile", "/me"} {
 			t.Run(tt.name+path, func(t *testing.T) {
 				calls := 0
 				client := profileClient{

@@ -27,7 +27,7 @@ func TestActiveNotificationsPreserveNullableLifecycle(t *testing.T) {
 	client.EXPECT().ListActiveNotifications(gomock.Any(), &pb.ReleaseUserRequest{UserId: 7, Limit: 10}).
 		Return(&pb.NotificationList{Total: 1, Items: []*pb.Notification{{Id: 12, CreatedAt: timestamppb.New(now), FirstShownAt: timestamppb.New(now), ExpiresAt: timestamppb.New(now.Add(10 * time.Hour))}}}, nil)
 	h := releases.NewHandler(client, nil)
-	r := httptest.NewRequest("GET", "/api/me/notifications/active?limit=10", nil)
+	r := httptest.NewRequest("GET", "/me/notifications/active?limit=10", nil)
 	r = r.WithContext(middleware.ContextWithUserID(r.Context(), 7))
 	w := httptest.NewRecorder()
 	h.ActiveNotifications(w, r)
@@ -54,7 +54,7 @@ func TestNotificationLifecycleActionsUseAuthenticatedIdentity(t *testing.T) {
 			}
 
 			request := func(user bool, id string) *http.Request {
-				r := mux.SetURLVars(httptest.NewRequest("PUT", "/api/me/notifications/12/"+action, nil), map[string]string{"id": id})
+				r := mux.SetURLVars(httptest.NewRequest("PUT", "/me/notifications/12/"+action, nil), map[string]string{"id": id})
 				if user {
 					r = r.WithContext(middleware.ContextWithUserID(r.Context(), 7))
 				}

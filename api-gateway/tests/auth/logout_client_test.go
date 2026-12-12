@@ -70,7 +70,7 @@ func TestMalformedCookieDoesNotBlockLoginOrRegistration(t *testing.T) {
 					get:    func(context.Context, int64) (*userpb.User, error) { return &userpb.User{Id: 8}, nil },
 				}
 				h := authhttp.NewAuthHandler(client, users, testAuthLogger(t))
-				request := httptest.NewRequest(http.MethodPost, "/api/"+operation, strings.NewReader(`{"email":"b@example.test","username":"user-b","password":"Password1"}`))
+				request := httptest.NewRequest(http.MethodPost, "/"+operation, strings.NewReader(`{"email":"b@example.test","username":"user-b","password":"Password1"}`))
 				request.AddCookie(&http.Cookie{Name: cookieName, Value: "broken"})
 
 				response := httptest.NewRecorder()
