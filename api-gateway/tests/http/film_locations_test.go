@@ -61,6 +61,7 @@ func TestFilmLocationsGateway(t *testing.T) {
 			FilmLocations: filmlocations.NewHandler(client, log),
 		}, middleware.NewAuthMiddleware(sessions, accounts, log), nil, log)
 		require.NoError(t, err)
+
 		return handler
 	}
 	const publicPath = "/films/42/locations"
@@ -74,15 +75,19 @@ func TestFilmLocationsGateway(t *testing.T) {
 				Value: "test-session",
 			})
 		}
+
 		outgoing := httptest.NewRecorder()
 		gateway.ServeHTTP(outgoing, incoming)
+
 		return outgoing
 	}
 
 	reader := newGateway(accountrole.Reader)
 	admin := newGateway(accountrole.Admin)
+
 	client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{FilmId: 42}).
 		Return(&pb.ListFilmLocationsResponse{}, nil)
+
 	result := request(reader, http.MethodGet, publicPath, false)
 	require.Equal(t, http.StatusOK, result.Code)
 	require.JSONEq(t, `{"locations":[]}`, result.Body.String())
@@ -94,9 +99,11 @@ func TestFilmLocationsGateway(t *testing.T) {
 		require.Equal(t, http.StatusUnauthorized, request(reader, operation.method, operation.path, false).Code)
 		require.Equal(t, http.StatusForbidden, request(reader, operation.method, operation.path, true).Code)
 	}
+
 	client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{FilmId: 42, IncludeDrafts: true}).
 		Return(&pb.ListFilmLocationsResponse{}, nil)
 	require.Equal(t, http.StatusOK, request(admin, http.MethodGet, adminPath, true).Code)
+
 	expectedRequest := &pb.CreateFilmLocationRequest{
 		FilmId: 42,
 		Location: &pb.FilmLocationInput{
@@ -121,6 +128,7 @@ func TestFilmLocationsGateway(t *testing.T) {
 		Photos:      expectedRequest.Location.GetPhotos().GetUrls(),
 		Coordinates: expectedRequest.Location.Coordinates,
 	}, nil)
+
 	result = request(admin, http.MethodPost, publicPath, true)
 	require.Equal(t, http.StatusCreated, result.Code)
 	require.JSONEq(t, `{"id":1,"film_id":42,"name":"Лестница","kind":"both","description":"","sort_order":0,"published":false,"coordinates":{"latitude":0,"longitude":42},"photos":["https://example.test/one.jpg","https://example.test/two.jpg"]}`, result.Body.String())

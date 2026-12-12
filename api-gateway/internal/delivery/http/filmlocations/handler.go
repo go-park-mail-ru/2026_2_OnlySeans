@@ -83,6 +83,7 @@ func (h *Handler) ListPublishedLocations(w http.ResponseWriter, r *http.Request)
 		h.writeRPCError(w, r, err)
 		return
 	}
+
 	h.writeFilmLocations(w, r, result)
 }
 
@@ -91,6 +92,7 @@ func (h *Handler) listFilmLocations(w http.ResponseWriter, r *http.Request, incl
 	if !ok {
 		return
 	}
+
 	result, err := h.client.ListFilmLocations(r.Context(), &pb.ListFilmLocationsRequest{
 		FilmId:        filmID,
 		IncludeDrafts: includeDrafts,
@@ -99,6 +101,7 @@ func (h *Handler) listFilmLocations(w http.ResponseWriter, r *http.Request, incl
 		h.writeRPCError(w, r, err)
 		return
 	}
+
 	h.writeFilmLocations(w, r, result)
 }
 
@@ -107,6 +110,7 @@ func (h *Handler) writeFilmLocations(w http.ResponseWriter, r *http.Request, res
 	for _, location := range result.Locations {
 		locations = append(locations, toFilmLocationResponse(location))
 	}
+
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, struct {
 		Locations []locationResponse `json:"locations"`
 	}{Locations: locations}, h.logger)
@@ -117,10 +121,12 @@ func (h *Handler) CreateFilmLocation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+
 	input, ok := h.decodeFilmLocationInput(w, r)
 	if !ok {
 		return
 	}
+
 	location, err := h.client.CreateFilmLocation(r.Context(), &pb.CreateFilmLocationRequest{
 		FilmId:   filmID,
 		Location: input,
@@ -129,6 +135,7 @@ func (h *Handler) CreateFilmLocation(w http.ResponseWriter, r *http.Request) {
 		h.writeRPCError(w, r, err)
 		return
 	}
+
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusCreated, toFilmLocationResponse(location), h.logger)
 }
 
@@ -137,14 +144,17 @@ func (h *Handler) UpdateFilmLocation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+
 	locationID, ok := h.readPathID(w, r, "locationId", "location")
 	if !ok {
 		return
 	}
+
 	input, ok := h.decodeFilmLocationInput(w, r)
 	if !ok {
 		return
 	}
+
 	location, err := h.client.UpdateFilmLocation(r.Context(), &pb.UpdateFilmLocationRequest{
 		FilmId:     filmID,
 		LocationId: locationID,
@@ -154,6 +164,7 @@ func (h *Handler) UpdateFilmLocation(w http.ResponseWriter, r *http.Request) {
 		h.writeRPCError(w, r, err)
 		return
 	}
+
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, toFilmLocationResponse(location), h.logger)
 }
 
@@ -162,10 +173,12 @@ func (h *Handler) DeleteFilmLocation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+
 	locationID, ok := h.readPathID(w, r, "locationId", "location")
 	if !ok {
 		return
 	}
+
 	_, err := h.client.DeleteFilmLocation(r.Context(), &pb.DeleteFilmLocationRequest{
 		FilmId:     filmID,
 		LocationId: locationID,
@@ -174,6 +187,7 @@ func (h *Handler) DeleteFilmLocation(w http.ResponseWriter, r *http.Request) {
 		h.writeRPCError(w, r, err)
 		return
 	}
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -183,6 +197,7 @@ func (h *Handler) readPathID(w http.ResponseWriter, r *http.Request, variable, e
 		httpresponse.WriteErrorContext(r.Context(), w, http.StatusBadRequest, entity+" id must be a positive integer", h.logger)
 		return 0, false
 	}
+
 	return id, true
 }
 
@@ -195,9 +210,11 @@ func (h *Handler) decodeFilmLocationInput(w http.ResponseWriter, r *http.Request
 		httpresponse.WriteErrorContext(r.Context(), w, http.StatusBadRequest, httprequest.ErrInvalidBody.Error(), h.logger)
 		return nil, false
 	}
+
 	if input.Photos != nil {
 		input.FilmLocationInput.Photos = &pb.FilmLocationPhotos{Urls: *input.Photos}
 	}
+
 	return &input.FilmLocationInput, true
 }
 

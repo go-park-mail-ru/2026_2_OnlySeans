@@ -34,6 +34,7 @@ func (uc *FilmLocationUseCase) ListFilmLocations(ctx context.Context, filmID dom
 	if filmID <= 0 {
 		return nil, ErrInvalidFilmID
 	}
+
 	return uc.repo.ListFilmLocations(ctx, filmID, includeDrafts)
 }
 
@@ -45,20 +46,24 @@ func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location 
 	if location.FilmID <= 0 {
 		return domain.FilmLocation{}, ErrInvalidFilmID
 	}
+
 	location.Name = strings.TrimSpace(location.Name)
 	location.Description = strings.TrimSpace(location.Description)
 	location.Address = strings.TrimSpace(location.Address)
 	location.Category = strings.TrimSpace(location.Category)
 	location.Country = strings.TrimSpace(location.Country)
+
 	location.PhotoURL = strings.TrimSpace(location.PhotoURL)
 	if location.PhotoURLs != nil {
 		photos, err := normalizeFilmLocationPhotos(location.PhotoURLs)
 		if err != nil {
 			return domain.FilmLocation{}, err
 		}
+
 		location.PhotoURLs = photos
 		location.PhotoURL = firstFilmLocationPhoto(photos)
 	}
+
 	if err := validateFilmLocationPatch(domain.FilmLocationPatch{
 		Name:        &location.Name,
 		Kind:        &location.Kind,
@@ -72,6 +77,7 @@ func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location 
 	}); err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	return uc.repo.CreateFilmLocation(ctx, location)
 }
 
@@ -79,27 +85,33 @@ func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID do
 	if err := validateFilmLocationIDs(filmID, locationID); err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	if patch == (domain.FilmLocationPatch{}) {
 		return domain.FilmLocation{}, fmt.Errorf("%w: update must include at least one field", domain.ErrInvalidFilmLocation)
 	}
+
 	patch.Name = trimFilmLocationField(patch.Name)
 	patch.Description = trimFilmLocationField(patch.Description)
 	patch.Address = trimFilmLocationField(patch.Address)
 	patch.Category = trimFilmLocationField(patch.Category)
 	patch.Country = trimFilmLocationField(patch.Country)
+
 	patch.PhotoURL = trimFilmLocationField(patch.PhotoURL)
 	if patch.PhotoURLs != nil {
 		photos, err := normalizeFilmLocationPhotos(*patch.PhotoURLs)
 		if err != nil {
 			return domain.FilmLocation{}, err
 		}
+
 		primary := firstFilmLocationPhoto(photos)
 		patch.PhotoURLs = &photos
 		patch.PhotoURL = &primary
 	}
+
 	if err := validateFilmLocationPatch(patch); err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	return uc.repo.UpdateFilmLocation(ctx, filmID, locationID, patch)
 }
 
@@ -107,6 +119,7 @@ func (uc *FilmLocationUseCase) DeleteFilmLocation(ctx context.Context, filmID do
 	if err := validateFilmLocationIDs(filmID, locationID); err != nil {
 		return err
 	}
+
 	return uc.repo.DeleteFilmLocation(ctx, filmID, locationID)
 }
 
@@ -114,9 +127,11 @@ func validateFilmLocationIDs(filmID domain.FilmID, locationID int64) error {
 	if filmID <= 0 {
 		return ErrInvalidFilmID
 	}
+
 	if locationID <= 0 {
 		return fmt.Errorf("%w: location id must be positive", domain.ErrInvalidFilmLocation)
 	}
+
 	return nil
 }
 
@@ -124,7 +139,9 @@ func trimFilmLocationField(value *string) *string {
 	if value == nil {
 		return nil
 	}
+
 	trimmed := strings.TrimSpace(*value)
+
 	return &trimmed
 }
 
@@ -143,13 +160,16 @@ func validateFilmLocationPatch(patch domain.FilmLocationPatch) error {
 		if field.value == nil {
 			continue
 		}
+
 		if strings.ContainsRune(*field.value, '\x00') || utf8.RuneCountInString(*field.value) > field.maxRunes {
 			return fmt.Errorf("%w: %s is invalid or exceeds %d characters", domain.ErrInvalidFilmLocation, field.name, field.maxRunes)
 		}
 	}
+
 	if patch.Name != nil && *patch.Name == "" {
 		return fmt.Errorf("%w: name is required", domain.ErrInvalidFilmLocation)
 	}
+
 	if patch.Kind != nil {
 		switch *patch.Kind {
 		case domain.FilmLocationFilming, domain.FilmLocationStory, domain.FilmLocationBoth:
@@ -157,6 +177,7 @@ func validateFilmLocationPatch(patch domain.FilmLocationPatch) error {
 			return fmt.Errorf("%w: kind must be filming, story or both", domain.ErrInvalidFilmLocation)
 		}
 	}
+
 	if patch.Category != nil {
 		switch *patch.Category {
 		case "", "building", "nature", "street", "set":
@@ -164,23 +185,28 @@ func validateFilmLocationPatch(patch domain.FilmLocationPatch) error {
 			return fmt.Errorf("%w: invalid location category", domain.ErrInvalidFilmLocation)
 		}
 	}
+
 	if patch.PhotoURL != nil && *patch.PhotoURL != "" {
 		if !validFilmLocationPhoto(*patch.PhotoURL) {
 			return fmt.Errorf("%w: photo_url must be an HTTP(S) URL", domain.ErrInvalidFilmLocation)
 		}
 	}
+
 	if patch.SortOrder != nil && *patch.SortOrder < 0 {
 		return fmt.Errorf("%w: sort_order must be non-negative", domain.ErrInvalidFilmLocation)
 	}
+
 	if point := patch.Coordinates; point != nil {
 		if patch.ClearCoordinates {
 			return fmt.Errorf("%w: coordinates cannot be set and cleared together", domain.ErrInvalidFilmLocation)
 		}
+
 		if math.IsNaN(point.Latitude) || math.IsNaN(point.Longitude) ||
 			math.Abs(point.Latitude) > maxFilmLocationLatitude || math.Abs(point.Longitude) > maxFilmLocationLongitude {
 			return fmt.Errorf("%w: coordinates are out of range", domain.ErrInvalidFilmLocation)
 		}
 	}
+
 	return nil
 }
 
@@ -191,6 +217,7 @@ func validFilmLocationPhoto(value string) bool {
 
 func normalizeFilmLocationPhotos(values []string) ([]string, error) {
 	photos := make([]string, 0, len(values))
+
 	seen := make(map[string]bool, len(values))
 	for i, value := range values {
 		value = strings.TrimSpace(value)
@@ -198,11 +225,13 @@ func normalizeFilmLocationPhotos(values []string) ([]string, error) {
 			return nil, fmt.Errorf("%w: photos[%d] must be an HTTP(S) URL of up to %d characters",
 				domain.ErrInvalidFilmLocation, i, maxFilmLocationPhotoURLRunes)
 		}
+
 		if !seen[value] {
 			photos = append(photos, value)
 			seen[value] = true
 		}
 	}
+
 	return photos, nil
 }
 
@@ -210,5 +239,6 @@ func firstFilmLocationPhoto(photos []string) string {
 	if len(photos) != 0 {
 		return photos[0]
 	}
+
 	return ""
 }

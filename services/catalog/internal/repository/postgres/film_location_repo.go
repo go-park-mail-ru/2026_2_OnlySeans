@@ -72,15 +72,18 @@ func (r *FilmLocationRepo) ListFilmLocations(ctx context.Context, filmID domain.
 	if err != nil {
 		return nil, err
 	}
+
 	if len(locations) == 0 {
 		var exists bool
 		if err := r.db.QueryRowContext(ctx, filmExistsQuery, filmID).Scan(&exists); err != nil {
 			return nil, err
 		}
+
 		if !exists {
 			return nil, domain.ErrFilmNotFound
 		}
 	}
+
 	return locations, nil
 }
 
@@ -93,19 +96,23 @@ func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, query string,
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	locations := make([]domain.FilmLocation, 0)
+
 	for rows.Next() {
 		location, err := scanFilmLocation(rows)
 		if err != nil {
 			return nil, err
 		}
+
 		locations = append(locations, location)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+
 	return locations, nil
 }
 
@@ -114,20 +121,23 @@ func (r *FilmLocationRepo) CreateFilmLocation(ctx context.Context, location doma
 	if err != nil {
 		return domain.FilmLocation{}, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	latitude, longitude := filmLocationCoordinateArgs(location.Coordinates)
 	var id int64
 	err = tx.QueryRowContext(ctx, createFilmLocationQuery, location.FilmID, location.Name, location.Kind,
 		location.Description, location.Address, location.PhotoURL, latitude, longitude, location.SortOrder, location.Published,
 		location.Category, location.Visitable, location.Country).Scan(&id)
+
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == foreignKeyViolation && pgErr.ConstraintName == filmLocationFilmFK {
 		return domain.FilmLocation{}, domain.ErrFilmNotFound
 	}
+
 	if err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	return finishFilmLocationWrite(ctx, tx, id, location.PhotoURLs)
 }
 
@@ -136,10 +146,11 @@ func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain
 	if err != nil {
 		return domain.FilmLocation{}, err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	latitude, longitude := filmLocationCoordinateArgs(patch.Coordinates)
 	var id int64
+
 	err = tx.QueryRowContext(ctx, updateFilmLocationQuery,
 		filmID, locationID, patch.Name, patch.Kind, patch.Description, patch.Address, patch.PhotoURL,
 		patch.ClearCoordinates || patch.Coordinates != nil, latitude, longitude, patch.SortOrder, patch.Published,
@@ -147,13 +158,16 @@ func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.FilmLocation{}, domain.ErrFilmLocationNotFound
 	}
+
 	if err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	var photos []string
 	if patch.PhotoURLs != nil {
 		photos = *patch.PhotoURLs
 	}
+
 	return finishFilmLocationWrite(ctx, tx, id, photos)
 }
 
@@ -162,19 +176,23 @@ func finishFilmLocationWrite(ctx context.Context, tx *sql.Tx, id int64, photos [
 		if _, err := tx.ExecContext(ctx, deleteExtraFilmLocationPhotosQuery, id); err != nil {
 			return domain.FilmLocation{}, err
 		}
+
 		if len(photos) > 1 {
 			if _, err := tx.ExecContext(ctx, insertExtraFilmLocationPhotosQuery, id, photos[1:]); err != nil {
 				return domain.FilmLocation{}, err
 			}
 		}
 	}
+
 	location, err := scanFilmLocation(tx.QueryRowContext(ctx, getFilmLocationQuery, id))
 	if err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	if err := tx.Commit(); err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	return location, nil
 }
 
@@ -183,10 +201,12 @@ func (r *FilmLocationRepo) DeleteFilmLocation(ctx context.Context, filmID domain
 	if err != nil {
 		return err
 	}
+
 	count, err := result.RowsAffected()
 	if err == nil && count == 0 {
 		return domain.ErrFilmLocationNotFound
 	}
+
 	return err
 }
 
@@ -194,32 +214,39 @@ func filmLocationCoordinateArgs(coordinates *domain.Coordinates) (latitude, long
 	if coordinates == nil {
 		return nil, nil
 	}
+
 	return coordinates.Latitude, coordinates.Longitude
 }
 
 func scanFilmLocation(row interface{ Scan(...any) error }) (domain.FilmLocation, error) {
 	var location domain.FilmLocation
 	var latitude, longitude sql.NullFloat64
+
 	var photos, genres []byte
 	if err := row.Scan(&location.ID, &location.FilmID, &location.Name, &location.Kind, &location.Description,
 		&location.Address, &photos, &latitude, &longitude, &location.SortOrder, &location.Published, &location.FilmTitle,
 		&location.FilmYear, &genres, &location.Category, &location.Visitable, &location.Country); err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	if err := json.Unmarshal(photos, &location.PhotoURLs); err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	if err := json.Unmarshal(genres, &location.FilmGenres); err != nil {
 		return domain.FilmLocation{}, err
 	}
+
 	if len(location.PhotoURLs) > 0 {
 		location.PhotoURL = location.PhotoURLs[0]
 	}
+
 	if latitude.Valid && longitude.Valid {
 		location.Coordinates = &domain.Coordinates{
 			Latitude:  latitude.Float64,
 			Longitude: longitude.Float64,
 		}
 	}
+
 	return location, nil
 }

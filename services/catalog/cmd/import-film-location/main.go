@@ -20,6 +20,7 @@ import (
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+
 	if err := run(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
@@ -33,6 +34,7 @@ func run(ctx context.Context) error {
 	latitude := flag.String("latitude", "", "Широта, если у места есть координаты")
 	longitude := flag.String("longitude", "", "Долгота, если у места есть координаты")
 	sortOrder := flag.Int64("sort-order", 0, "Порядок показа в списке")
+
 	flag.StringVar(&location.Name, "name", "", "Название места")
 	flag.StringVar(&location.Description, "description", "", "Описание сцены")
 	flag.StringVar(&location.Address, "address", "", "Адрес места")
@@ -43,18 +45,23 @@ func run(ctx context.Context) error {
 	if flag.NArg() != 0 {
 		return errors.New("unexpected positional arguments")
 	}
+
 	if *sortOrder < 0 || *sortOrder > math.MaxInt32 {
 		return errors.New("sort-order must be between 0 and 2147483647")
 	}
+
 	location.FilmID = domain.FilmID(*filmID)
 	location.Kind = domain.FilmLocationKind(*kind)
 	location.SortOrder = int32(*sortOrder)
+
 	if *latitude != "" || *longitude != "" {
 		lat, latErr := strconv.ParseFloat(*latitude, 64)
+
 		lon, lonErr := strconv.ParseFloat(*longitude, 64)
 		if latErr != nil || lonErr != nil {
 			return errors.New("latitude and longitude must be provided together as numbers")
 		}
+
 		location.Coordinates = &domain.Coordinates{
 			Latitude:  lat,
 			Longitude: lon,
@@ -65,19 +72,25 @@ func run(ctx context.Context) error {
 	if dsn == "" {
 		return errors.New("DATABASE_URL is required")
 	}
+
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
+
 	db, err := postgres.Connect(ctx, dsn)
 	if err != nil {
 		return err
 	}
-	defer db.Close()
+
+	defer func() { _ = db.Close() }()
 
 	locations := usecase.NewFilmLocationUseCase(catalogpostgres.NewFilmLocationRepo(db))
+
 	created, err := locations.CreateFilmLocation(ctx, location)
 	if err != nil {
 		return err
 	}
+
 	_, err = fmt.Fprintln(os.Stdout, created.ID)
+
 	return err
 }

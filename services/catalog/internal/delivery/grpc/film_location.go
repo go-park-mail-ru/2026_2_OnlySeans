@@ -26,10 +26,12 @@ func (h *FilmLocationHandler) ListFilmLocations(ctx context.Context, req *pb.Lis
 	if req == nil {
 		return nil, missingRequest()
 	}
+
 	locations, err := h.locations.ListFilmLocations(ctx, domain.FilmID(req.FilmId), req.IncludeDrafts)
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
+
 	return protoFilmLocations(locations), nil
 }
 
@@ -38,6 +40,7 @@ func (h *FilmLocationHandler) ListPublishedLocations(ctx context.Context, _ *emp
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
+
 	return protoFilmLocations(locations), nil
 }
 
@@ -46,6 +49,7 @@ func protoFilmLocations(locations []domain.FilmLocation) *pb.ListFilmLocationsRe
 	for _, location := range locations {
 		response.Locations = append(response.Locations, protoFilmLocation(location))
 	}
+
 	return response
 }
 
@@ -53,18 +57,22 @@ func (h *FilmLocationHandler) CreateFilmLocation(ctx context.Context, req *pb.Cr
 	if req == nil || req.Location == nil {
 		return nil, missingRequest()
 	}
+
 	input := req.Location
 	if input.ClearCoordinates {
 		return nil, status.Error(codes.InvalidArgument, "clear_coordinates is only supported on update")
 	}
+
 	coordinates, err := filmLocationCoordinates(input.Coordinates)
 	if err != nil {
 		return nil, err
 	}
+
 	var photos []string
 	if input.Photos != nil {
 		photos = append([]string{}, input.Photos.Urls...)
 	}
+
 	location, err := h.locations.CreateFilmLocation(ctx, domain.FilmLocation{
 		FilmID:      domain.FilmID(req.FilmId),
 		Name:        input.GetName(),
@@ -83,6 +91,7 @@ func (h *FilmLocationHandler) CreateFilmLocation(ctx context.Context, req *pb.Cr
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
+
 	return protoFilmLocation(location), nil
 }
 
@@ -90,15 +99,19 @@ func (h *FilmLocationHandler) UpdateFilmLocation(ctx context.Context, req *pb.Up
 	if req == nil || req.Location == nil {
 		return nil, missingRequest()
 	}
+
 	input := req.Location
+
 	coordinates, err := filmLocationCoordinates(input.Coordinates)
 	if err != nil {
 		return nil, err
 	}
+
 	var photos *[]string
 	if input.Photos != nil {
 		photos = &input.Photos.Urls
 	}
+
 	location, err := h.locations.UpdateFilmLocation(ctx, domain.FilmID(req.FilmId), req.LocationId, domain.FilmLocationPatch{
 		Name:             input.Name,
 		Kind:             (*domain.FilmLocationKind)(input.Kind),
@@ -117,6 +130,7 @@ func (h *FilmLocationHandler) UpdateFilmLocation(ctx context.Context, req *pb.Up
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
+
 	return protoFilmLocation(location), nil
 }
 
@@ -124,9 +138,11 @@ func (h *FilmLocationHandler) DeleteFilmLocation(ctx context.Context, req *pb.De
 	if req == nil {
 		return nil, missingRequest()
 	}
+
 	if err := h.locations.DeleteFilmLocation(ctx, domain.FilmID(req.FilmId), req.LocationId); err != nil {
 		return nil, filmLocationError(err)
 	}
+
 	return &emptypb.Empty{}, nil
 }
 
@@ -145,9 +161,11 @@ func filmLocationCoordinates(point *pb.FilmLocationCoordinates) (*domain.Coordin
 	if point == nil {
 		return nil, nil
 	}
+
 	if point.Latitude == nil || point.Longitude == nil {
 		return nil, status.Error(codes.InvalidArgument, "latitude and longitude must be provided together")
 	}
+
 	return &domain.Coordinates{
 		Latitude:  *point.Latitude,
 		Longitude: *point.Longitude,
@@ -179,5 +197,6 @@ func protoFilmLocation(location domain.FilmLocation) *pb.FilmLocation {
 			Longitude: &point.Longitude,
 		}
 	}
+
 	return result
 }
