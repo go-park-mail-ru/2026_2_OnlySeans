@@ -1,0 +1,115 @@
+name: Up Frame
+
+on:
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Run tests
+        run: make test
+      - name: Run linter
+        if: github.ref_name == 'main'
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.9.0
+
+  build:
+
+    if: ${{ false }}
+    
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - service: auth
+            dockerfile: services/auth/Dockerfile
+          - service: user
+            dockerfile: services/user/Dockerfile
+          - service: persons
+            dockerfile: services/persons/Dockerfile
+          - service: catalog
+            dockerfile: services/catalog/Dockerfile
+          - service: reviews
+            dockerfile: services/reviews/Dockerfile
+          - service: api-gateway
+            dockerfile: api-gateway/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Build and push ${{ matrix.service }}
+        env:
+          SERVICE: ${{ matrix.service }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          image="gero17/$SERVICE:$GITHUB_SHA"
+          docker build -t "$image" -f "$DOCKERFILE" .
+          docker push "$image"
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: onlyseans-deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "${SSH_PRIVATE_KEY:?Set the PRIVATE_KEY secret}" > ~/.ssh/deploy_key
+          printf '%s\n' "${SSH_KNOWN_HOSTS:?Set the SSH_KNOWN_HOSTS secret}" > ~/.ssh/known_hosts
+
+      - name: Deploy and check API
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+        run: |
+          printf -v remote_command 'bash -s -- %q %q %q' "$DEPLOY_DIR" "$GITHUB_SHA" "$GITHUB_REF_NAME"
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "${SSH_USERNAME:?Set SSH_USERNAME}@${SSH_HOST:?Set SSH_HOST}" "$remote_command" <<'EOF'
+          set -euo pipefail
+
+          cd "${1:-$HOME/frame/backend}"
+          export IMAGE_TAG="$2"
+          git fetch origin "refs/heads/$3"
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$IMAGE_TAG" ]]; then
+            echo "Branch $3 has moved. Skipping deployment of $IMAGE_TAG."
+            exit 0
+          fi
+          git checkout --detach "$IMAGE_TAG"
+
+          compose=(docker compose --env-file .env -f docker-compose.yaml)
+          trap '"${compose[@]}" ps; "${compose[@]}" logs --tail=60' ERR
+
+          "${compose[@]}" pull
+          "${compose[@]}" up -d --wait --wait-timeout 120 db
+          "${compose[@]}" run --rm --no-deps calendar-migrate
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 180
+
+          gateway_address="$("${compose[@]}" port api-gateway 8080)"
+          curl --fail --silent --show-error \
+            --retry 12 --retry-all-errors --retry-delay 5 --max-time 10 \
+            "http://$gateway_address/films?limit=1"
+          EOF

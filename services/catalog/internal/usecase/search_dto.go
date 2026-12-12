@@ -25,7 +25,6 @@ const (
 	FilmSearchSortAddedAt     FilmSearchSort = "added_at"
 )
 
-// FilmSearchCriteria defines which titles qualify for both a page and counts.
 type FilmSearchCriteria struct {
 	Query            string
 	Match            FilmSearchMatch
@@ -33,7 +32,7 @@ type FilmSearchCriteria struct {
 	Countries        searchquery.Filter[string]
 	YearFrom         *int32
 	YearTo           *int32
-	ReleaseFrom      *time.Time // Calendar date at midnight UTC.
+	ReleaseFrom      *time.Time
 	ReleaseTo        *time.Time
 	RatingFrom       *float64
 	RatingTo         *float64
@@ -44,7 +43,7 @@ type FilmSearchCriteria struct {
 
 type SearchFilmsInput struct {
 	Criteria FilmSearchCriteria
-	FilmType domain.FilmType // An empty type includes both movies and series in the page.
+	FilmType domain.FilmType
 	Sort     FilmSearchSort
 	Limit    int
 	Offset   int64

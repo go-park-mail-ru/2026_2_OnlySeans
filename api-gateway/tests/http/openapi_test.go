@@ -48,6 +48,10 @@ func (p openAPIRouteProbe) GetFilm(w http.ResponseWriter, r *http.Request) {
 	p.write(w, r, "GetFilm")
 }
 
+func (p openAPIRouteProbe) ListSimilarFilms(w http.ResponseWriter, r *http.Request) {
+	p.write(w, r, "ListSimilarFilms")
+}
+
 func (p openAPIRouteProbe) CreateFilm(w http.ResponseWriter, r *http.Request) {
 	p.write(w, r, "CreateFilm")
 }
@@ -108,6 +112,14 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			path:      "/films/42",
 			status:    200,
 			operation: "GetFilm",
+			vars:      map[string]string{"id": "42"},
+		},
+		{
+			name:      "similar films route preserves the film ID",
+			method:    "GET",
+			path:      "/films/42/similar",
+			status:    200,
+			operation: "ListSimilarFilms",
 			vars:      map[string]string{"id": "42"},
 		},
 		{

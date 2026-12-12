@@ -7,6 +7,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/posterurl"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
@@ -44,6 +45,25 @@ func (h *CatalogHandler) GetFilm(ctx context.Context, req *pb.GetFilmRequest) (*
 	return &pb.GetFilmResponse{
 		Film: toProtoFilm(film),
 	}, nil
+}
+
+func (h *CatalogHandler) ListSimilarFilms(ctx context.Context, req *pb.ListSimilarFilmsRequest) (*pb.ListFilmSimilarFilmResponse, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	if h.similar == nil {
+		return h.UnimplementedCatalogServiceServer.ListSimilarFilms(ctx, req)
+	}
+
+	result, err := h.similar.ListSimilarFilms(ctx, usecase.ListSimilarFilmsInput{
+		FilmID: domain.FilmID(req.GetFilmId()),
+	})
+	if err != nil {
+		return nil, toGRPCError(err)
+	}
+
+	return &pb.ListFilmSimilarFilmResponse{Films: toProtoFilms(result.Films)}, nil
 }
 
 func (h *CatalogHandler) ListFilms(ctx context.Context, req *pb.ListFilmsRequest) (*pb.ListFilmsResponse, error) {

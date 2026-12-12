@@ -74,3 +74,7 @@ test-api:
 .PHONY: proto-gen
 proto-gen:
 	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/catalog/film_locations.proto shared/proto/auth/auth.proto
+
+.PHONY: update_similar
+update_similar:
+	docker compose exec -T db sh -c 'psql -X -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -f /schema/db/update_similar.sql'

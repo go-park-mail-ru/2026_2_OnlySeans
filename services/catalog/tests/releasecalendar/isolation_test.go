@@ -156,8 +156,8 @@ func TestFreshAndUnregisteredInstallationsCanUpgradeRepeatedly(t *testing.T) {
 	runUpgrade(t, db)
 	runUpgrade(t, db)
 	var count int
-	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37)`).Scan(&count))
-	require.Equal(t, 18, count)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version IN(19,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39)`).Scan(&count))
+	require.Equal(t, 20, count)
 	var days string
 	require.NoError(t, db.QueryRow(`
 		SELECT string_agg(remind_before_days::text, ',' ORDER BY remind_before_days)
