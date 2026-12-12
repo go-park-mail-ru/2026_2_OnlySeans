@@ -36,27 +36,32 @@ const (
 	filmExistsQuery = `SELECT EXISTS (SELECT 1 FROM film WHERE id = $1)`
 
 	createFilmLocationQuery = `INSERT INTO film_location
-		(film_id, name, kind, description, address, photo_url, latitude, longitude, sort_order, published, category, visitable, country)
-		VALUES ($1, $2, $3, $4, NULLIF($5, ''), NULLIF($6, ''), $7, $8, $9, $10, $11, $12, $13)
+		(film_id, name, kind, description, address, latitude, longitude, sort_order, published, category, visitable, country)
+		VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7, $8, $9, $10, $11, $12)
 		RETURNING id`
 
 	updateFilmLocationQuery = `UPDATE film_location SET
 		name = COALESCE($3, name), kind = COALESCE($4, kind), description = COALESCE($5, description),
 		address = CASE WHEN $6::text IS NULL THEN address ELSE NULLIF($6, '') END,
-		photo_url = CASE WHEN $7::text IS NULL THEN photo_url ELSE NULLIF($7, '') END,
-		latitude = CASE WHEN $8 THEN $9 ELSE latitude END,
-		longitude = CASE WHEN $8 THEN $10 ELSE longitude END,
-		sort_order = COALESCE($11, sort_order), published = COALESCE($12, published),
-		category = COALESCE($13, category), visitable = COALESCE($14, visitable), country = COALESCE($15, country)
+		latitude = CASE WHEN $7 THEN $8 ELSE latitude END,
+		longitude = CASE WHEN $7 THEN $9 ELSE longitude END,
+		sort_order = COALESCE($10, sort_order), published = COALESCE($11, published),
+		category = COALESCE($12, category), visitable = COALESCE($13, visitable), country = COALESCE($14, country)
 		WHERE film_id = $1 AND id = $2 RETURNING id`
 
 	deleteFilmLocationQuery = `DELETE FROM film_location WHERE film_id = $1 AND id = $2`
 
-	deleteExtraFilmLocationPhotosQuery = `DELETE FROM film_location_photo
-		WHERE film_location_id = $1 AND sort_order > 0`
+	deleteFilmLocationPhotosQuery = `DELETE FROM film_location_photo WHERE film_location_id = $1`
 
-	insertExtraFilmLocationPhotosQuery = `INSERT INTO film_location_photo (film_location_id, sort_order, photo_url)
-		SELECT $1, position, url FROM unnest($2::text[]) WITH ORDINALITY AS photos(url, position)`
+	insertFilmLocationPhotosQuery = `INSERT INTO film_location_photo (film_location_id, sort_order, photo_url)
+		SELECT $1, position - 1, url FROM unnest($2::text[]) WITH ORDINALITY AS photos(url, position)`
+
+	deleteFilmLocationPrimaryPhotoQuery = `DELETE FROM film_location_photo
+		WHERE film_location_id = $1 AND sort_order = 0`
+
+	upsertFilmLocationPrimaryPhotoQuery = `INSERT INTO film_location_photo (film_location_id, sort_order, photo_url)
+		VALUES ($1, 0, $2)
+		ON CONFLICT (film_location_id, sort_order) DO UPDATE SET photo_url = EXCLUDED.photo_url`
 )
 
 type FilmLocationRepo struct {
@@ -126,7 +131,7 @@ func (r *FilmLocationRepo) CreateFilmLocation(ctx context.Context, location doma
 	latitude, longitude := filmLocationCoordinateArgs(location.Coordinates)
 	var id int64
 	err = tx.QueryRowContext(ctx, createFilmLocationQuery, location.FilmID, location.Name, location.Kind,
-		location.Description, location.Address, location.PhotoURL, latitude, longitude, location.SortOrder, location.Published,
+		location.Description, location.Address, latitude, longitude, location.SortOrder, location.Published,
 		location.Category, location.Visitable, location.Country).Scan(&id)
 
 	var pgErr *pgconn.PgError
@@ -138,7 +143,16 @@ func (r *FilmLocationRepo) CreateFilmLocation(ctx context.Context, location doma
 		return domain.FilmLocation{}, err
 	}
 
-	return finishFilmLocationWrite(ctx, tx, id, location.PhotoURLs)
+	photos := location.PhotoURLs
+	if photos == nil && location.PhotoURL != "" {
+		photos = []string{location.PhotoURL}
+	}
+
+	if err := insertFilmLocationPhotos(ctx, tx, id, photos); err != nil {
+		return domain.FilmLocation{}, err
+	}
+
+	return finishFilmLocationWrite(ctx, tx, id)
 }
 
 func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (domain.FilmLocation, error) {
@@ -152,7 +166,7 @@ func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain
 	var id int64
 
 	err = tx.QueryRowContext(ctx, updateFilmLocationQuery,
-		filmID, locationID, patch.Name, patch.Kind, patch.Description, patch.Address, patch.PhotoURL,
+		filmID, locationID, patch.Name, patch.Kind, patch.Description, patch.Address,
 		patch.ClearCoordinates || patch.Coordinates != nil, latitude, longitude, patch.SortOrder, patch.Published,
 		patch.Category, patch.Visitable, patch.Country).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -163,27 +177,51 @@ func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain
 		return domain.FilmLocation{}, err
 	}
 
-	var photos []string
-	if patch.PhotoURLs != nil {
-		photos = *patch.PhotoURLs
+	switch {
+	case patch.PhotoURLs != nil:
+		err = replaceFilmLocationPhotos(ctx, tx, id, *patch.PhotoURLs)
+	case patch.PhotoURL != nil:
+		err = updateFilmLocationPrimaryPhoto(ctx, tx, id, *patch.PhotoURL)
 	}
 
-	return finishFilmLocationWrite(ctx, tx, id, photos)
+	if err != nil {
+		return domain.FilmLocation{}, err
+	}
+
+	return finishFilmLocationWrite(ctx, tx, id)
 }
 
-func finishFilmLocationWrite(ctx context.Context, tx *sql.Tx, id int64, photos []string) (domain.FilmLocation, error) {
-	if photos != nil {
-		if _, err := tx.ExecContext(ctx, deleteExtraFilmLocationPhotosQuery, id); err != nil {
-			return domain.FilmLocation{}, err
-		}
-
-		if len(photos) > 1 {
-			if _, err := tx.ExecContext(ctx, insertExtraFilmLocationPhotosQuery, id, photos[1:]); err != nil {
-				return domain.FilmLocation{}, err
-			}
-		}
+func replaceFilmLocationPhotos(ctx context.Context, tx *sql.Tx, id int64, photos []string) error {
+	if _, err := tx.ExecContext(ctx, deleteFilmLocationPhotosQuery, id); err != nil {
+		return err
 	}
 
+	return insertFilmLocationPhotos(ctx, tx, id, photos)
+}
+
+func insertFilmLocationPhotos(ctx context.Context, tx *sql.Tx, id int64, photos []string) error {
+	if len(photos) == 0 {
+		return nil
+	}
+
+	_, err := tx.ExecContext(ctx, insertFilmLocationPhotosQuery, id, photos)
+
+	return err
+}
+
+func updateFilmLocationPrimaryPhoto(ctx context.Context, tx *sql.Tx, id int64, photo string) error {
+	if photo == "" {
+		_, err := tx.ExecContext(ctx, deleteFilmLocationPrimaryPhotoQuery, id)
+
+		return err
+	}
+
+	_, err := tx.ExecContext(ctx, upsertFilmLocationPrimaryPhotoQuery, id, photo)
+
+	return err
+}
+
+func finishFilmLocationWrite(ctx context.Context, tx *sql.Tx, id int64) (domain.FilmLocation, error) {
 	location, err := scanFilmLocation(tx.QueryRowContext(ctx, getFilmLocationQuery, id))
 	if err != nil {
 		return domain.FilmLocation{}, err

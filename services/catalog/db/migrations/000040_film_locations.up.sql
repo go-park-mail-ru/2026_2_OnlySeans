@@ -5,7 +5,6 @@ CREATE TABLE film_location (
     kind        text NOT NULL CHECK (kind IN ('filming', 'story', 'both')),
     description text NOT NULL DEFAULT '',
     address     text,
-    photo_url   text,
     latitude    double precision,
     longitude   double precision,
     sort_order  integer NOT NULL DEFAULT 0 CHECK (sort_order >= 0),

@@ -158,6 +158,12 @@ func TestFilmLocationLifecycle(t *testing.T) {
 	require.Equal(t, []string{legacyPhoto, secondPhoto}, updated.Photos)
 	require.True(t, updated.Visitable)
 
+	update.Location = &pb.FilmLocationInput{PhotoUrl: proto.String("")}
+	updated, err = client.UpdateFilmLocation(ctx, update)
+	require.NoError(t, err)
+	require.Equal(t, []string{secondPhoto}, updated.Photos)
+	require.Equal(t, secondPhoto, updated.PhotoUrl)
+
 	update.Location = &pb.FilmLocationInput{Category: proto.String("invalid")}
 	_, err = client.UpdateFilmLocation(ctx, update)
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
