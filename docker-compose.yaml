@@ -156,6 +156,7 @@ services:
         fi
 
   reviews:
+    image: gero17/reviews:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: services/reviews/Dockerfile
@@ -180,6 +181,7 @@ services:
     restart: unless-stopped
 
   user:
+    image: gero17/user:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: services/user/Dockerfile
@@ -205,6 +207,7 @@ services:
     restart: unless-stopped
 
   auth:
+    image: gero17/auth:${IMAGE_TAG:-latest}
     secrets:
       - redis_password
     build:
@@ -223,6 +226,7 @@ services:
     restart: unless-stopped
 
   persons:
+    image: gero17/persons:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: services/persons/Dockerfile
@@ -242,6 +246,7 @@ services:
     restart: unless-stopped
 
   catalog:
+    image: gero17/catalog:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: services/catalog/Dockerfile
@@ -269,6 +274,7 @@ services:
     restart: unless-stopped
 
   api-gateway:
+    image: gero17/api-gateway:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: api-gateway/Dockerfile
