@@ -16,3 +16,5 @@ package main
 //go:generate mockgen -source=services/auth/internal/domain/session.go -destination=services/auth/tests/mocks/password.go -package=mocks -exclude_interfaces=PasswordHasher
 //go:generate mockgen -source=services/catalog/internal/repository/release_repository.go -destination=services/catalog/tests/mocks/release_repository.go -package=mocks
 //go:generate mockgen -destination=services/catalog/tests/mocks/release_client.go -package=mocks github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog ReleaseServiceClient
+//go:generate mockgen -source=services/catalog/internal/repository/film_location_repository.go -destination=services/catalog/tests/mocks/film_location_repository.go -package=mocks
+//go:generate mockgen -destination=services/catalog/tests/mocks/film_location_client.go -package=mocks github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog FilmLocationServiceClient

@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package catalog.v1;
+
+import "google/protobuf/empty.proto";
+
+option go_package = "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog;catalogv1";
+
+service FilmLocationService {
+    rpc ListFilmLocations(ListFilmLocationsRequest) returns (ListFilmLocationsResponse);
+    rpc ListPublishedLocations(google.protobuf.Empty) returns (ListFilmLocationsResponse);
+    rpc CreateFilmLocation(CreateFilmLocationRequest) returns (FilmLocation);
+    rpc UpdateFilmLocation(UpdateFilmLocationRequest) returns (FilmLocation);
+    rpc DeleteFilmLocation(DeleteFilmLocationRequest) returns (google.protobuf.Empty);
+}
+
+message FilmLocationCoordinates {
+    optional double latitude = 1;
+    optional double longitude = 2;
+}
+
+message FilmLocation {
+    int64 id = 1;
+    int64 film_id = 2;
+    string name = 3;
+    string kind = 4;
+    string description = 5;
+    string address = 6;
+    string photo_url = 7;
+    FilmLocationCoordinates coordinates = 8;
+    int32 sort_order = 9;
+    bool published = 10;
+    repeated string photos = 11;
+    string film_title = 12;
+    int32 film_year = 13;
+    repeated string film_genres = 14;
+    string category = 15;
+    bool visitable = 16;
+    string country = 17;
+}
+
+message ListFilmLocationsRequest {
+    int64 film_id = 1;
+    bool include_drafts = 2;
+}
+
+message ListFilmLocationsResponse {
+    repeated FilmLocation locations = 1;
+}
+
+message FilmLocationInput {
+    optional string name = 1;
+    optional string kind = 2;
+    optional string description = 3;
+    optional string address = 4;
+    optional string photo_url = 5;
+    FilmLocationCoordinates coordinates = 6;
+    optional int32 sort_order = 7;
+    optional bool published = 8;
+    bool clear_coordinates = 9;
+    FilmLocationPhotos photos = 10;
+    optional string category = 11;
+    optional bool visitable = 12;
+    optional string country = 13;
+}
+
+message FilmLocationPhotos {
+    repeated string urls = 1;
+}
+
+message CreateFilmLocationRequest {
+    int64 film_id = 1;
+    FilmLocationInput location = 2;
+}
+
+message UpdateFilmLocationRequest {
+    int64 film_id = 1;
+    int64 location_id = 2;
+    FilmLocationInput location = 3;
+}
+
+message DeleteFilmLocationRequest {
+    int64 film_id = 1;
+    int64 location_id = 2;
+}

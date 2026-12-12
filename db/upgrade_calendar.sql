@@ -257,4 +257,28 @@ END $$;
 INSERT INTO calendar_schema_migrations(version) VALUES(37);
 COMMIT;
 \endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=38) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+\ir ../services/catalog/db/migrations/000038_film_locations.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(38);
+COMMIT;
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=39) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+\ir ../services/catalog/db/migrations/000039_film_location_photos.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(39);
+COMMIT;
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=40) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+\ir ../services/catalog/db/migrations/000040_film_location_facets.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(40);
+COMMIT;
+\endif
 SELECT pg_advisory_unlock(2026020019);

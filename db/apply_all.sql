@@ -30,4 +30,7 @@
 \ir ../services/catalog/db/migrations/000035_reminder_delivery.up.sql
 \ir ../services/catalog/db/migrations/000036_notification_lifecycle.up.sql
 \ir ../services/catalog/db/migrations/000037_push_outbox.up.sql
+\ir ../services/catalog/db/migrations/000038_film_locations.up.sql
+\ir ../services/catalog/db/migrations/000039_film_location_photos.up.sql
+\ir ../services/catalog/db/migrations/000040_film_location_facets.up.sql
 \ir register_schema.sql
