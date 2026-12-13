@@ -225,6 +225,7 @@ func normalizeFilmLocationPhotos(values []string) ([]string, error) {
 	if len(values) > maxFilmLocationPhotos {
 		return nil, fmt.Errorf("%w: at most %d photos", domain.ErrInvalidFilmLocation, maxFilmLocationPhotos)
 	}
+
 	photos := make([]string, 0, len(values))
 
 	seen := make(map[string]bool, len(values))
