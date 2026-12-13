@@ -80,7 +80,19 @@ func (h *Handler) ListFilmLocationsForAdmin(w http.ResponseWriter, r *http.Reque
 func (h *Handler) ListPublishedLocations(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	result, err := h.client.ListPublishedLocations(ctx)
+	var afterID int64
+
+	if r.URL.Query().Has("after_id") {
+		id, err := parsePathID(r.URL.Query().Get("after_id"))
+		if err != nil {
+			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid after_id", h.logger)
+			return
+		}
+
+		afterID = id
+	}
+
+	result, err := h.client.ListPublishedLocations(ctx, afterID)
 	if err != nil {
 		h.writeError(ctx, w, err)
 		return
@@ -114,8 +126,9 @@ func (h *Handler) writeFilmLocations(ctx context.Context, w http.ResponseWriter,
 	}
 
 	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, struct {
-		Locations []locationResponse `json:"locations"`
-	}{Locations: locations}, h.logger)
+		Locations   []locationResponse `json:"locations"`
+		NextAfterID int64              `json:"next_after_id,omitempty"`
+	}{Locations: locations, NextAfterID: result.NextAfterId}, h.logger)
 }
 
 func (h *Handler) CreateFilmLocation(w http.ResponseWriter, r *http.Request) {

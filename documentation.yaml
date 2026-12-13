@@ -975,8 +975,14 @@ paths:
       tags: [Фильмы]
       operationId: listPublishedFilmLocations
       summary: Получить опубликованные места всех фильмов
+      description: До 50 мест по возрастанию id. Для следующей страницы передайте next_after_id как after_id. На последней странице next_after_id отсутствует.
+      parameters:
+        - name: after_id
+          in: query
+          schema: {type: integer, format: int64, minimum: 1}
       responses:
         '200': {$ref: '#/components/responses/FilmLocationList'}
+        '400': {description: Некорректный after_id.}
         '500': {$ref: '#/components/responses/InternalError'}
 
   /films/{id}/locations:
@@ -3134,6 +3140,7 @@ components:
           description: Ссылка на первое фото по HTTP(S). При записи меняет первое фото. Если передано photos, используется массив.
         photos:
           type: array
+          maxItems: 20
           description: Ссылки на фото в порядке показа. При записи заменяет галерею целиком. Пустой массив удаляет все её фото.
           items:
             type: string
@@ -4623,7 +4630,7 @@ components:
           example:
             error: invalid request body
     FilmLocationList:
-      description: Места в порядке sort_order и id. Если мест нет, массив пуст.
+      description: Места одного фильма отсортированы по sort_order и id, общая карта по id. Если мест нет, массив пуст.
       content:
         application/json:
           schema:
@@ -4633,6 +4640,10 @@ components:
               locations:
                 type: array
                 items: {$ref: '#/components/schemas/FilmLocation'}
+              next_after_id:
+                type: integer
+                format: int64
+                description: Курсор следующей страницы общей карты.
     FilmLocationSaved:
       description: Сохранённое место.
       content:

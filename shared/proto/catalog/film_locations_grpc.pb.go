@@ -32,7 +32,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type FilmLocationServiceClient interface {
 	ListFilmLocations(ctx context.Context, in *ListFilmLocationsRequest, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error)
-	ListPublishedLocations(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error)
+	ListPublishedLocations(ctx context.Context, in *ListPublishedLocationsRequest, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error)
 	CreateFilmLocation(ctx context.Context, in *CreateFilmLocationRequest, opts ...grpc.CallOption) (*FilmLocation, error)
 	UpdateFilmLocation(ctx context.Context, in *UpdateFilmLocationRequest, opts ...grpc.CallOption) (*FilmLocation, error)
 	DeleteFilmLocation(ctx context.Context, in *DeleteFilmLocationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -56,7 +56,7 @@ func (c *filmLocationServiceClient) ListFilmLocations(ctx context.Context, in *L
 	return out, nil
 }
 
-func (c *filmLocationServiceClient) ListPublishedLocations(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error) {
+func (c *filmLocationServiceClient) ListPublishedLocations(ctx context.Context, in *ListPublishedLocationsRequest, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListFilmLocationsResponse)
 	err := c.cc.Invoke(ctx, FilmLocationService_ListPublishedLocations_FullMethodName, in, out, cOpts...)
@@ -101,7 +101,7 @@ func (c *filmLocationServiceClient) DeleteFilmLocation(ctx context.Context, in *
 // for forward compatibility.
 type FilmLocationServiceServer interface {
 	ListFilmLocations(context.Context, *ListFilmLocationsRequest) (*ListFilmLocationsResponse, error)
-	ListPublishedLocations(context.Context, *emptypb.Empty) (*ListFilmLocationsResponse, error)
+	ListPublishedLocations(context.Context, *ListPublishedLocationsRequest) (*ListFilmLocationsResponse, error)
 	CreateFilmLocation(context.Context, *CreateFilmLocationRequest) (*FilmLocation, error)
 	UpdateFilmLocation(context.Context, *UpdateFilmLocationRequest) (*FilmLocation, error)
 	DeleteFilmLocation(context.Context, *DeleteFilmLocationRequest) (*emptypb.Empty, error)
@@ -118,7 +118,7 @@ type UnimplementedFilmLocationServiceServer struct{}
 func (UnimplementedFilmLocationServiceServer) ListFilmLocations(context.Context, *ListFilmLocationsRequest) (*ListFilmLocationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListFilmLocations not implemented")
 }
-func (UnimplementedFilmLocationServiceServer) ListPublishedLocations(context.Context, *emptypb.Empty) (*ListFilmLocationsResponse, error) {
+func (UnimplementedFilmLocationServiceServer) ListPublishedLocations(context.Context, *ListPublishedLocationsRequest) (*ListFilmLocationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListPublishedLocations not implemented")
 }
 func (UnimplementedFilmLocationServiceServer) CreateFilmLocation(context.Context, *CreateFilmLocationRequest) (*FilmLocation, error) {
@@ -170,7 +170,7 @@ func _FilmLocationService_ListFilmLocations_Handler(srv interface{}, ctx context
 }
 
 func _FilmLocationService_ListPublishedLocations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(emptypb.Empty)
+	in := new(ListPublishedLocationsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -182,7 +182,7 @@ func _FilmLocationService_ListPublishedLocations_Handler(srv interface{}, ctx co
 		FullMethod: FilmLocationService_ListPublishedLocations_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(FilmLocationServiceServer).ListPublishedLocations(ctx, req.(*emptypb.Empty))
+		return srv.(FilmLocationServiceServer).ListPublishedLocations(ctx, req.(*ListPublishedLocationsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }

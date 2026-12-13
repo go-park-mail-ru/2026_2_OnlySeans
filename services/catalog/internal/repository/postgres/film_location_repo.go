@@ -16,7 +16,7 @@ const (
 
 	filmLocationColumns = `id, film_id, name, kind, description, COALESCE(address, ''),
 	to_json(ARRAY(SELECT p.photo_url FROM film_location_photo p
-		WHERE p.film_location_id = film_location.id GROUP BY p.photo_url ORDER BY min(p.sort_order))),
+		WHERE p.film_location_id = film_location.id ORDER BY p.sort_order)),
 	latitude, longitude, sort_order, published,
 	(SELECT f.title FROM film f WHERE f.id = film_location.film_id),
 	COALESCE((SELECT f.production_year FROM film f WHERE f.id = film_location.film_id), 0),
@@ -29,7 +29,7 @@ const (
 		ORDER BY sort_order, id`
 
 	listPublishedFilmLocationsQuery = `SELECT ` + filmLocationColumns + `
-		FROM film_location WHERE published ORDER BY film_id, sort_order, id`
+		FROM film_location WHERE published AND id > $1 ORDER BY id LIMIT $2`
 
 	getFilmLocationQuery = `SELECT ` + filmLocationColumns + ` FROM film_location WHERE id = $1`
 
@@ -57,11 +57,12 @@ const (
 		SELECT $1, position - 1, url FROM unnest($2::text[]) WITH ORDINALITY AS photos(url, position)`
 
 	deleteFilmLocationPrimaryPhotoQuery = `DELETE FROM film_location_photo
-		WHERE film_location_id = $1 AND sort_order = 0`
+		WHERE film_location_id = $1 AND (sort_order = (
+            SELECT min(sort_order) FROM film_location_photo WHERE film_location_id = $1
+        ) OR photo_url = $2)`
 
-	upsertFilmLocationPrimaryPhotoQuery = `INSERT INTO film_location_photo (film_location_id, sort_order, photo_url)
-		VALUES ($1, 0, $2)
-		ON CONFLICT (film_location_id, sort_order) DO UPDATE SET photo_url = EXCLUDED.photo_url`
+	insertFilmLocationPrimaryPhotoQuery = `INSERT INTO film_location_photo (film_location_id, sort_order, photo_url)
+		VALUES ($1, 0, $2)`
 )
 
 type FilmLocationRepo struct {
@@ -92,8 +93,8 @@ func (r *FilmLocationRepo) ListFilmLocations(ctx context.Context, filmID domain.
 	return locations, nil
 }
 
-func (r *FilmLocationRepo) ListPublishedLocations(ctx context.Context) ([]domain.FilmLocation, error) {
-	return r.queryFilmLocations(ctx, listPublishedFilmLocationsQuery)
+func (r *FilmLocationRepo) ListPublishedLocations(ctx context.Context, afterID int64, limit int) ([]domain.FilmLocation, error) {
+	return r.queryFilmLocations(ctx, listPublishedFilmLocationsQuery, afterID, limit)
 }
 
 func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, query string, args ...any) ([]domain.FilmLocation, error) {
@@ -210,13 +211,13 @@ func insertFilmLocationPhotos(ctx context.Context, tx *sql.Tx, id int64, photos 
 }
 
 func updateFilmLocationPrimaryPhoto(ctx context.Context, tx *sql.Tx, id int64, photo string) error {
-	if photo == "" {
-		_, err := tx.ExecContext(ctx, deleteFilmLocationPrimaryPhotoQuery, id)
-
+	// The parent UPDATE serializes gallery edits. Remove the first visible
+	// photo and any existing copy of its replacement before inserting at zero.
+	if _, err := tx.ExecContext(ctx, deleteFilmLocationPrimaryPhotoQuery, id, photo); err != nil || photo == "" {
 		return err
 	}
 
-	_, err := tx.ExecContext(ctx, upsertFilmLocationPrimaryPhotoQuery, id, photo)
+	_, err := tx.ExecContext(ctx, insertFilmLocationPrimaryPhotoQuery, id, photo)
 
 	return err
 }

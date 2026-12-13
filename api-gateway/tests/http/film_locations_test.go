@@ -60,6 +60,18 @@ func TestFilmLocationsGateway(t *testing.T) {
 		wantBody   string
 	}{
 		{
+			name: "map cursor", method: http.MethodGet, path: "/film-locations?after_id=42", role: accountrole.Reader,
+			mock: func(client *mocks.MockFilmLocationServiceClient) {
+				client.EXPECT().ListPublishedLocations(gomock.Any(), &pb.ListPublishedLocationsRequest{AfterId: 42}).
+					Return(&pb.ListFilmLocationsResponse{NextAfterId: 92}, nil)
+			},
+			wantStatus: http.StatusOK, wantBody: `{"locations":[],"next_after_id":92}`,
+		},
+		{
+			name: "invalid map cursor", method: http.MethodGet, path: "/film-locations?after_id=-1", role: accountrole.Reader,
+			wantStatus: http.StatusBadRequest, wantBody: `{"error":"invalid after_id"}`,
+		},
+		{
 			name: "public list", method: http.MethodGet, path: publicPath, role: accountrole.Reader,
 			mock: func(client *mocks.MockFilmLocationServiceClient) {
 				client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{FilmId: 42}).

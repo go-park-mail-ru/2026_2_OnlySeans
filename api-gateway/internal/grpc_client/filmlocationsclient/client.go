@@ -6,7 +6,6 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
@@ -18,7 +17,7 @@ var (
 )
 
 type Client interface {
-	ListPublishedLocations(context.Context) (*pb.ListFilmLocationsResponse, error)
+	ListPublishedLocations(context.Context, int64) (*pb.ListFilmLocationsResponse, error)
 	ListFilmLocations(context.Context, int64, bool) (*pb.ListFilmLocationsResponse, error)
 	CreateFilmLocation(context.Context, int64, *pb.FilmLocationInput) (*pb.FilmLocation, error)
 	UpdateFilmLocation(context.Context, int64, int64, *pb.FilmLocationInput) (*pb.FilmLocation, error)
@@ -33,8 +32,8 @@ func New(grpcClient pb.FilmLocationServiceClient) Client {
 	return &client{grpc: grpcClient}
 }
 
-func (c *client) ListPublishedLocations(ctx context.Context) (*pb.ListFilmLocationsResponse, error) {
-	result, err := c.grpc.ListPublishedLocations(ctx, &emptypb.Empty{})
+func (c *client) ListPublishedLocations(ctx context.Context, afterID int64) (*pb.ListFilmLocationsResponse, error) {
+	result, err := c.grpc.ListPublishedLocations(ctx, &pb.ListPublishedLocationsRequest{AfterId: afterID})
 
 	return result, fromGRPCError(err, ErrLocationNotFound)
 }

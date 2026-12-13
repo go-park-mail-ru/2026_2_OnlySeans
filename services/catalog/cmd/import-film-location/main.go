@@ -38,7 +38,14 @@ func run(ctx context.Context) error {
 	flag.StringVar(&location.Name, "name", "", "Название места")
 	flag.StringVar(&location.Description, "description", "", "Описание сцены")
 	flag.StringVar(&location.Address, "address", "", "Адрес места")
-	flag.StringVar(&location.PhotoURL, "photo-url", "", "Ссылка на фото")
+	flag.StringVar(&location.Category, "category", "", "Тип места: building, nature, street или set")
+	flag.StringVar(&location.Country, "country", "", "Страна")
+	flag.BoolVar(&location.Visitable, "visitable", false, "Место можно посетить")
+	flag.Func("photo-url", "Ссылка на фото, до 20 флагов в порядке показа", func(value string) error {
+		location.PhotoURLs = append(location.PhotoURLs, value)
+
+		return nil
+	})
 	flag.BoolVar(&location.Published, "published", false, "Опубликовать место при добавлении")
 	flag.Parse()
 

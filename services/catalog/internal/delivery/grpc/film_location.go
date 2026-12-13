@@ -35,13 +35,20 @@ func (h *FilmLocationHandler) ListFilmLocations(ctx context.Context, req *pb.Lis
 	return protoFilmLocations(locations), nil
 }
 
-func (h *FilmLocationHandler) ListPublishedLocations(ctx context.Context, _ *emptypb.Empty) (*pb.ListFilmLocationsResponse, error) {
-	locations, err := h.locations.ListPublishedLocations(ctx)
+func (h *FilmLocationHandler) ListPublishedLocations(ctx context.Context, req *pb.ListPublishedLocationsRequest) (*pb.ListFilmLocationsResponse, error) {
+	locations, err := h.locations.ListPublishedLocations(ctx, req.GetAfterId())
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
 
-	return protoFilmLocations(locations), nil
+	if len(locations) <= usecase.PublishedLocationsPageSize {
+		return protoFilmLocations(locations), nil
+	}
+
+	page := protoFilmLocations(locations[:usecase.PublishedLocationsPageSize])
+	page.NextAfterId = page.Locations[len(page.Locations)-1].Id
+
+	return page, nil
 }
 
 func protoFilmLocations(locations []domain.FilmLocation) *pb.ListFilmLocationsResponse {

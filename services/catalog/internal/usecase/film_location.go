@@ -13,6 +13,8 @@ import (
 )
 
 const (
+	maxFilmLocationPhotos           = 20
+	PublishedLocationsPageSize      = 50
 	maxFilmLocationNameRunes        = 255
 	maxFilmLocationDescriptionRunes = 10000
 	maxFilmLocationAddressRunes     = 500
@@ -38,8 +40,12 @@ func (uc *FilmLocationUseCase) ListFilmLocations(ctx context.Context, filmID dom
 	return uc.repo.ListFilmLocations(ctx, filmID, includeDrafts)
 }
 
-func (uc *FilmLocationUseCase) ListPublishedLocations(ctx context.Context) ([]domain.FilmLocation, error) {
-	return uc.repo.ListPublishedLocations(ctx)
+func (uc *FilmLocationUseCase) ListPublishedLocations(ctx context.Context, afterID int64) ([]domain.FilmLocation, error) {
+	if afterID < 0 {
+		return nil, fmt.Errorf("%w: invalid cursor", domain.ErrInvalidFilmLocation)
+	}
+
+	return uc.repo.ListPublishedLocations(ctx, afterID, PublishedLocationsPageSize+1)
 }
 
 func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (domain.FilmLocation, error) {
@@ -216,6 +222,9 @@ func validFilmLocationPhoto(value string) bool {
 }
 
 func normalizeFilmLocationPhotos(values []string) ([]string, error) {
+	if len(values) > maxFilmLocationPhotos {
+		return nil, fmt.Errorf("%w: at most %d photos", domain.ErrInvalidFilmLocation, maxFilmLocationPhotos)
+	}
 	photos := make([]string, 0, len(values))
 
 	seen := make(map[string]bool, len(values))

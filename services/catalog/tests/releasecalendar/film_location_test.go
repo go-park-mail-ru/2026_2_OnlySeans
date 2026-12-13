@@ -12,7 +12,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/emptypb"
 
 	delivery "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/delivery/grpc"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
@@ -63,7 +62,7 @@ func TestListFilmLocations(t *testing.T) {
 				err    error
 			)
 			if test.global {
-				result, err = fixture.client.ListPublishedLocations(t.Context(), &emptypb.Empty{})
+				result, err = fixture.client.ListPublishedLocations(t.Context(), &pb.ListPublishedLocationsRequest{})
 			} else {
 				result, err = fixture.client.ListFilmLocations(t.Context(), &pb.ListFilmLocationsRequest{
 					FilmId: test.filmID, IncludeDrafts: test.includeDrafts,
@@ -349,4 +348,73 @@ func filmLocationTestDB(t *testing.T) *sql.DB {
 	}
 
 	return isolatedCalendarDatabase(t, dsn)
+}
+
+func TestFilmLocationGallerySequence(t *testing.T) {
+	fixture := newFilmLocationFixture(t)
+	input := filmLocationTestInput()
+	input.Photos = &pb.FilmLocationPhotos{Urls: []string{locationTestLegacyPhoto, locationTestPrimaryPhoto, locationTestSecondPhoto}}
+	location := fixture.createLocation(t, input)
+
+	for _, step := range []struct {
+		url  string
+		want []string
+	}{
+		{locationTestSecondPhoto, []string{locationTestSecondPhoto, locationTestPrimaryPhoto}},
+		{"", []string{locationTestPrimaryPhoto}},
+		{"", nil},
+		{locationTestLegacyPhoto, []string{locationTestLegacyPhoto}},
+	} {
+		result, err := fixture.client.UpdateFilmLocation(t.Context(), &pb.UpdateFilmLocationRequest{
+			FilmId: fixture.filmID, LocationId: location.Id, Location: &pb.FilmLocationInput{PhotoUrl: proto.String(step.url)},
+		})
+		require.NoError(t, err)
+		require.Equal(t, step.want, result.Photos)
+
+		var count int
+		require.NoError(t, fixture.db.QueryRow("SELECT count(*) FROM film_location_photo WHERE film_location_id=$1", location.Id).Scan(&count))
+		require.Equal(t, len(step.want), count)
+	}
+
+	input.Photos.Urls = make([]string, 21)
+	for i := range input.Photos.Urls {
+		input.Photos.Urls[i] = locationTestPrimaryPhoto
+	}
+
+	_, err := fixture.client.CreateFilmLocation(t.Context(), &pb.CreateFilmLocationRequest{FilmId: fixture.filmID, Location: input})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func TestPublishedFilmLocationPages(t *testing.T) {
+	fixture := newFilmLocationFixture(t)
+	_, err := fixture.db.Exec(`INSERT INTO film_location(film_id, name, kind, description, published)
+		SELECT $1, 'Place', 'story', repeat('x', 10000), true FROM generate_series(1, 1700)`, fixture.filmID)
+	require.NoError(t, err)
+
+	var lastID int64
+	count := 0
+
+	for {
+		page, err := fixture.client.ListPublishedLocations(t.Context(), &pb.ListPublishedLocationsRequest{AfterId: lastID})
+		require.NoError(t, err)
+		require.LessOrEqual(t, len(page.Locations), usecase.PublishedLocationsPageSize)
+
+		for _, location := range page.Locations {
+			require.Greater(t, location.Id, lastID)
+			lastID = location.Id
+
+			if location.FilmId == fixture.filmID {
+				count++
+			}
+		}
+
+		if page.NextAfterId == 0 {
+			break
+		}
+
+		require.NotEmpty(t, page.Locations)
+		require.Equal(t, lastID, page.NextAfterId)
+	}
+
+	require.Equal(t, 1700, count)
 }
