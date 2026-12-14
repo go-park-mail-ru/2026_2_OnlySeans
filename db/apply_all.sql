@@ -33,3 +33,5 @@
 \ir ../services/catalog/db/migrations/000038_tmdb_keywords.up.sql
 \ir ../services/catalog/db/migrations/000039_film_similar_ranking.up.sql
 \ir register_schema.sql
+\ir ../services/user/db/migrations/000040_profile_privacy.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(40);

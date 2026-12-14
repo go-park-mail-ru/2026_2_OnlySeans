@@ -17,6 +17,9 @@ func (u *ReleaseUseCase) RunReminders(ctx context.Context, appLogger logger.Logg
 	defer tick.Stop()
 
 	for {
+		if appLogger != nil {
+			appLogger.DebugContext(ctx, "release reminder batch started", nil)
+		}
 		batchCtx, cancel := context.WithTimeout(ctx, releaseReminderTimeout)
 		count, err := u.repo.DeliverReminders(batchCtx, u.now())
 
@@ -31,7 +34,7 @@ func (u *ReleaseUseCase) RunReminders(ctx context.Context, appLogger logger.Logg
 		}
 
 		if err != nil && ctx.Err() == nil && appLogger != nil {
-			appLogger.ErrorContext(ctx, "release reminders failed", map[string]any{"error": err.Error()})
+			appLogger.ErrorContext(ctx, "release reminders failed", nil)
 		}
 
 		if count > 0 && appLogger != nil {
