@@ -129,7 +129,7 @@ func run(ctx context.Context) error {
 	}
 
 	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger, appMetrics)
-	releases := usecase.NewReleaseUseCase(releaseRepo, appMetrics)
+	releases := usecase.NewReleaseUseCase(releaseRepo, appMetrics).WithLogger(appLogger)
 
 	pushSender, err := webpush.New(cfg.WebPush)
 	if err != nil {
