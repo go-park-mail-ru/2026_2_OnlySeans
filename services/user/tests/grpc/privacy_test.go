@@ -2,15 +2,17 @@ package grpc_test
 
 import (
 	"context"
-	usergrpc "github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/delivery/grpc"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/tests/mocks"
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
+	"testing"
+
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
-	"testing"
+
+	usergrpc "github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/delivery/grpc"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/tests/mocks"
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
 func TestPrivacyGRPC(t *testing.T) {
@@ -23,6 +25,7 @@ func TestPrivacyGRPC(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "anna.png", identity.GetAvatarFilename())
 	require.True(t, identity.IsPrivate)
+
 	for _, tc := range []struct {
 		err  error
 		code codes.Code
@@ -31,6 +34,7 @@ func TestPrivacyGRPC(t *testing.T) {
 		_, err = h.ReadProfileSection(ctx, &pb.ReadProfileSectionRequest{ViewerId: 8, UserId: 7, Section: "ratings", Limit: 20})
 		require.Equal(t, tc.code, status.Code(err))
 	}
+
 	privacy.EXPECT().SetPrivacy(ctx, int64(7), true).Return(nil)
 	_, err = h.SetProfilePrivacy(ctx, &pb.SetProfilePrivacyRequest{ViewerId: 7, IsPrivate: true})
 	require.NoError(t, err)

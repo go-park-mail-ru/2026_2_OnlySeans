@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
@@ -25,6 +26,7 @@ func NewPrivacyUseCase(repo repository.PrivacyRepository, metrics BusinessMetric
 	if len(logs) > 0 {
 		u.log = logs[0]
 	}
+
 	return u
 }
 
@@ -32,7 +34,9 @@ func (u *privacyUseCase) trace(ctx context.Context, operation string, fields map
 	if u.log == nil {
 		return func(error) {}
 	}
+
 	u.log.DebugContext(ctx, operation+" started", fields)
+
 	return func(err error) {
 		switch {
 		case err == nil:
@@ -55,9 +59,11 @@ func (u *privacyUseCase) Identity(ctx context.Context, viewer, owner int64) (_ d
 	done := u.trace(ctx, "profile.identity", map[string]any{"viewer_id": viewer, "owner_id": owner})
 	defer func() { done(err) }()
 	defer func() { u.metrics.RecordBusinessOutcome("user.profileIdentity", err == nil) }()
+
 	if viewer <= 0 || owner <= 0 {
 		return domain.ProfileIdentity{}, domain.ErrInvalidProfileRequest
 	}
+
 	return u.repo.ProfileIdentity(ctx, owner)
 }
 
@@ -65,21 +71,26 @@ func (u *privacyUseCase) Section(ctx context.Context, viewer, owner int64, secti
 	done := u.trace(ctx, "profile.section", map[string]any{"viewer_id": viewer, "owner_id": owner, "limit": limit, "offset": offset})
 	defer func() { done(err) }()
 	defer func() { u.metrics.RecordBusinessOutcome("user.profileSection", err == nil) }()
+
 	if limit < 1 || limit > 100 || offset < 0 {
 		return domain.ProfileSection{}, domain.ErrInvalidProfileRequest
 	}
+
 	switch section {
 	case "favorites", "watched", "watch-later", "ratings", "reviews":
 	default:
 		return domain.ProfileSection{}, domain.ErrInvalidProfileRequest
 	}
+
 	identity, err := u.Identity(ctx, viewer, owner)
 	if err != nil {
 		return domain.ProfileSection{}, err
 	}
+
 	if identity.IsPrivate && viewer != owner {
 		return domain.ProfileSection{}, domain.ErrProfileClosed
 	}
+
 	return u.repo.ProfileSection(ctx, viewer, owner, section, limit, offset)
 }
 
@@ -87,8 +98,10 @@ func (u *privacyUseCase) SetPrivacy(ctx context.Context, viewer int64, private b
 	done := u.trace(ctx, "profile.privacy", map[string]any{"viewer_id": viewer, "is_private": private})
 	defer func() { done(err) }()
 	defer func() { u.metrics.RecordBusinessOutcome("user.setProfilePrivacy", err == nil) }()
+
 	if viewer <= 0 {
 		return domain.ErrInvalidProfileRequest
 	}
+
 	return u.repo.SetProfilePrivacy(ctx, viewer, private)
 }

@@ -2,6 +2,7 @@ package userclient
 
 import (
 	"context"
+
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 

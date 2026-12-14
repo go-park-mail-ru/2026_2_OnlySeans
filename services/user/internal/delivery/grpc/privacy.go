@@ -3,12 +3,14 @@ package grpc
 import (
 	"context"
 	"errors"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
+	"strings"
+
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
-	"strings"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
 func privacyError(err error) error {
@@ -31,11 +33,13 @@ func (h *UserHandler) ReadProfileIdentity(ctx context.Context, req *pb.ReadProfi
 	if err != nil {
 		return nil, privacyError(err)
 	}
+
 	avatar := identity.AvatarFilename
 	if avatar != nil {
 		filename := strings.TrimPrefix(*avatar, "avatars/")
 		avatar = &filename
 	}
+
 	return &pb.ReadProfileIdentityResponse{Id: identity.ID, Username: identity.Username, AvatarFilename: avatar, IsPrivate: identity.IsPrivate}, nil
 }
 
@@ -44,6 +48,7 @@ func (h *UserHandler) ReadProfileSection(ctx context.Context, req *pb.ReadProfil
 	if err != nil {
 		return nil, privacyError(err)
 	}
+
 	result := &pb.ReadProfileSectionResponse{Total: section.Total}
 	for _, entry := range section.Entries {
 		item := &pb.ProfileSectionEntry{Film: toProtoProfileFilms([]domain.ProfileFilm{entry.Film})[0]}
@@ -55,8 +60,10 @@ func (h *UserHandler) ReadProfileSection(ctx context.Context, req *pb.ReadProfil
 			item.Version = entry.Version
 			item.CreatedAt = timestamppb.New(entry.CreatedAt)
 		}
+
 		result.Entries = append(result.Entries, item)
 	}
+
 	return result, nil
 }
 
@@ -64,5 +71,6 @@ func (h *UserHandler) SetProfilePrivacy(ctx context.Context, req *pb.SetProfileP
 	if err := h.privacy.SetPrivacy(ctx, req.GetViewerId(), req.GetIsPrivate()); err != nil {
 		return nil, privacyError(err)
 	}
+
 	return &pb.SetProfilePrivacyResponse{}, nil
 }

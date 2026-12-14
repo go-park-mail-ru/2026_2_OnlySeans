@@ -3,18 +3,20 @@ package user_test
 import (
 	"context"
 	"encoding/json"
-	userhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/user"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
-	"github.com/gorilla/mux"
-	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/gorilla/mux"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	userhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/user"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
 type privacyClient struct {
@@ -38,6 +40,7 @@ func TestVisibleProfileHTTPAllowlist(t *testing.T) {
 	client := privacyClient{identity: func(r *pb.ReadProfileIdentityRequest) (*pb.ReadProfileIdentityResponse, error) {
 		require.EqualValues(t, 8, r.ViewerId)
 		require.EqualValues(t, 7, r.UserId)
+
 		return &pb.ReadProfileIdentityResponse{Id: 7, Username: "anna", IsPrivate: true}, nil
 	}}
 	h := userhttp.NewProfileHandler(client, nil)
@@ -46,6 +49,7 @@ func TestVisibleProfileHTTPAllowlist(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.GetVisibleProfile(w, r)
 	require.Equal(t, 401, w.Code)
+
 	r = r.WithContext(middleware.ContextWithUserID(r.Context(), 8))
 	w = httptest.NewRecorder()
 	h.GetVisibleProfile(w, r)
@@ -61,23 +65,28 @@ func TestPrivacyHTTPOnlySessionCanUpdate(t *testing.T) {
 	calls := 0
 	client := privacyClient{update: func(r *pb.SetProfilePrivacyRequest) (*pb.SetProfilePrivacyResponse, error) {
 		calls++
+
 		require.EqualValues(t, 8, r.ViewerId)
 		require.True(t, r.IsPrivate)
+
 		return &pb.SetProfilePrivacyResponse{}, nil
 	}}
 	h := userhttp.NewProfileHandler(client, nil)
+
 	for _, body := range []string{`{}`, `{"is_private":null}`, `{"is_private":"true"}`, `{"is_private":true,"viewer_id":7}`} {
 		r := httptest.NewRequest(http.MethodPut, "/me/profile/privacy?owner_id=7", strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 		r = r.WithContext(middleware.ContextWithUserID(r.Context(), 8))
 		w := httptest.NewRecorder()
 		h.ProfilePrivacy(w, r)
+
 		if strings.Contains(body, `"viewer_id"`) {
 			require.Equal(t, 200, w.Code)
 		} else {
 			require.Equal(t, 400, w.Code)
 		}
 	}
+
 	require.Equal(t, 1, calls)
 }
 

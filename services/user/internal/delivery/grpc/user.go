@@ -4,11 +4,12 @@ import (
 	"context"
 	"errors"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/usecase"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type UserHandler struct {
@@ -26,6 +27,7 @@ func NewUserHandler(users usecase.UserUseCase, profiles usecase.ProfileUseCase, 
 	if len(privacy) > 0 {
 		h.privacy = privacy[0]
 	}
+
 	return h
 }
 
