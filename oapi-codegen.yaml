@@ -5,6 +5,10 @@ generate:
   gorilla-server: true
 output-options:
   exclude-operation-ids:
+  - getProfilePrivacy
+  - setProfilePrivacy
+  - getVisibleProfile
+  - getProfileSection
   - listGenres
   - getStaticAsset
   - getFilmPosterImage

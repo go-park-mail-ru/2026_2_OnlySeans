@@ -96,7 +96,7 @@ func run(ctx context.Context) error {
 	profiles := usecase.NewProfileUseCase(profileRepo, appMetrics)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("user", appLogger)), grpc.MaxRecvMsgSize(imageutil.MaxAvatarSize+(1<<20)))
-	pb.RegisterUserServiceServer(server, usergrpc.NewUserHandler(users, profiles))
+	pb.RegisterUserServiceServer(server, usergrpc.NewUserHandler(users, profiles, usecase.NewPrivacyUseCase(profileRepo, appMetrics, appLogger)))
 
 	addr := net.JoinHostPort(cfg.GRPC.Host, cfg.GRPC.Port)
 	listener, err := net.Listen("tcp", addr)

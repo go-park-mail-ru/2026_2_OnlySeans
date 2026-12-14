@@ -71,6 +71,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) SetSaved(w http.ResponseWriter, r *http.Request) {
+	h.appLogger.DebugContext(r.Context(), "library mutation requested", map[string]any{"list": mux.Vars(r)["list"], "film_id": mux.Vars(r)["film"]})
 	var body struct {
 		Saved *bool `json:"saved"`
 	}
@@ -91,6 +92,7 @@ func (h *Handler) SetSaved(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.appLogger.InfoContext(r.Context(), "library mutation completed", map[string]any{"list": mux.Vars(r)["list"], "film_id": film, "saved": *body.Saved})
 	h.Get(w, r)
 }
 
