@@ -1,6 +1,6 @@
 INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/persons/tests ./tests/migrations/...
 
-.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api mocks api-gen
+.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api test-film-locations-api mocks api-gen
 
 # Команды для проверки качества кода
 lint:
@@ -71,9 +71,12 @@ test-api:
 	curl -i "http://localhost:8000/api/collections?limit=2"
 	@rm -f cookies.txt
 
+test-film-locations-api:
+	sh scripts/test-film-locations-api.sh
+
 .PHONY: proto-gen
 proto-gen:
-	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/auth/auth.proto
+	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/catalog/film_locations.proto shared/proto/auth/auth.proto
 
 .PHONY: update_similar
 update_similar:

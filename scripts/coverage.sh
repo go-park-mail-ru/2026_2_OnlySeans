@@ -11,7 +11,8 @@ mkdir -p "$out_dir"
 
 source_packages=(./api-gateway/... ./services/... ./shared/...)
 cover_packages=$(go list "${source_packages[@]}" | awk '
-    $0 !~ /\/tests(\/|$)/ && $0 !~ /\/shared\/proto(\/|$)/ {
+    $0 !~ /\/tests(\/|$)/ && $0 !~ /\/shared\/proto(\/|$)/ &&
+        $0 !~ /\/api-gateway\/internal\/delivery\/http\/openapi$/ {
         printf "%s%s", separator, $0
         separator = ","
     }

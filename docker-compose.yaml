@@ -94,7 +94,7 @@ services:
       - ./db:/schema/db:ro
       - ./services/catalog/db/migrations:/schema/services/catalog/db/migrations:ro
       - ./services/user/db/migrations:/schema/services/user/db/migrations:ro
-    command: ["psql", "-f", "/schema/db/upgrade_calendar.sql"]
+    command: ["sh", "/schema/db/upgrade_calendar.sh"]
     restart: "no"
 
   redis:
