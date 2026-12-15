@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -20,11 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FilmLocationService_ListFilmLocations_FullMethodName      = "/catalog.v1.FilmLocationService/ListFilmLocations"
-	FilmLocationService_ListPublishedLocations_FullMethodName = "/catalog.v1.FilmLocationService/ListPublishedLocations"
-	FilmLocationService_CreateFilmLocation_FullMethodName     = "/catalog.v1.FilmLocationService/CreateFilmLocation"
-	FilmLocationService_UpdateFilmLocation_FullMethodName     = "/catalog.v1.FilmLocationService/UpdateFilmLocation"
-	FilmLocationService_DeleteFilmLocation_FullMethodName     = "/catalog.v1.FilmLocationService/DeleteFilmLocation"
+	FilmLocationService_ListFilmLocations_FullMethodName   = "/catalog.v1.FilmLocationService/ListFilmLocations"
+	FilmLocationService_ListMapAllLocations_FullMethodName = "/catalog.v1.FilmLocationService/ListMapAllLocations"
+	FilmLocationService_CreateFilmLocation_FullMethodName  = "/catalog.v1.FilmLocationService/CreateFilmLocation"
+	FilmLocationService_UpdateFilmLocation_FullMethodName  = "/catalog.v1.FilmLocationService/UpdateFilmLocation"
+	FilmLocationService_DeleteFilmLocation_FullMethodName  = "/catalog.v1.FilmLocationService/DeleteFilmLocation"
 )
 
 // FilmLocationServiceClient is the client API for FilmLocationService service.
@@ -32,10 +31,10 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type FilmLocationServiceClient interface {
 	ListFilmLocations(ctx context.Context, in *ListFilmLocationsRequest, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error)
-	ListPublishedLocations(ctx context.Context, in *ListPublishedLocationsRequest, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error)
-	CreateFilmLocation(ctx context.Context, in *CreateFilmLocationRequest, opts ...grpc.CallOption) (*FilmLocation, error)
-	UpdateFilmLocation(ctx context.Context, in *UpdateFilmLocationRequest, opts ...grpc.CallOption) (*FilmLocation, error)
-	DeleteFilmLocation(ctx context.Context, in *DeleteFilmLocationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ListMapAllLocations(ctx context.Context, in *ListMapAllLocationsRequest, opts ...grpc.CallOption) (*ListMapAllLocationsResponse, error)
+	CreateFilmLocation(ctx context.Context, in *CreateFilmLocationRequest, opts ...grpc.CallOption) (*CreateFilmLocationResponse, error)
+	UpdateFilmLocation(ctx context.Context, in *UpdateFilmLocationRequest, opts ...grpc.CallOption) (*UpdateFilmLocationResponse, error)
+	DeleteFilmLocation(ctx context.Context, in *DeleteFilmLocationRequest, opts ...grpc.CallOption) (*DeleteFilmLocationResponse, error)
 }
 
 type filmLocationServiceClient struct {
@@ -56,19 +55,19 @@ func (c *filmLocationServiceClient) ListFilmLocations(ctx context.Context, in *L
 	return out, nil
 }
 
-func (c *filmLocationServiceClient) ListPublishedLocations(ctx context.Context, in *ListPublishedLocationsRequest, opts ...grpc.CallOption) (*ListFilmLocationsResponse, error) {
+func (c *filmLocationServiceClient) ListMapAllLocations(ctx context.Context, in *ListMapAllLocationsRequest, opts ...grpc.CallOption) (*ListMapAllLocationsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListFilmLocationsResponse)
-	err := c.cc.Invoke(ctx, FilmLocationService_ListPublishedLocations_FullMethodName, in, out, cOpts...)
+	out := new(ListMapAllLocationsResponse)
+	err := c.cc.Invoke(ctx, FilmLocationService_ListMapAllLocations_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *filmLocationServiceClient) CreateFilmLocation(ctx context.Context, in *CreateFilmLocationRequest, opts ...grpc.CallOption) (*FilmLocation, error) {
+func (c *filmLocationServiceClient) CreateFilmLocation(ctx context.Context, in *CreateFilmLocationRequest, opts ...grpc.CallOption) (*CreateFilmLocationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(FilmLocation)
+	out := new(CreateFilmLocationResponse)
 	err := c.cc.Invoke(ctx, FilmLocationService_CreateFilmLocation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -76,9 +75,9 @@ func (c *filmLocationServiceClient) CreateFilmLocation(ctx context.Context, in *
 	return out, nil
 }
 
-func (c *filmLocationServiceClient) UpdateFilmLocation(ctx context.Context, in *UpdateFilmLocationRequest, opts ...grpc.CallOption) (*FilmLocation, error) {
+func (c *filmLocationServiceClient) UpdateFilmLocation(ctx context.Context, in *UpdateFilmLocationRequest, opts ...grpc.CallOption) (*UpdateFilmLocationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(FilmLocation)
+	out := new(UpdateFilmLocationResponse)
 	err := c.cc.Invoke(ctx, FilmLocationService_UpdateFilmLocation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -86,9 +85,9 @@ func (c *filmLocationServiceClient) UpdateFilmLocation(ctx context.Context, in *
 	return out, nil
 }
 
-func (c *filmLocationServiceClient) DeleteFilmLocation(ctx context.Context, in *DeleteFilmLocationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *filmLocationServiceClient) DeleteFilmLocation(ctx context.Context, in *DeleteFilmLocationRequest, opts ...grpc.CallOption) (*DeleteFilmLocationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteFilmLocationResponse)
 	err := c.cc.Invoke(ctx, FilmLocationService_DeleteFilmLocation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -101,10 +100,10 @@ func (c *filmLocationServiceClient) DeleteFilmLocation(ctx context.Context, in *
 // for forward compatibility.
 type FilmLocationServiceServer interface {
 	ListFilmLocations(context.Context, *ListFilmLocationsRequest) (*ListFilmLocationsResponse, error)
-	ListPublishedLocations(context.Context, *ListPublishedLocationsRequest) (*ListFilmLocationsResponse, error)
-	CreateFilmLocation(context.Context, *CreateFilmLocationRequest) (*FilmLocation, error)
-	UpdateFilmLocation(context.Context, *UpdateFilmLocationRequest) (*FilmLocation, error)
-	DeleteFilmLocation(context.Context, *DeleteFilmLocationRequest) (*emptypb.Empty, error)
+	ListMapAllLocations(context.Context, *ListMapAllLocationsRequest) (*ListMapAllLocationsResponse, error)
+	CreateFilmLocation(context.Context, *CreateFilmLocationRequest) (*CreateFilmLocationResponse, error)
+	UpdateFilmLocation(context.Context, *UpdateFilmLocationRequest) (*UpdateFilmLocationResponse, error)
+	DeleteFilmLocation(context.Context, *DeleteFilmLocationRequest) (*DeleteFilmLocationResponse, error)
 	mustEmbedUnimplementedFilmLocationServiceServer()
 }
 
@@ -118,16 +117,16 @@ type UnimplementedFilmLocationServiceServer struct{}
 func (UnimplementedFilmLocationServiceServer) ListFilmLocations(context.Context, *ListFilmLocationsRequest) (*ListFilmLocationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListFilmLocations not implemented")
 }
-func (UnimplementedFilmLocationServiceServer) ListPublishedLocations(context.Context, *ListPublishedLocationsRequest) (*ListFilmLocationsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListPublishedLocations not implemented")
+func (UnimplementedFilmLocationServiceServer) ListMapAllLocations(context.Context, *ListMapAllLocationsRequest) (*ListMapAllLocationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMapAllLocations not implemented")
 }
-func (UnimplementedFilmLocationServiceServer) CreateFilmLocation(context.Context, *CreateFilmLocationRequest) (*FilmLocation, error) {
+func (UnimplementedFilmLocationServiceServer) CreateFilmLocation(context.Context, *CreateFilmLocationRequest) (*CreateFilmLocationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateFilmLocation not implemented")
 }
-func (UnimplementedFilmLocationServiceServer) UpdateFilmLocation(context.Context, *UpdateFilmLocationRequest) (*FilmLocation, error) {
+func (UnimplementedFilmLocationServiceServer) UpdateFilmLocation(context.Context, *UpdateFilmLocationRequest) (*UpdateFilmLocationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateFilmLocation not implemented")
 }
-func (UnimplementedFilmLocationServiceServer) DeleteFilmLocation(context.Context, *DeleteFilmLocationRequest) (*emptypb.Empty, error) {
+func (UnimplementedFilmLocationServiceServer) DeleteFilmLocation(context.Context, *DeleteFilmLocationRequest) (*DeleteFilmLocationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteFilmLocation not implemented")
 }
 func (UnimplementedFilmLocationServiceServer) mustEmbedUnimplementedFilmLocationServiceServer() {}
@@ -169,20 +168,20 @@ func _FilmLocationService_ListFilmLocations_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
-func _FilmLocationService_ListPublishedLocations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListPublishedLocationsRequest)
+func _FilmLocationService_ListMapAllLocations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMapAllLocationsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(FilmLocationServiceServer).ListPublishedLocations(ctx, in)
+		return srv.(FilmLocationServiceServer).ListMapAllLocations(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: FilmLocationService_ListPublishedLocations_FullMethodName,
+		FullMethod: FilmLocationService_ListMapAllLocations_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(FilmLocationServiceServer).ListPublishedLocations(ctx, req.(*ListPublishedLocationsRequest))
+		return srv.(FilmLocationServiceServer).ListMapAllLocations(ctx, req.(*ListMapAllLocationsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -253,8 +252,8 @@ var FilmLocationService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _FilmLocationService_ListFilmLocations_Handler,
 		},
 		{
-			MethodName: "ListPublishedLocations",
-			Handler:    _FilmLocationService_ListPublishedLocations_Handler,
+			MethodName: "ListMapAllLocations",
+			Handler:    _FilmLocationService_ListMapAllLocations_Handler,
 		},
 		{
 			MethodName: "CreateFilmLocation",

@@ -16,7 +16,6 @@ import (
 	catalogv1 "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 	gomock "go.uber.org/mock/gomock"
 	grpc "google.golang.org/grpc"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // MockFilmLocationServiceClient is a mock of FilmLocationServiceClient interface.
@@ -44,14 +43,14 @@ func (m *MockFilmLocationServiceClient) EXPECT() *MockFilmLocationServiceClientM
 }
 
 // CreateFilmLocation mocks base method.
-func (m *MockFilmLocationServiceClient) CreateFilmLocation(ctx context.Context, in *catalogv1.CreateFilmLocationRequest, opts ...grpc.CallOption) (*catalogv1.FilmLocation, error) {
+func (m *MockFilmLocationServiceClient) CreateFilmLocation(ctx context.Context, in *catalogv1.CreateFilmLocationRequest, opts ...grpc.CallOption) (*catalogv1.CreateFilmLocationResponse, error) {
 	m.ctrl.T.Helper()
 	varargs := []any{ctx, in}
 	for _, a := range opts {
 		varargs = append(varargs, a)
 	}
 	ret := m.ctrl.Call(m, "CreateFilmLocation", varargs...)
-	ret0, _ := ret[0].(*catalogv1.FilmLocation)
+	ret0, _ := ret[0].(*catalogv1.CreateFilmLocationResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -64,14 +63,14 @@ func (mr *MockFilmLocationServiceClientMockRecorder) CreateFilmLocation(ctx, in 
 }
 
 // DeleteFilmLocation mocks base method.
-func (m *MockFilmLocationServiceClient) DeleteFilmLocation(ctx context.Context, in *catalogv1.DeleteFilmLocationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (m *MockFilmLocationServiceClient) DeleteFilmLocation(ctx context.Context, in *catalogv1.DeleteFilmLocationRequest, opts ...grpc.CallOption) (*catalogv1.DeleteFilmLocationResponse, error) {
 	m.ctrl.T.Helper()
 	varargs := []any{ctx, in}
 	for _, a := range opts {
 		varargs = append(varargs, a)
 	}
 	ret := m.ctrl.Call(m, "DeleteFilmLocation", varargs...)
-	ret0, _ := ret[0].(*emptypb.Empty)
+	ret0, _ := ret[0].(*catalogv1.DeleteFilmLocationResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -103,35 +102,35 @@ func (mr *MockFilmLocationServiceClientMockRecorder) ListFilmLocations(ctx, in a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListFilmLocations", reflect.TypeOf((*MockFilmLocationServiceClient)(nil).ListFilmLocations), varargs...)
 }
 
-// ListPublishedLocations mocks base method.
-func (m *MockFilmLocationServiceClient) ListPublishedLocations(ctx context.Context, in *catalogv1.ListPublishedLocationsRequest, opts ...grpc.CallOption) (*catalogv1.ListFilmLocationsResponse, error) {
+// ListMapAllLocations mocks base method.
+func (m *MockFilmLocationServiceClient) ListMapAllLocations(ctx context.Context, in *catalogv1.ListMapAllLocationsRequest, opts ...grpc.CallOption) (*catalogv1.ListMapAllLocationsResponse, error) {
 	m.ctrl.T.Helper()
 	varargs := []any{ctx, in}
 	for _, a := range opts {
 		varargs = append(varargs, a)
 	}
-	ret := m.ctrl.Call(m, "ListPublishedLocations", varargs...)
-	ret0, _ := ret[0].(*catalogv1.ListFilmLocationsResponse)
+	ret := m.ctrl.Call(m, "ListMapAllLocations", varargs...)
+	ret0, _ := ret[0].(*catalogv1.ListMapAllLocationsResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ListPublishedLocations indicates an expected call of ListPublishedLocations.
-func (mr *MockFilmLocationServiceClientMockRecorder) ListPublishedLocations(ctx, in any, opts ...any) *gomock.Call {
+// ListMapAllLocations indicates an expected call of ListMapAllLocations.
+func (mr *MockFilmLocationServiceClientMockRecorder) ListMapAllLocations(ctx, in any, opts ...any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	varargs := append([]any{ctx, in}, opts...)
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPublishedLocations", reflect.TypeOf((*MockFilmLocationServiceClient)(nil).ListPublishedLocations), varargs...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMapAllLocations", reflect.TypeOf((*MockFilmLocationServiceClient)(nil).ListMapAllLocations), varargs...)
 }
 
 // UpdateFilmLocation mocks base method.
-func (m *MockFilmLocationServiceClient) UpdateFilmLocation(ctx context.Context, in *catalogv1.UpdateFilmLocationRequest, opts ...grpc.CallOption) (*catalogv1.FilmLocation, error) {
+func (m *MockFilmLocationServiceClient) UpdateFilmLocation(ctx context.Context, in *catalogv1.UpdateFilmLocationRequest, opts ...grpc.CallOption) (*catalogv1.UpdateFilmLocationResponse, error) {
 	m.ctrl.T.Helper()
 	varargs := []any{ctx, in}
 	for _, a := range opts {
 		varargs = append(varargs, a)
 	}
 	ret := m.ctrl.Call(m, "UpdateFilmLocation", varargs...)
-	ret0, _ := ret[0].(*catalogv1.FilmLocation)
+	ret0, _ := ret[0].(*catalogv1.UpdateFilmLocationResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

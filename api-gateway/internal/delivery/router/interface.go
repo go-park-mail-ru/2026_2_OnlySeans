@@ -96,9 +96,8 @@ type releasesHandler interface {
 }
 
 type filmLocationsHandler interface {
-	ListPublishedLocations(http.ResponseWriter, *http.Request)
+	ListMapAllLocations(http.ResponseWriter, *http.Request)
 	ListFilmLocations(http.ResponseWriter, *http.Request)
-	ListFilmLocationsForAdmin(http.ResponseWriter, *http.Request)
 	CreateFilmLocation(http.ResponseWriter, *http.Request)
 	UpdateFilmLocation(http.ResponseWriter, *http.Request)
 	DeleteFilmLocation(http.ResponseWriter, *http.Request)

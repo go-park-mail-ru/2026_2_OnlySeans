@@ -7,9 +7,9 @@ import (
 )
 
 type FilmLocationRepository interface {
-	ListFilmLocations(ctx context.Context, filmID domain.FilmID, includeDrafts bool) ([]domain.FilmLocation, error)
-	ListPublishedLocations(ctx context.Context, afterID int64, limit int) ([]domain.FilmLocation, error)
-	CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (domain.FilmLocation, error)
-	UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (domain.FilmLocation, error)
+	ListFilmLocations(ctx context.Context, filmID domain.FilmID) ([]domain.FilmLocation, error)
+	ListMapAllLocations(ctx context.Context, limit int32, offset int64) ([]domain.FilmLocation, error)
+	CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (*domain.FilmLocation, error)
+	UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (*domain.FilmLocation, error)
 	DeleteFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64) error
 }

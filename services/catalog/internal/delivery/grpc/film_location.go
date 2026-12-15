@@ -19,7 +19,9 @@ type FilmLocationHandler struct {
 }
 
 func NewFilmLocationHandler(locations *usecase.FilmLocationUseCase) *FilmLocationHandler {
-	return &FilmLocationHandler{locations: locations}
+	return &FilmLocationHandler{
+		locations: locations,
+	}
 }
 
 func (h *FilmLocationHandler) ListFilmLocations(ctx context.Context, req *pb.ListFilmLocationsRequest) (*pb.ListFilmLocationsResponse, error) {
@@ -27,46 +29,48 @@ func (h *FilmLocationHandler) ListFilmLocations(ctx context.Context, req *pb.Lis
 		return nil, missingRequest()
 	}
 
-	locations, err := h.locations.ListFilmLocations(ctx, domain.FilmID(req.FilmId), req.IncludeDrafts)
+	locations, err := h.locations.ListFilmLocations(ctx, domain.FilmID(req.FilmId))
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
 
-	return protoFilmLocations(locations), nil
+	return &pb.ListFilmLocationsResponse{
+		Locations: protoFilmLocations(locations),
+	}, nil
 }
 
-func (h *FilmLocationHandler) ListPublishedLocations(ctx context.Context, req *pb.ListPublishedLocationsRequest) (*pb.ListFilmLocationsResponse, error) {
-	locations, err := h.locations.ListPublishedLocations(ctx, req.GetAfterId())
+func (h *FilmLocationHandler) ListMapAllLocations(ctx context.Context, req *pb.ListMapAllLocationsRequest) (*pb.ListMapAllLocationsResponse, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	locations, hasMore, err := h.locations.ListMapAllLocations(ctx, req.GetLimit(), req.GetOffset())
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
 
-	if len(locations) <= usecase.PublishedLocationsPageSize {
-		return protoFilmLocations(locations), nil
-	}
-
-	page := protoFilmLocations(locations[:usecase.PublishedLocationsPageSize])
-	page.NextAfterId = page.Locations[len(page.Locations)-1].Id
-
-	return page, nil
+	return &pb.ListMapAllLocationsResponse{
+		Locations: protoFilmLocations(locations),
+		HasMore:   hasMore,
+	}, nil
 }
 
-func protoFilmLocations(locations []domain.FilmLocation) *pb.ListFilmLocationsResponse {
-	response := &pb.ListFilmLocationsResponse{Locations: make([]*pb.FilmLocation, 0, len(locations))}
-	for _, location := range locations {
-		response.Locations = append(response.Locations, protoFilmLocation(location))
+func protoFilmLocations(locations []domain.FilmLocation) []*pb.FilmLocation {
+	result := make([]*pb.FilmLocation, 0, len(locations))
+	for i := range locations {
+		result = append(result, protoFilmLocation(&locations[i]))
 	}
 
-	return response
+	return result
 }
 
-func (h *FilmLocationHandler) CreateFilmLocation(ctx context.Context, req *pb.CreateFilmLocationRequest) (*pb.FilmLocation, error) {
+func (h *FilmLocationHandler) CreateFilmLocation(ctx context.Context, req *pb.CreateFilmLocationRequest) (*pb.CreateFilmLocationResponse, error) {
 	if req == nil || req.Location == nil {
 		return nil, missingRequest()
 	}
 
 	input := req.Location
-	if input.ClearCoordinates {
+	if input.GetClearCoordinates() {
 		return nil, status.Error(codes.InvalidArgument, "clear_coordinates is only supported on update")
 	}
 
@@ -93,16 +97,17 @@ func (h *FilmLocationHandler) CreateFilmLocation(ctx context.Context, req *pb.Cr
 		PhotoURLs:   photos,
 		Coordinates: coordinates,
 		SortOrder:   input.GetSortOrder(),
-		Published:   input.GetPublished(),
 	})
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
 
-	return protoFilmLocation(location), nil
+	return &pb.CreateFilmLocationResponse{
+		Location: protoFilmLocation(location),
+	}, nil
 }
 
-func (h *FilmLocationHandler) UpdateFilmLocation(ctx context.Context, req *pb.UpdateFilmLocationRequest) (*pb.FilmLocation, error) {
+func (h *FilmLocationHandler) UpdateFilmLocation(ctx context.Context, req *pb.UpdateFilmLocationRequest) (*pb.UpdateFilmLocationResponse, error) {
 	if req == nil || req.Location == nil {
 		return nil, missingRequest()
 	}
@@ -132,16 +137,17 @@ func (h *FilmLocationHandler) UpdateFilmLocation(ctx context.Context, req *pb.Up
 		Coordinates:      coordinates,
 		ClearCoordinates: input.ClearCoordinates,
 		SortOrder:        input.SortOrder,
-		Published:        input.Published,
 	})
 	if err != nil {
 		return nil, filmLocationError(err)
 	}
 
-	return protoFilmLocation(location), nil
+	return &pb.UpdateFilmLocationResponse{
+		Location: protoFilmLocation(location),
+	}, nil
 }
 
-func (h *FilmLocationHandler) DeleteFilmLocation(ctx context.Context, req *pb.DeleteFilmLocationRequest) (*emptypb.Empty, error) {
+func (h *FilmLocationHandler) DeleteFilmLocation(ctx context.Context, req *pb.DeleteFilmLocationRequest) (*pb.DeleteFilmLocationResponse, error) {
 	if req == nil {
 		return nil, missingRequest()
 	}
@@ -150,7 +156,9 @@ func (h *FilmLocationHandler) DeleteFilmLocation(ctx context.Context, req *pb.De
 		return nil, filmLocationError(err)
 	}
 
-	return &emptypb.Empty{}, nil
+	return &pb.DeleteFilmLocationResponse{
+		Result: &emptypb.Empty{},
+	}, nil
 }
 
 func filmLocationError(err error) error {
@@ -179,7 +187,7 @@ func filmLocationCoordinates(point *pb.FilmLocationCoordinates) (*domain.Coordin
 	}, nil
 }
 
-func protoFilmLocation(location domain.FilmLocation) *pb.FilmLocation {
+func protoFilmLocation(location *domain.FilmLocation) *pb.FilmLocation {
 	result := &pb.FilmLocation{
 		Id:          location.ID,
 		FilmId:      int64(location.FilmID),
@@ -196,7 +204,6 @@ func protoFilmLocation(location domain.FilmLocation) *pb.FilmLocation {
 		PhotoUrl:    location.PhotoURL,
 		Photos:      location.PhotoURLs,
 		SortOrder:   location.SortOrder,
-		Published:   location.Published,
 	}
 	if point := location.Coordinates; point != nil {
 		result.Coordinates = &pb.FilmLocationCoordinates{

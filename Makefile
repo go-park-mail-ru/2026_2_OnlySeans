@@ -1,6 +1,6 @@
 INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/persons/tests ./tests/migrations/...
 
-.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api mocks api-gen
+.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api test-film-locations-api mocks api-gen
 
 # Команды для проверки качества кода
 lint:
@@ -70,6 +70,9 @@ test-api:
 	@echo "\n== Подборки (без входа, ожидаем 200) =="
 	curl -i "http://localhost:8000/api/collections?limit=2"
 	@rm -f cookies.txt
+
+test-film-locations-api:
+	sh scripts/test-film-locations-api.sh
 
 .PHONY: proto-gen
 proto-gen:

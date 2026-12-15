@@ -196,7 +196,7 @@ func run(ctx context.Context) error {
 		Persons:         personsHandler,
 		PersonCatalog:   personCatalogHandler,
 		Films:           filmsHandler,
-		FilmLocations:   locationshttp.NewHandler(filmlocationsclient.New(pbcatalog.NewFilmLocationServiceClient(catalogConn)), appLogger),
+		FilmLocations:   locationshttp.NewHandler(filmlocationsclient.New(pbcatalog.NewFilmLocationServiceClient(catalogConn), appLogger), appLogger),
 		Ratings:         ratingsHandler,
 		PersonalRating:  personalRatingHandler,
 		Library:         libraryHandler,

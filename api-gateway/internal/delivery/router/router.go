@@ -82,9 +82,8 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 
 	if h := handlers.FilmLocations; h != nil {
-		r.HandleFunc("/film-locations", h.ListPublishedLocations).Methods(http.MethodGet)
+		r.HandleFunc("/film-locations", h.ListMapAllLocations).Methods(http.MethodGet)
 		r.HandleFunc("/films/{id}/locations", h.ListFilmLocations).Methods(http.MethodGet)
-		r.HandleFunc("/admin/films/{id}/locations", middleware.WrapMiddlewares(h.ListFilmLocationsForAdmin, adminMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/films/{id}/locations", middleware.WrapMiddlewares(h.CreateFilmLocation, adminMiddlewares)).Methods(http.MethodPost)
 		r.HandleFunc("/films/{id}/locations/{locationId}", middleware.WrapMiddlewares(h.UpdateFilmLocation, adminMiddlewares)).Methods(http.MethodPatch)
 		r.HandleFunc("/films/{id}/locations/{locationId}", middleware.WrapMiddlewares(h.DeleteFilmLocation, adminMiddlewares)).Methods(http.MethodDelete)

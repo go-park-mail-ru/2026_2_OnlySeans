@@ -973,16 +973,19 @@ paths:
   /film-locations:
     get:
       tags: [Фильмы]
-      operationId: listPublishedFilmLocations
-      summary: Получить опубликованные места всех фильмов
-      description: До 50 мест по возрастанию id. Для следующей страницы передайте next_after_id как after_id. На последней странице next_after_id отсутствует.
+      operationId: listMapAllLocations
+      summary: Получить места всех фильмов
+      description: Места по возрастанию id. Если has_more равно true, для следующей страницы увеличьте offset на limit.
       parameters:
-        - name: after_id
+        - name: limit
           in: query
-          schema: {type: integer, format: int64, minimum: 1}
+          schema: {type: integer, format: int32, minimum: 1, maximum: 50, default: 50}
+        - name: offset
+          in: query
+          schema: {type: integer, format: int64, minimum: 0, default: 0}
       responses:
-        '200': {$ref: '#/components/responses/FilmLocationList'}
-        '400': {description: Некорректный after_id.}
+        '200': {$ref: '#/components/responses/MapLocationList'}
+        '400': {description: Некорректный limit или offset.}
         '500': {$ref: '#/components/responses/InternalError'}
 
   /films/{id}/locations:
@@ -991,7 +994,7 @@ paths:
     get:
       tags: [Фильмы]
       operationId: listFilmLocations
-      summary: Получить опубликованные места фильма
+      summary: Получить места фильма
       security: []
       responses:
         '200': {$ref: '#/components/responses/FilmLocationList'}
@@ -1002,7 +1005,7 @@ paths:
       tags: [Фильмы]
       operationId: createFilmLocation
       summary: Добавить место фильма
-      description: Доступно администратору. По умолчанию место сохраняется как черновик.
+      description: Доступно администратору. После добавления место доступно на карте.
       security:
         - sessionCookie: []
       requestBody:
@@ -1017,22 +1020,6 @@ paths:
       responses:
         '201': {$ref: '#/components/responses/FilmLocationSaved'}
         '400': {description: Некорректный ID или данные места.}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        '403': {description: Требуется роль администратора.}
-        '404': {description: Фильм не найден.}
-        '500': {$ref: '#/components/responses/InternalError'}
-  /admin/films/{id}/locations:
-    parameters:
-      - $ref: '#/components/parameters/LocationFilmID'
-    get:
-      tags: [Фильмы]
-      operationId: listFilmLocationsForAdmin
-      summary: Получить все места фильма, включая черновики
-      security:
-        - sessionCookie: []
-      responses:
-        '200': {$ref: '#/components/responses/FilmLocationList'}
-        '400': {description: Некорректный ID фильма.}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {description: Требуется роль администратора.}
         '404': {description: Фильм не найден.}
@@ -3136,15 +3123,14 @@ components:
           description: Тип места. Пустая строка сбрасывает тип.
         photo_url:
           type: string
-          maxLength: 2048
-          description: Ссылка на первое фото по HTTP(S). При записи меняет первое фото. Если передано photos, используется массив.
+          description: Ссылка на первое фото по HTTP(S) длиной до 2048 байт в UTF-8. При записи меняет первое фото. Если передано photos, используется массив.
         photos:
           type: array
           maxItems: 20
           description: Ссылки на фото в порядке показа. При записи заменяет галерею целиком. Пустой массив удаляет все её фото.
           items:
             type: string
-            maxLength: 2048
+            description: HTTP(S) URL длиной до 2048 байт в UTF-8.
         coordinates:
           type: object
           required: [latitude, longitude]
@@ -3152,12 +3138,11 @@ components:
             latitude: {type: number, format: double, minimum: -90, maximum: 90}
             longitude: {type: number, format: double, minimum: -180, maximum: 180}
         sort_order: {type: integer, format: int32, minimum: 0, default: 0}
-        published: {type: boolean, default: false}
     FilmLocation:
       allOf:
         - $ref: '#/components/schemas/FilmLocationFields'
         - type: object
-          required: [id, film_id, name, kind, description, sort_order, published]
+          required: [id, film_id, name, kind, description, sort_order]
           properties:
             id: {type: integer, format: int64}
             film_id: {type: integer, format: int64}
@@ -4630,7 +4615,7 @@ components:
           example:
             error: invalid request body
     FilmLocationList:
-      description: Места одного фильма отсортированы по sort_order и id, общая карта по id. Если мест нет, массив пуст.
+      description: Места одного фильма отсортированы по sort_order и id. Если мест нет, массив пуст.
       content:
         application/json:
           schema:
@@ -4640,10 +4625,20 @@ components:
               locations:
                 type: array
                 items: {$ref: '#/components/schemas/FilmLocation'}
-              next_after_id:
-                type: integer
-                format: int64
-                description: Курсор следующей страницы общей карты.
+    MapLocationList:
+      description: Порция мест всех фильмов по возрастанию id.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [locations, has_more]
+            properties:
+              locations:
+                type: array
+                items: {$ref: '#/components/schemas/FilmLocation'}
+              has_more:
+                type: boolean
+                description: После этой порции есть ещё места.
     FilmLocationSaved:
       description: Сохранённое место.
       content:

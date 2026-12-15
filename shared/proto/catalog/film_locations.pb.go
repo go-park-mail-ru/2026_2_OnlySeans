@@ -85,7 +85,6 @@ type FilmLocation struct {
 	PhotoUrl      string                   `protobuf:"bytes,7,opt,name=photo_url,json=photoUrl,proto3" json:"photo_url,omitempty"`
 	Coordinates   *FilmLocationCoordinates `protobuf:"bytes,8,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
 	SortOrder     int32                    `protobuf:"varint,9,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
-	Published     bool                     `protobuf:"varint,10,opt,name=published,proto3" json:"published,omitempty"`
 	Photos        []string                 `protobuf:"bytes,11,rep,name=photos,proto3" json:"photos,omitempty"`
 	FilmTitle     string                   `protobuf:"bytes,12,opt,name=film_title,json=filmTitle,proto3" json:"film_title,omitempty"`
 	FilmYear      int32                    `protobuf:"varint,13,opt,name=film_year,json=filmYear,proto3" json:"film_year,omitempty"`
@@ -190,13 +189,6 @@ func (x *FilmLocation) GetSortOrder() int32 {
 	return 0
 }
 
-func (x *FilmLocation) GetPublished() bool {
-	if x != nil {
-		return x.Published
-	}
-	return false
-}
-
 func (x *FilmLocation) GetPhotos() []string {
 	if x != nil {
 		return x.Photos
@@ -249,7 +241,6 @@ func (x *FilmLocation) GetCountry() string {
 type ListFilmLocationsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FilmId        int64                  `protobuf:"varint,1,opt,name=film_id,json=filmId,proto3" json:"film_id,omitempty"`
-	IncludeDrafts bool                   `protobuf:"varint,2,opt,name=include_drafts,json=includeDrafts,proto3" json:"include_drafts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -291,34 +282,28 @@ func (x *ListFilmLocationsRequest) GetFilmId() int64 {
 	return 0
 }
 
-func (x *ListFilmLocationsRequest) GetIncludeDrafts() bool {
-	if x != nil {
-		return x.IncludeDrafts
-	}
-	return false
-}
-
-type ListPublishedLocationsRequest struct {
+type ListMapAllLocationsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	AfterId       int64                  `protobuf:"varint,1,opt,name=after_id,json=afterId,proto3" json:"after_id,omitempty"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int64                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListPublishedLocationsRequest) Reset() {
-	*x = ListPublishedLocationsRequest{}
+func (x *ListMapAllLocationsRequest) Reset() {
+	*x = ListMapAllLocationsRequest{}
 	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListPublishedLocationsRequest) String() string {
+func (x *ListMapAllLocationsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListPublishedLocationsRequest) ProtoMessage() {}
+func (*ListMapAllLocationsRequest) ProtoMessage() {}
 
-func (x *ListPublishedLocationsRequest) ProtoReflect() protoreflect.Message {
+func (x *ListMapAllLocationsRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -330,21 +315,27 @@ func (x *ListPublishedLocationsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListPublishedLocationsRequest.ProtoReflect.Descriptor instead.
-func (*ListPublishedLocationsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListMapAllLocationsRequest.ProtoReflect.Descriptor instead.
+func (*ListMapAllLocationsRequest) Descriptor() ([]byte, []int) {
 	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *ListPublishedLocationsRequest) GetAfterId() int64 {
+func (x *ListMapAllLocationsRequest) GetLimit() int32 {
 	if x != nil {
-		return x.AfterId
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *ListMapAllLocationsRequest) GetOffset() int64 {
+	if x != nil {
+		return x.Offset
 	}
 	return 0
 }
 
 type ListFilmLocationsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	NextAfterId   int64                  `protobuf:"varint,2,opt,name=next_after_id,json=nextAfterId,proto3" json:"next_after_id,omitempty"`
 	Locations     []*FilmLocation        `protobuf:"bytes,1,rep,name=locations,proto3" json:"locations,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -380,18 +371,63 @@ func (*ListFilmLocationsResponse) Descriptor() ([]byte, []int) {
 	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *ListFilmLocationsResponse) GetNextAfterId() int64 {
-	if x != nil {
-		return x.NextAfterId
-	}
-	return 0
-}
-
 func (x *ListFilmLocationsResponse) GetLocations() []*FilmLocation {
 	if x != nil {
 		return x.Locations
 	}
 	return nil
+}
+
+type ListMapAllLocationsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Locations     []*FilmLocation        `protobuf:"bytes,1,rep,name=locations,proto3" json:"locations,omitempty"`
+	HasMore       bool                   `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListMapAllLocationsResponse) Reset() {
+	*x = ListMapAllLocationsResponse{}
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListMapAllLocationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListMapAllLocationsResponse) ProtoMessage() {}
+
+func (x *ListMapAllLocationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListMapAllLocationsResponse.ProtoReflect.Descriptor instead.
+func (*ListMapAllLocationsResponse) Descriptor() ([]byte, []int) {
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListMapAllLocationsResponse) GetLocations() []*FilmLocation {
+	if x != nil {
+		return x.Locations
+	}
+	return nil
+}
+
+func (x *ListMapAllLocationsResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
 }
 
 type FilmLocationInput struct {
@@ -403,8 +439,7 @@ type FilmLocationInput struct {
 	PhotoUrl         *string                  `protobuf:"bytes,5,opt,name=photo_url,json=photoUrl,proto3,oneof" json:"photo_url,omitempty"`
 	Coordinates      *FilmLocationCoordinates `protobuf:"bytes,6,opt,name=coordinates,proto3" json:"coordinates,omitempty"`
 	SortOrder        *int32                   `protobuf:"varint,7,opt,name=sort_order,json=sortOrder,proto3,oneof" json:"sort_order,omitempty"`
-	Published        *bool                    `protobuf:"varint,8,opt,name=published,proto3,oneof" json:"published,omitempty"`
-	ClearCoordinates bool                     `protobuf:"varint,9,opt,name=clear_coordinates,json=clearCoordinates,proto3" json:"clear_coordinates,omitempty"`
+	ClearCoordinates *bool                    `protobuf:"varint,9,opt,name=clear_coordinates,json=clearCoordinates,proto3,oneof" json:"clear_coordinates,omitempty"`
 	Photos           *FilmLocationPhotos      `protobuf:"bytes,10,opt,name=photos,proto3" json:"photos,omitempty"`
 	Category         *string                  `protobuf:"bytes,11,opt,name=category,proto3,oneof" json:"category,omitempty"`
 	Visitable        *bool                    `protobuf:"varint,12,opt,name=visitable,proto3,oneof" json:"visitable,omitempty"`
@@ -415,7 +450,7 @@ type FilmLocationInput struct {
 
 func (x *FilmLocationInput) Reset() {
 	*x = FilmLocationInput{}
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[5]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -427,7 +462,7 @@ func (x *FilmLocationInput) String() string {
 func (*FilmLocationInput) ProtoMessage() {}
 
 func (x *FilmLocationInput) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[5]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -440,7 +475,7 @@ func (x *FilmLocationInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilmLocationInput.ProtoReflect.Descriptor instead.
 func (*FilmLocationInput) Descriptor() ([]byte, []int) {
-	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{5}
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *FilmLocationInput) GetName() string {
@@ -492,16 +527,9 @@ func (x *FilmLocationInput) GetSortOrder() int32 {
 	return 0
 }
 
-func (x *FilmLocationInput) GetPublished() bool {
-	if x != nil && x.Published != nil {
-		return *x.Published
-	}
-	return false
-}
-
 func (x *FilmLocationInput) GetClearCoordinates() bool {
-	if x != nil {
-		return x.ClearCoordinates
+	if x != nil && x.ClearCoordinates != nil {
+		return *x.ClearCoordinates
 	}
 	return false
 }
@@ -543,7 +571,7 @@ type FilmLocationPhotos struct {
 
 func (x *FilmLocationPhotos) Reset() {
 	*x = FilmLocationPhotos{}
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[6]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -555,7 +583,7 @@ func (x *FilmLocationPhotos) String() string {
 func (*FilmLocationPhotos) ProtoMessage() {}
 
 func (x *FilmLocationPhotos) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[6]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -568,7 +596,7 @@ func (x *FilmLocationPhotos) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FilmLocationPhotos.ProtoReflect.Descriptor instead.
 func (*FilmLocationPhotos) Descriptor() ([]byte, []int) {
-	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{6}
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *FilmLocationPhotos) GetUrls() []string {
@@ -588,7 +616,7 @@ type CreateFilmLocationRequest struct {
 
 func (x *CreateFilmLocationRequest) Reset() {
 	*x = CreateFilmLocationRequest{}
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[7]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -600,7 +628,7 @@ func (x *CreateFilmLocationRequest) String() string {
 func (*CreateFilmLocationRequest) ProtoMessage() {}
 
 func (x *CreateFilmLocationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[7]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -613,7 +641,7 @@ func (x *CreateFilmLocationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateFilmLocationRequest.ProtoReflect.Descriptor instead.
 func (*CreateFilmLocationRequest) Descriptor() ([]byte, []int) {
-	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{7}
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateFilmLocationRequest) GetFilmId() int64 {
@@ -624,6 +652,50 @@ func (x *CreateFilmLocationRequest) GetFilmId() int64 {
 }
 
 func (x *CreateFilmLocationRequest) GetLocation() *FilmLocationInput {
+	if x != nil {
+		return x.Location
+	}
+	return nil
+}
+
+type CreateFilmLocationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Location      *FilmLocation          `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateFilmLocationResponse) Reset() {
+	*x = CreateFilmLocationResponse{}
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateFilmLocationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateFilmLocationResponse) ProtoMessage() {}
+
+func (x *CreateFilmLocationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateFilmLocationResponse.ProtoReflect.Descriptor instead.
+func (*CreateFilmLocationResponse) Descriptor() ([]byte, []int) {
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CreateFilmLocationResponse) GetLocation() *FilmLocation {
 	if x != nil {
 		return x.Location
 	}
@@ -641,7 +713,7 @@ type UpdateFilmLocationRequest struct {
 
 func (x *UpdateFilmLocationRequest) Reset() {
 	*x = UpdateFilmLocationRequest{}
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[8]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -653,7 +725,7 @@ func (x *UpdateFilmLocationRequest) String() string {
 func (*UpdateFilmLocationRequest) ProtoMessage() {}
 
 func (x *UpdateFilmLocationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[8]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -666,7 +738,7 @@ func (x *UpdateFilmLocationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateFilmLocationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateFilmLocationRequest) Descriptor() ([]byte, []int) {
-	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{8}
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateFilmLocationRequest) GetFilmId() int64 {
@@ -690,6 +762,50 @@ func (x *UpdateFilmLocationRequest) GetLocation() *FilmLocationInput {
 	return nil
 }
 
+type UpdateFilmLocationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Location      *FilmLocation          `protobuf:"bytes,1,opt,name=location,proto3" json:"location,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateFilmLocationResponse) Reset() {
+	*x = UpdateFilmLocationResponse{}
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateFilmLocationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateFilmLocationResponse) ProtoMessage() {}
+
+func (x *UpdateFilmLocationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateFilmLocationResponse.ProtoReflect.Descriptor instead.
+func (*UpdateFilmLocationResponse) Descriptor() ([]byte, []int) {
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UpdateFilmLocationResponse) GetLocation() *FilmLocation {
+	if x != nil {
+		return x.Location
+	}
+	return nil
+}
+
 type DeleteFilmLocationRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	FilmId        int64                  `protobuf:"varint,1,opt,name=film_id,json=filmId,proto3" json:"film_id,omitempty"`
@@ -700,7 +816,7 @@ type DeleteFilmLocationRequest struct {
 
 func (x *DeleteFilmLocationRequest) Reset() {
 	*x = DeleteFilmLocationRequest{}
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[9]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -712,7 +828,7 @@ func (x *DeleteFilmLocationRequest) String() string {
 func (*DeleteFilmLocationRequest) ProtoMessage() {}
 
 func (x *DeleteFilmLocationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[9]
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -725,7 +841,7 @@ func (x *DeleteFilmLocationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteFilmLocationRequest.ProtoReflect.Descriptor instead.
 func (*DeleteFilmLocationRequest) Descriptor() ([]byte, []int) {
-	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{9}
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DeleteFilmLocationRequest) GetFilmId() int64 {
@@ -742,6 +858,50 @@ func (x *DeleteFilmLocationRequest) GetLocationId() int64 {
 	return 0
 }
 
+type DeleteFilmLocationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *emptypb.Empty         `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteFilmLocationResponse) Reset() {
+	*x = DeleteFilmLocationResponse{}
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteFilmLocationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteFilmLocationResponse) ProtoMessage() {}
+
+func (x *DeleteFilmLocationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_catalog_film_locations_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteFilmLocationResponse.ProtoReflect.Descriptor instead.
+func (*DeleteFilmLocationResponse) Descriptor() ([]byte, []int) {
+	return file_shared_proto_catalog_film_locations_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *DeleteFilmLocationResponse) GetResult() *emptypb.Empty {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
 var File_shared_proto_catalog_film_locations_proto protoreflect.FileDescriptor
 
 const file_shared_proto_catalog_film_locations_proto_rawDesc = "" +
@@ -753,7 +913,7 @@ const file_shared_proto_catalog_film_locations_proto_rawDesc = "" +
 	"\tlongitude\x18\x02 \x01(\x01H\x01R\tlongitude\x88\x01\x01B\v\n" +
 	"\t_latitudeB\f\n" +
 	"\n" +
-	"_longitude\"\x85\x04\n" +
+	"_longitude\"\xf8\x03\n" +
 	"\fFilmLocation\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\afilm_id\x18\x02 \x01(\x03R\x06filmId\x12\x12\n" +
@@ -764,9 +924,7 @@ const file_shared_proto_catalog_film_locations_proto_rawDesc = "" +
 	"\tphoto_url\x18\a \x01(\tR\bphotoUrl\x12E\n" +
 	"\vcoordinates\x18\b \x01(\v2#.catalog.v1.FilmLocationCoordinatesR\vcoordinates\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\t \x01(\x05R\tsortOrder\x12\x1c\n" +
-	"\tpublished\x18\n" +
-	" \x01(\bR\tpublished\x12\x16\n" +
+	"sort_order\x18\t \x01(\x05R\tsortOrder\x12\x16\n" +
 	"\x06photos\x18\v \x03(\tR\x06photos\x12\x1d\n" +
 	"\n" +
 	"film_title\x18\f \x01(\tR\tfilmTitle\x12\x1b\n" +
@@ -775,15 +933,18 @@ const file_shared_proto_catalog_film_locations_proto_rawDesc = "" +
 	"filmGenres\x12\x1a\n" +
 	"\bcategory\x18\x0f \x01(\tR\bcategory\x12\x1c\n" +
 	"\tvisitable\x18\x10 \x01(\bR\tvisitable\x12\x18\n" +
-	"\acountry\x18\x11 \x01(\tR\acountry\"Z\n" +
+	"\acountry\x18\x11 \x01(\tR\acountryJ\x04\b\n" +
+	"\x10\vR\tpublished\"I\n" +
 	"\x18ListFilmLocationsRequest\x12\x17\n" +
-	"\afilm_id\x18\x01 \x01(\x03R\x06filmId\x12%\n" +
-	"\x0einclude_drafts\x18\x02 \x01(\bR\rincludeDrafts\":\n" +
-	"\x1dListPublishedLocationsRequest\x12\x19\n" +
-	"\bafter_id\x18\x01 \x01(\x03R\aafterId\"w\n" +
-	"\x19ListFilmLocationsResponse\x12\"\n" +
-	"\rnext_after_id\x18\x02 \x01(\x03R\vnextAfterId\x126\n" +
-	"\tlocations\x18\x01 \x03(\v2\x18.catalog.v1.FilmLocationR\tlocations\"\x83\x05\n" +
+	"\afilm_id\x18\x01 \x01(\x03R\x06filmIdJ\x04\b\x02\x10\x03R\x0einclude_drafts\"J\n" +
+	"\x1aListMapAllLocationsRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x03R\x06offset\"h\n" +
+	"\x19ListFilmLocationsResponse\x126\n" +
+	"\tlocations\x18\x01 \x03(\v2\x18.catalog.v1.FilmLocationR\tlocationsJ\x04\b\x02\x10\x03R\rnext_after_id\"p\n" +
+	"\x1bListMapAllLocationsResponse\x126\n" +
+	"\tlocations\x18\x01 \x03(\v2\x18.catalog.v1.FilmLocationR\tlocations\x12\x19\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\"\xfe\x04\n" +
 	"\x11FilmLocationInput\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tH\x00R\x04name\x88\x01\x01\x12\x17\n" +
 	"\x04kind\x18\x02 \x01(\tH\x01R\x04kind\x88\x01\x01\x12%\n" +
@@ -792,9 +953,8 @@ const file_shared_proto_catalog_film_locations_proto_rawDesc = "" +
 	"\tphoto_url\x18\x05 \x01(\tH\x04R\bphotoUrl\x88\x01\x01\x12E\n" +
 	"\vcoordinates\x18\x06 \x01(\v2#.catalog.v1.FilmLocationCoordinatesR\vcoordinates\x12\"\n" +
 	"\n" +
-	"sort_order\x18\a \x01(\x05H\x05R\tsortOrder\x88\x01\x01\x12!\n" +
-	"\tpublished\x18\b \x01(\bH\x06R\tpublished\x88\x01\x01\x12+\n" +
-	"\x11clear_coordinates\x18\t \x01(\bR\x10clearCoordinates\x126\n" +
+	"sort_order\x18\a \x01(\x05H\x05R\tsortOrder\x88\x01\x01\x120\n" +
+	"\x11clear_coordinates\x18\t \x01(\bH\x06R\x10clearCoordinates\x88\x01\x01\x126\n" +
 	"\x06photos\x18\n" +
 	" \x01(\v2\x1e.catalog.v1.FilmLocationPhotosR\x06photos\x12\x1f\n" +
 	"\bcategory\x18\v \x01(\tH\aR\bcategory\x88\x01\x01\x12!\n" +
@@ -807,34 +967,39 @@ const file_shared_proto_catalog_film_locations_proto_rawDesc = "" +
 	"\b_addressB\f\n" +
 	"\n" +
 	"_photo_urlB\r\n" +
-	"\v_sort_orderB\f\n" +
-	"\n" +
-	"_publishedB\v\n" +
+	"\v_sort_orderB\x14\n" +
+	"\x12_clear_coordinatesB\v\n" +
 	"\t_categoryB\f\n" +
 	"\n" +
 	"_visitableB\n" +
 	"\n" +
-	"\b_country\"(\n" +
+	"\b_countryJ\x04\b\b\x10\tR\tpublished\"(\n" +
 	"\x12FilmLocationPhotos\x12\x12\n" +
 	"\x04urls\x18\x01 \x03(\tR\x04urls\"o\n" +
 	"\x19CreateFilmLocationRequest\x12\x17\n" +
 	"\afilm_id\x18\x01 \x01(\x03R\x06filmId\x129\n" +
-	"\blocation\x18\x02 \x01(\v2\x1d.catalog.v1.FilmLocationInputR\blocation\"\x90\x01\n" +
+	"\blocation\x18\x02 \x01(\v2\x1d.catalog.v1.FilmLocationInputR\blocation\"R\n" +
+	"\x1aCreateFilmLocationResponse\x124\n" +
+	"\blocation\x18\x01 \x01(\v2\x18.catalog.v1.FilmLocationR\blocation\"\x90\x01\n" +
 	"\x19UpdateFilmLocationRequest\x12\x17\n" +
 	"\afilm_id\x18\x01 \x01(\x03R\x06filmId\x12\x1f\n" +
 	"\vlocation_id\x18\x02 \x01(\x03R\n" +
 	"locationId\x129\n" +
-	"\blocation\x18\x03 \x01(\v2\x1d.catalog.v1.FilmLocationInputR\blocation\"U\n" +
+	"\blocation\x18\x03 \x01(\v2\x1d.catalog.v1.FilmLocationInputR\blocation\"R\n" +
+	"\x1aUpdateFilmLocationResponse\x124\n" +
+	"\blocation\x18\x01 \x01(\v2\x18.catalog.v1.FilmLocationR\blocation\"U\n" +
 	"\x19DeleteFilmLocationRequest\x12\x17\n" +
 	"\afilm_id\x18\x01 \x01(\x03R\x06filmId\x12\x1f\n" +
 	"\vlocation_id\x18\x02 \x01(\x03R\n" +
-	"locationId2\xe6\x03\n" +
+	"locationId\"L\n" +
+	"\x1aDeleteFilmLocationResponse\x12.\n" +
+	"\x06result\x18\x01 \x01(\v2\x16.google.protobuf.EmptyR\x06result2\x8e\x04\n" +
 	"\x13FilmLocationService\x12`\n" +
-	"\x11ListFilmLocations\x12$.catalog.v1.ListFilmLocationsRequest\x1a%.catalog.v1.ListFilmLocationsResponse\x12j\n" +
-	"\x16ListPublishedLocations\x12).catalog.v1.ListPublishedLocationsRequest\x1a%.catalog.v1.ListFilmLocationsResponse\x12U\n" +
-	"\x12CreateFilmLocation\x12%.catalog.v1.CreateFilmLocationRequest\x1a\x18.catalog.v1.FilmLocation\x12U\n" +
-	"\x12UpdateFilmLocation\x12%.catalog.v1.UpdateFilmLocationRequest\x1a\x18.catalog.v1.FilmLocation\x12S\n" +
-	"\x12DeleteFilmLocation\x12%.catalog.v1.DeleteFilmLocationRequest\x1a\x16.google.protobuf.EmptyBLZJgithub.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog;catalogv1b\x06proto3"
+	"\x11ListFilmLocations\x12$.catalog.v1.ListFilmLocationsRequest\x1a%.catalog.v1.ListFilmLocationsResponse\x12f\n" +
+	"\x13ListMapAllLocations\x12&.catalog.v1.ListMapAllLocationsRequest\x1a'.catalog.v1.ListMapAllLocationsResponse\x12c\n" +
+	"\x12CreateFilmLocation\x12%.catalog.v1.CreateFilmLocationRequest\x1a&.catalog.v1.CreateFilmLocationResponse\x12c\n" +
+	"\x12UpdateFilmLocation\x12%.catalog.v1.UpdateFilmLocationRequest\x1a&.catalog.v1.UpdateFilmLocationResponse\x12c\n" +
+	"\x12DeleteFilmLocation\x12%.catalog.v1.DeleteFilmLocationRequest\x1a&.catalog.v1.DeleteFilmLocationResponseBLZJgithub.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog;catalogv1b\x06proto3"
 
 var (
 	file_shared_proto_catalog_film_locations_proto_rawDescOnce sync.Once
@@ -848,42 +1013,50 @@ func file_shared_proto_catalog_film_locations_proto_rawDescGZIP() []byte {
 	return file_shared_proto_catalog_film_locations_proto_rawDescData
 }
 
-var file_shared_proto_catalog_film_locations_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_shared_proto_catalog_film_locations_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_shared_proto_catalog_film_locations_proto_goTypes = []any{
-	(*FilmLocationCoordinates)(nil),       // 0: catalog.v1.FilmLocationCoordinates
-	(*FilmLocation)(nil),                  // 1: catalog.v1.FilmLocation
-	(*ListFilmLocationsRequest)(nil),      // 2: catalog.v1.ListFilmLocationsRequest
-	(*ListPublishedLocationsRequest)(nil), // 3: catalog.v1.ListPublishedLocationsRequest
-	(*ListFilmLocationsResponse)(nil),     // 4: catalog.v1.ListFilmLocationsResponse
-	(*FilmLocationInput)(nil),             // 5: catalog.v1.FilmLocationInput
-	(*FilmLocationPhotos)(nil),            // 6: catalog.v1.FilmLocationPhotos
-	(*CreateFilmLocationRequest)(nil),     // 7: catalog.v1.CreateFilmLocationRequest
-	(*UpdateFilmLocationRequest)(nil),     // 8: catalog.v1.UpdateFilmLocationRequest
-	(*DeleteFilmLocationRequest)(nil),     // 9: catalog.v1.DeleteFilmLocationRequest
-	(*emptypb.Empty)(nil),                 // 10: google.protobuf.Empty
+	(*FilmLocationCoordinates)(nil),     // 0: catalog.v1.FilmLocationCoordinates
+	(*FilmLocation)(nil),                // 1: catalog.v1.FilmLocation
+	(*ListFilmLocationsRequest)(nil),    // 2: catalog.v1.ListFilmLocationsRequest
+	(*ListMapAllLocationsRequest)(nil),  // 3: catalog.v1.ListMapAllLocationsRequest
+	(*ListFilmLocationsResponse)(nil),   // 4: catalog.v1.ListFilmLocationsResponse
+	(*ListMapAllLocationsResponse)(nil), // 5: catalog.v1.ListMapAllLocationsResponse
+	(*FilmLocationInput)(nil),           // 6: catalog.v1.FilmLocationInput
+	(*FilmLocationPhotos)(nil),          // 7: catalog.v1.FilmLocationPhotos
+	(*CreateFilmLocationRequest)(nil),   // 8: catalog.v1.CreateFilmLocationRequest
+	(*CreateFilmLocationResponse)(nil),  // 9: catalog.v1.CreateFilmLocationResponse
+	(*UpdateFilmLocationRequest)(nil),   // 10: catalog.v1.UpdateFilmLocationRequest
+	(*UpdateFilmLocationResponse)(nil),  // 11: catalog.v1.UpdateFilmLocationResponse
+	(*DeleteFilmLocationRequest)(nil),   // 12: catalog.v1.DeleteFilmLocationRequest
+	(*DeleteFilmLocationResponse)(nil),  // 13: catalog.v1.DeleteFilmLocationResponse
+	(*emptypb.Empty)(nil),               // 14: google.protobuf.Empty
 }
 var file_shared_proto_catalog_film_locations_proto_depIdxs = []int32{
 	0,  // 0: catalog.v1.FilmLocation.coordinates:type_name -> catalog.v1.FilmLocationCoordinates
 	1,  // 1: catalog.v1.ListFilmLocationsResponse.locations:type_name -> catalog.v1.FilmLocation
-	0,  // 2: catalog.v1.FilmLocationInput.coordinates:type_name -> catalog.v1.FilmLocationCoordinates
-	6,  // 3: catalog.v1.FilmLocationInput.photos:type_name -> catalog.v1.FilmLocationPhotos
-	5,  // 4: catalog.v1.CreateFilmLocationRequest.location:type_name -> catalog.v1.FilmLocationInput
-	5,  // 5: catalog.v1.UpdateFilmLocationRequest.location:type_name -> catalog.v1.FilmLocationInput
-	2,  // 6: catalog.v1.FilmLocationService.ListFilmLocations:input_type -> catalog.v1.ListFilmLocationsRequest
-	3,  // 7: catalog.v1.FilmLocationService.ListPublishedLocations:input_type -> catalog.v1.ListPublishedLocationsRequest
-	7,  // 8: catalog.v1.FilmLocationService.CreateFilmLocation:input_type -> catalog.v1.CreateFilmLocationRequest
-	8,  // 9: catalog.v1.FilmLocationService.UpdateFilmLocation:input_type -> catalog.v1.UpdateFilmLocationRequest
-	9,  // 10: catalog.v1.FilmLocationService.DeleteFilmLocation:input_type -> catalog.v1.DeleteFilmLocationRequest
-	4,  // 11: catalog.v1.FilmLocationService.ListFilmLocations:output_type -> catalog.v1.ListFilmLocationsResponse
-	4,  // 12: catalog.v1.FilmLocationService.ListPublishedLocations:output_type -> catalog.v1.ListFilmLocationsResponse
-	1,  // 13: catalog.v1.FilmLocationService.CreateFilmLocation:output_type -> catalog.v1.FilmLocation
-	1,  // 14: catalog.v1.FilmLocationService.UpdateFilmLocation:output_type -> catalog.v1.FilmLocation
-	10, // 15: catalog.v1.FilmLocationService.DeleteFilmLocation:output_type -> google.protobuf.Empty
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	1,  // 2: catalog.v1.ListMapAllLocationsResponse.locations:type_name -> catalog.v1.FilmLocation
+	0,  // 3: catalog.v1.FilmLocationInput.coordinates:type_name -> catalog.v1.FilmLocationCoordinates
+	7,  // 4: catalog.v1.FilmLocationInput.photos:type_name -> catalog.v1.FilmLocationPhotos
+	6,  // 5: catalog.v1.CreateFilmLocationRequest.location:type_name -> catalog.v1.FilmLocationInput
+	1,  // 6: catalog.v1.CreateFilmLocationResponse.location:type_name -> catalog.v1.FilmLocation
+	6,  // 7: catalog.v1.UpdateFilmLocationRequest.location:type_name -> catalog.v1.FilmLocationInput
+	1,  // 8: catalog.v1.UpdateFilmLocationResponse.location:type_name -> catalog.v1.FilmLocation
+	14, // 9: catalog.v1.DeleteFilmLocationResponse.result:type_name -> google.protobuf.Empty
+	2,  // 10: catalog.v1.FilmLocationService.ListFilmLocations:input_type -> catalog.v1.ListFilmLocationsRequest
+	3,  // 11: catalog.v1.FilmLocationService.ListMapAllLocations:input_type -> catalog.v1.ListMapAllLocationsRequest
+	8,  // 12: catalog.v1.FilmLocationService.CreateFilmLocation:input_type -> catalog.v1.CreateFilmLocationRequest
+	10, // 13: catalog.v1.FilmLocationService.UpdateFilmLocation:input_type -> catalog.v1.UpdateFilmLocationRequest
+	12, // 14: catalog.v1.FilmLocationService.DeleteFilmLocation:input_type -> catalog.v1.DeleteFilmLocationRequest
+	4,  // 15: catalog.v1.FilmLocationService.ListFilmLocations:output_type -> catalog.v1.ListFilmLocationsResponse
+	5,  // 16: catalog.v1.FilmLocationService.ListMapAllLocations:output_type -> catalog.v1.ListMapAllLocationsResponse
+	9,  // 17: catalog.v1.FilmLocationService.CreateFilmLocation:output_type -> catalog.v1.CreateFilmLocationResponse
+	11, // 18: catalog.v1.FilmLocationService.UpdateFilmLocation:output_type -> catalog.v1.UpdateFilmLocationResponse
+	13, // 19: catalog.v1.FilmLocationService.DeleteFilmLocation:output_type -> catalog.v1.DeleteFilmLocationResponse
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_shared_proto_catalog_film_locations_proto_init() }
@@ -892,14 +1065,14 @@ func file_shared_proto_catalog_film_locations_proto_init() {
 		return
 	}
 	file_shared_proto_catalog_film_locations_proto_msgTypes[0].OneofWrappers = []any{}
-	file_shared_proto_catalog_film_locations_proto_msgTypes[5].OneofWrappers = []any{}
+	file_shared_proto_catalog_film_locations_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_proto_catalog_film_locations_proto_rawDesc), len(file_shared_proto_catalog_film_locations_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

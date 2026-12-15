@@ -30,7 +30,6 @@ const filmLocationTestSessionID = "test-session"
 
 func TestFilmLocationsGateway(t *testing.T) {
 	const publicPath = "/films/42/locations"
-	const adminPath = "/admin/films/42/locations"
 	const locationPath = publicPath + "/1"
 	const input = `{"name":"Лестница","kind":"both","coordinates":{"latitude":0,"longitude":42},"photos":["https://example.test/one.jpg","https://example.test/two.jpg"]}`
 
@@ -60,88 +59,144 @@ func TestFilmLocationsGateway(t *testing.T) {
 		wantBody   string
 	}{
 		{
-			name: "map cursor", method: http.MethodGet, path: "/film-locations?after_id=42", role: accountrole.Reader,
+			name:   "map page",
+			method: http.MethodGet,
+			path:   "/film-locations?limit=25&offset=50",
+			role:   accountrole.Reader,
 			mock: func(client *mocks.MockFilmLocationServiceClient) {
-				client.EXPECT().ListPublishedLocations(gomock.Any(), &pb.ListPublishedLocationsRequest{AfterId: 42}).
-					Return(&pb.ListFilmLocationsResponse{NextAfterId: 92}, nil)
+				client.EXPECT().ListMapAllLocations(gomock.Any(), &pb.ListMapAllLocationsRequest{
+					Limit:  25,
+					Offset: 50,
+				}).
+					Return(&pb.ListMapAllLocationsResponse{
+						HasMore: true,
+					}, nil)
 			},
-			wantStatus: http.StatusOK, wantBody: `{"locations":[],"next_after_id":92}`,
+			wantStatus: http.StatusOK,
+			wantBody:   `{"locations":[],"has_more":true}`,
 		},
 		{
-			name: "invalid map cursor", method: http.MethodGet, path: "/film-locations?after_id=-1", role: accountrole.Reader,
-			wantStatus: http.StatusBadRequest, wantBody: `{"error":"invalid after_id"}`,
+			name:       "invalid map offset",
+			method:     http.MethodGet,
+			path:       "/film-locations?offset=-1",
+			role:       accountrole.Reader,
+			wantStatus: http.StatusBadRequest,
+			wantBody:   `{"error":"invalid offset"}`,
 		},
 		{
-			name: "public list", method: http.MethodGet, path: publicPath, role: accountrole.Reader,
+			name:   "public list",
+			method: http.MethodGet,
+			path:   publicPath,
+			role:   accountrole.Reader,
 			mock: func(client *mocks.MockFilmLocationServiceClient) {
-				client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{FilmId: 42}).
+				client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{
+					FilmId: 42,
+				}).
 					Return(&pb.ListFilmLocationsResponse{}, nil)
 			},
-			wantStatus: http.StatusOK, wantBody: `{"locations":[]}`,
+			wantStatus: http.StatusOK,
+			wantBody:   `{"locations":[]}`,
 		},
 		{
-			name: "admin list includes drafts", method: http.MethodGet, path: adminPath, role: accountrole.Admin, signedIn: true,
-			mock: func(client *mocks.MockFilmLocationServiceClient) {
-				client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{FilmId: 42, IncludeDrafts: true}).
-					Return(&pb.ListFilmLocationsResponse{}, nil)
-			},
-			wantStatus: http.StatusOK, wantBody: `{"locations":[]}`,
-		},
-		{
-			name: "admin can create a location", method: http.MethodPost, path: publicPath, role: accountrole.Admin, signedIn: true,
+			name:     "admin can create a location",
+			method:   http.MethodPost,
+			path:     publicPath,
+			role:     accountrole.Admin,
+			signedIn: true,
 			mock: func(client *mocks.MockFilmLocationServiceClient) {
 				client.EXPECT().CreateFilmLocation(gomock.Any(), gomock.Cond(func(req *pb.CreateFilmLocationRequest) bool {
 					return proto.Equal(expectedCreate, req)
-				})).Return(&pb.FilmLocation{
-					Id:          1,
-					FilmId:      expectedCreate.FilmId,
-					Name:        expectedCreate.Location.GetName(),
-					Kind:        expectedCreate.Location.GetKind(),
-					Photos:      expectedCreate.Location.GetPhotos().GetUrls(),
-					Coordinates: expectedCreate.Location.Coordinates,
+				})).Return(&pb.CreateFilmLocationResponse{
+					Location: &pb.FilmLocation{
+						Id:          1,
+						FilmId:      expectedCreate.FilmId,
+						Name:        expectedCreate.Location.GetName(),
+						Kind:        expectedCreate.Location.GetKind(),
+						Photos:      expectedCreate.Location.GetPhotos().GetUrls(),
+						Coordinates: expectedCreate.Location.Coordinates,
+					},
 				}, nil)
 			},
 			wantStatus: http.StatusCreated,
-			wantBody:   `{"id":1,"film_id":42,"name":"Лестница","kind":"both","description":"","sort_order":0,"published":false,"coordinates":{"latitude":0,"longitude":42},"photos":["https://example.test/one.jpg","https://example.test/two.jpg"]}`,
+			wantBody:   `{"id":1,"film_id":42,"name":"Лестница","kind":"both","description":"","sort_order":0,"coordinates":{"latitude":0,"longitude":42},"photos":["https://example.test/one.jpg","https://example.test/two.jpg"]}`,
 		},
 		{
-			name: "invalid argument", method: http.MethodGet, path: publicPath, role: accountrole.Reader,
+			name:       "invalid argument",
+			method:     http.MethodGet,
+			path:       publicPath,
+			role:       accountrole.Reader,
 			mock:       mockFilmLocationsListError(codes.InvalidArgument),
-			wantStatus: http.StatusBadRequest, wantBody: `{"error":"invalid film location"}`,
+			wantStatus: http.StatusBadRequest,
+			wantBody:   `{"error":"invalid film location"}`,
 		},
 		{
-			name: "film not found", method: http.MethodGet, path: publicPath, role: accountrole.Reader,
+			name:       "film not found",
+			method:     http.MethodGet,
+			path:       publicPath,
+			role:       accountrole.Reader,
 			mock:       mockFilmLocationsListError(codes.NotFound),
-			wantStatus: http.StatusNotFound, wantBody: `{"error":"film not found"}`,
+			wantStatus: http.StatusNotFound,
+			wantBody:   `{"error":"film not found"}`,
 		},
 		{
-			name: "internal error hides catalog details", method: http.MethodGet, path: publicPath, role: accountrole.Reader,
+			name:       "internal error hides catalog details",
+			method:     http.MethodGet,
+			path:       publicPath,
+			role:       accountrole.Reader,
 			mock:       mockFilmLocationsListError(codes.Internal),
-			wantStatus: http.StatusInternalServerError, wantBody: `{"error":"internal server error"}`,
+			wantStatus: http.StatusInternalServerError,
+			wantBody:   `{"error":"internal server error"}`,
 		},
 		{
-			name: "location not found", method: http.MethodDelete, path: locationPath, role: accountrole.Admin, signedIn: true,
+			name:     "location not found",
+			method:   http.MethodDelete,
+			path:     locationPath,
+			role:     accountrole.Admin,
+			signedIn: true,
 			mock: func(client *mocks.MockFilmLocationServiceClient) {
-				client.EXPECT().DeleteFilmLocation(gomock.Any(), &pb.DeleteFilmLocationRequest{FilmId: 42, LocationId: 1}).
+				client.EXPECT().DeleteFilmLocation(gomock.Any(), &pb.DeleteFilmLocationRequest{
+					FilmId:     42,
+					LocationId: 1,
+				}).
 					Return(nil, status.Error(codes.NotFound, "catalog error details"))
 			},
-			wantStatus: http.StatusNotFound, wantBody: `{"error":"film location not found"}`,
+			wantStatus: http.StatusNotFound,
+			wantBody:   `{"error":"film location not found"}`,
 		},
 		{
-			name: "list rejects zero film ID", method: http.MethodGet, path: "/films/0/locations", role: accountrole.Reader,
-			wantStatus: http.StatusBadRequest, wantBody: `{"error":"film id must be a positive integer"}`,
+			name:       "list rejects zero film ID",
+			method:     http.MethodGet,
+			path:       "/films/0/locations",
+			role:       accountrole.Reader,
+			wantStatus: http.StatusBadRequest,
+			wantBody:   `{"error":"film id must be a positive integer"}`,
 		},
 		{
-			name: "create rejects nonnumeric film ID", method: http.MethodPost, path: "/films/abc/locations", role: accountrole.Admin, signedIn: true,
-			wantStatus: http.StatusBadRequest, wantBody: `{"error":"film id must be a positive integer"}`,
+			name:       "create rejects nonnumeric film ID",
+			method:     http.MethodPost,
+			path:       "/films/abc/locations",
+			role:       accountrole.Admin,
+			signedIn:   true,
+			wantStatus: http.StatusBadRequest,
+			wantBody:   `{"error":"film id must be a positive integer"}`,
 		},
 		{
-			name: "update rejects negative location ID", method: http.MethodPatch, path: publicPath + "/-1", role: accountrole.Admin, signedIn: true,
-			wantStatus: http.StatusBadRequest, wantBody: `{"error":"location id must be a positive integer"}`,
+			name:       "update rejects negative location ID",
+			method:     http.MethodPatch,
+			path:       publicPath + "/-1",
+			role:       accountrole.Admin,
+			signedIn:   true,
+			wantStatus: http.StatusBadRequest,
+			wantBody:   `{"error":"location id must be a positive integer"}`,
 		},
 		{
-			name: "delete rejects overflowing location ID", method: http.MethodDelete, path: publicPath + "/9223372036854775808", role: accountrole.Admin, signedIn: true,
-			wantStatus: http.StatusBadRequest, wantBody: `{"error":"location id must be a positive integer"}`,
+			name:       "delete rejects overflowing location ID",
+			method:     http.MethodDelete,
+			path:       publicPath + "/9223372036854775808",
+			role:       accountrole.Admin,
+			signedIn:   true,
+			wantStatus: http.StatusBadRequest,
+			wantBody:   `{"error":"location id must be a positive integer"}`,
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -162,7 +217,6 @@ func TestFilmLocationsGateway(t *testing.T) {
 
 func TestFilmLocationsAdminRoutesRejectUnauthorizedRequests(t *testing.T) {
 	for _, route := range []struct{ name, method, path string }{
-		{"list drafts", http.MethodGet, "/admin/films/42/locations"},
 		{"create", http.MethodPost, "/films/42/locations"},
 		{"update", http.MethodPatch, "/films/42/locations/1"},
 		{"delete", http.MethodDelete, "/films/42/locations/1"},
@@ -190,7 +244,9 @@ func TestFilmLocationsAdminRoutesRejectUnauthorizedRequests(t *testing.T) {
 
 func mockFilmLocationsListError(code codes.Code) func(*mocks.MockFilmLocationServiceClient) {
 	return func(client *mocks.MockFilmLocationServiceClient) {
-		client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{FilmId: 42}).
+		client.EXPECT().ListFilmLocations(gomock.Any(), &pb.ListFilmLocationsRequest{
+			FilmId: 42,
+		}).
 			Return(nil, status.Error(code, "catalog error details"))
 	}
 }
@@ -205,14 +261,20 @@ func newFilmLocationsGateway(t *testing.T, ctrl *gomock.Controller, client pb.Fi
 	if signedIn {
 		const userID int64 = 7
 		sessions.EXPECT().CheckSession(gomock.Any(), filmLocationTestSessionID).
-			Return(authclient.SessionInfo{UserID: userID, Role: role}, nil)
+			Return(authclient.SessionInfo{
+				UserID: userID,
+				Role:   role,
+			}, nil)
 		accounts.EXPECT().GetByID(gomock.Any(), userID).
-			Return(&pbuser.User{Id: userID, Role: string(role)}, nil)
+			Return(&pbuser.User{
+				Id:   userID,
+				Role: string(role),
+			}, nil)
 	}
 
 	handler, err := router.NewRouter(router.Handlers{
 		Auth:          authhttp.NewAuthHandler(sessions, accounts, log),
-		FilmLocations: filmlocations.NewHandler(filmlocationsclient.New(client), log),
+		FilmLocations: filmlocations.NewHandler(filmlocationsclient.New(client, log), log),
 	}, middleware.NewAuthMiddleware(sessions, accounts, log), nil, log)
 	require.NoError(t, err)
 

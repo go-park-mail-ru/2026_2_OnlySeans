@@ -16,11 +16,11 @@ import (
 )
 
 type Handler struct {
-	client filmlocationsclient.Client
+	client filmlocationsclient.ClientLocation
 	logger logger.Logger
 }
 
-func NewHandler(client filmlocationsclient.Client, appLogger logger.Logger) *Handler {
+func NewHandler(client filmlocationsclient.ClientLocation, appLogger logger.Logger) *Handler {
 	return &Handler{
 		client: client,
 		logger: appLogger,
@@ -44,7 +44,6 @@ type locationResponse struct {
 	Photos      []string                    `json:"photos,omitempty"`
 	Coordinates *pb.FilmLocationCoordinates `json:"coordinates,omitempty"`
 	SortOrder   int32                       `json:"sort_order"`
-	Published   bool                        `json:"published"`
 }
 
 func toFilmLocationResponse(location *pb.FilmLocation) locationResponse {
@@ -65,43 +64,53 @@ func toFilmLocationResponse(location *pb.FilmLocation) locationResponse {
 		Photos:      location.Photos,
 		Coordinates: location.Coordinates,
 		SortOrder:   location.SortOrder,
-		Published:   location.Published,
 	}
 }
 
-func (h *Handler) ListFilmLocations(w http.ResponseWriter, r *http.Request) {
-	h.listFilmLocations(w, r, false)
-}
-
-func (h *Handler) ListFilmLocationsForAdmin(w http.ResponseWriter, r *http.Request) {
-	h.listFilmLocations(w, r, true)
-}
-
-func (h *Handler) ListPublishedLocations(w http.ResponseWriter, r *http.Request) {
+func (h *Handler) ListMapAllLocations(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	query := r.URL.Query()
 
-	var afterID int64
+	var limit int32
 
-	if r.URL.Query().Has("after_id") {
-		id, err := parsePathID(r.URL.Query().Get("after_id"))
-		if err != nil {
-			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid after_id", h.logger)
+	if query.Has("limit") {
+		value, err := strconv.ParseInt(query.Get("limit"), 10, 32)
+		if err != nil || value < 1 {
+			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid limit", h.logger)
 			return
 		}
 
-		afterID = id
+		limit = int32(value)
 	}
 
-	result, err := h.client.ListPublishedLocations(ctx, afterID)
+	var offset int64
+
+	if query.Has("offset") {
+		value, err := strconv.ParseInt(query.Get("offset"), 10, 64)
+		if err != nil || value < 0 {
+			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid offset", h.logger)
+			return
+		}
+
+		offset = value
+	}
+
+	result, err := h.client.ListMapAllLocations(ctx, limit, offset)
 	if err != nil {
 		h.writeError(ctx, w, err)
 		return
 	}
 
-	h.writeFilmLocations(ctx, w, result)
+	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, struct {
+		Locations []locationResponse `json:"locations"`
+		HasMore   bool               `json:"has_more"`
+	}{
+		Locations: toFilmLocationResponses(result.Locations),
+		HasMore:   result.HasMore,
+	}, h.logger)
 }
 
-func (h *Handler) listFilmLocations(w http.ResponseWriter, r *http.Request, includeDrafts bool) {
+func (h *Handler) ListFilmLocations(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
 	filmID, err := parsePathID(mux.Vars(r)["id"])
@@ -110,25 +119,26 @@ func (h *Handler) listFilmLocations(w http.ResponseWriter, r *http.Request, incl
 		return
 	}
 
-	result, err := h.client.ListFilmLocations(ctx, filmID, includeDrafts)
+	result, err := h.client.ListFilmLocations(ctx, filmID)
 	if err != nil {
 		h.writeError(ctx, w, err)
 		return
 	}
 
-	h.writeFilmLocations(ctx, w, result)
+	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, struct {
+		Locations []locationResponse `json:"locations"`
+	}{
+		Locations: toFilmLocationResponses(result.Locations),
+	}, h.logger)
 }
 
-func (h *Handler) writeFilmLocations(ctx context.Context, w http.ResponseWriter, result *pb.ListFilmLocationsResponse) {
-	locations := make([]locationResponse, 0, len(result.Locations))
-	for _, location := range result.Locations {
-		locations = append(locations, toFilmLocationResponse(location))
+func toFilmLocationResponses(locations []*pb.FilmLocation) []locationResponse {
+	result := make([]locationResponse, 0, len(locations))
+	for _, location := range locations {
+		result = append(result, toFilmLocationResponse(location))
 	}
 
-	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, struct {
-		Locations   []locationResponse `json:"locations"`
-		NextAfterID int64              `json:"next_after_id,omitempty"`
-	}{Locations: locations, NextAfterID: result.NextAfterId}, h.logger)
+	return result
 }
 
 func (h *Handler) CreateFilmLocation(w http.ResponseWriter, r *http.Request) {
@@ -226,7 +236,9 @@ func (h *Handler) decodeFilmLocationInput(ctx context.Context, w http.ResponseWr
 	}
 
 	if input.Photos != nil {
-		input.FilmLocationInput.Photos = &pb.FilmLocationPhotos{Urls: *input.Photos}
+		input.FilmLocationInput.Photos = &pb.FilmLocationPhotos{
+			Urls: *input.Photos,
+		}
 	}
 
 	return &input.FilmLocationInput, true
@@ -241,7 +253,9 @@ func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err err
 	case errors.Is(err, filmlocationsclient.ErrLocationNotFound):
 		httpresponse.WriteErrorContext(ctx, w, http.StatusNotFound, filmlocationsclient.ErrLocationNotFound.Error(), h.logger)
 	default:
-		h.logger.ErrorContext(ctx, "film location request failed", map[string]any{"error": err})
+		h.logger.ErrorContext(ctx, "film location request failed", map[string]any{
+			"error": err,
+		})
 		httpresponse.WriteErrorContext(ctx, w, http.StatusInternalServerError, httpresponse.InternalErrorMessage, h.logger)
 	}
 }

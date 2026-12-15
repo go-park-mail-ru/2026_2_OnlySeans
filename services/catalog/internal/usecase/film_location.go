@@ -10,47 +10,82 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
 const (
 	maxFilmLocationPhotos           = 20
-	PublishedLocationsPageSize      = 50
+	mapLocationsMaxLimit            = 50
 	maxFilmLocationNameRunes        = 255
 	maxFilmLocationDescriptionRunes = 10000
 	maxFilmLocationAddressRunes     = 500
 	maxFilmLocationCountryRunes     = 100
-	maxFilmLocationPhotoURLRunes    = 2048
+	maxFilmLocationPhotoURLBytes    = 2048
 	maxFilmLocationLatitude         = 90
 	maxFilmLocationLongitude        = 180
 )
 
 type FilmLocationUseCase struct {
-	repo repository.FilmLocationRepository
+	repo   repository.FilmLocationRepository
+	logger logger.Logger
 }
 
-func NewFilmLocationUseCase(repo repository.FilmLocationRepository) *FilmLocationUseCase {
-	return &FilmLocationUseCase{repo: repo}
+func NewFilmLocationUseCase(repo repository.FilmLocationRepository, appLogger logger.Logger) *FilmLocationUseCase {
+	return &FilmLocationUseCase{
+		repo:   repo,
+		logger: appLogger,
+	}
 }
 
-func (uc *FilmLocationUseCase) ListFilmLocations(ctx context.Context, filmID domain.FilmID, includeDrafts bool) ([]domain.FilmLocation, error) {
+func (uc *FilmLocationUseCase) ListFilmLocations(ctx context.Context, filmID domain.FilmID) ([]domain.FilmLocation, error) {
+	uc.logger.DebugContext(ctx, "list film locations", map[string]any{
+		"film_id": filmID,
+	})
+
 	if filmID <= 0 {
 		return nil, ErrInvalidFilmID
 	}
 
-	return uc.repo.ListFilmLocations(ctx, filmID, includeDrafts)
+	return uc.repo.ListFilmLocations(ctx, filmID)
 }
 
-func (uc *FilmLocationUseCase) ListPublishedLocations(ctx context.Context, afterID int64) ([]domain.FilmLocation, error) {
-	if afterID < 0 {
-		return nil, fmt.Errorf("%w: invalid cursor", domain.ErrInvalidFilmLocation)
+func (uc *FilmLocationUseCase) ListMapAllLocations(ctx context.Context, limit int32, offset int64) ([]domain.FilmLocation, bool, error) {
+	uc.logger.DebugContext(ctx, "list map locations", map[string]any{
+		"limit":  limit,
+		"offset": offset,
+	})
+
+	if limit < 0 || limit > mapLocationsMaxLimit {
+		return nil, false, fmt.Errorf("%w: invalid limit", domain.ErrInvalidFilmLocation)
 	}
 
-	return uc.repo.ListPublishedLocations(ctx, afterID, PublishedLocationsPageSize+1)
+	if offset < 0 {
+		return nil, false, fmt.Errorf("%w: invalid offset", domain.ErrInvalidFilmLocation)
+	}
+
+	if limit == 0 {
+		limit = mapLocationsMaxLimit
+	}
+
+	locations, err := uc.repo.ListMapAllLocations(ctx, limit+1, offset)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if len(locations) > int(limit) {
+		return locations[:limit], true, nil
+	}
+
+	return locations, false, nil
 }
 
-func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (domain.FilmLocation, error) {
+func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (*domain.FilmLocation, error) {
+	uc.logger.DebugContext(ctx, "create film location", map[string]any{
+		"film_id": location.FilmID,
+	})
+
 	if location.FilmID <= 0 {
-		return domain.FilmLocation{}, ErrInvalidFilmID
+		return nil, ErrInvalidFilmID
 	}
 
 	location.Name = strings.TrimSpace(location.Name)
@@ -63,7 +98,7 @@ func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location 
 	if location.PhotoURLs != nil {
 		photos, err := normalizeFilmLocationPhotos(location.PhotoURLs)
 		if err != nil {
-			return domain.FilmLocation{}, err
+			return nil, err
 		}
 
 		location.PhotoURLs = photos
@@ -81,19 +116,28 @@ func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location 
 		Coordinates: location.Coordinates,
 		SortOrder:   &location.SortOrder,
 	}); err != nil {
-		return domain.FilmLocation{}, err
+		return nil, err
 	}
 
 	return uc.repo.CreateFilmLocation(ctx, location)
 }
 
-func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (domain.FilmLocation, error) {
+func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (*domain.FilmLocation, error) {
+	uc.logger.DebugContext(ctx, "update film location", map[string]any{
+		"film_id":     filmID,
+		"location_id": locationID,
+	})
+
 	if err := validateFilmLocationIDs(filmID, locationID); err != nil {
-		return domain.FilmLocation{}, err
+		return nil, err
+	}
+
+	if !patch.ShouldClearCoordinates() {
+		patch.ClearCoordinates = nil
 	}
 
 	if patch == (domain.FilmLocationPatch{}) {
-		return domain.FilmLocation{}, fmt.Errorf("%w: update must include at least one field", domain.ErrInvalidFilmLocation)
+		return nil, fmt.Errorf("%w: update must include at least one field", domain.ErrInvalidFilmLocation)
 	}
 
 	patch.Name = trimFilmLocationField(patch.Name)
@@ -106,7 +150,7 @@ func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID do
 	if patch.PhotoURLs != nil {
 		photos, err := normalizeFilmLocationPhotos(*patch.PhotoURLs)
 		if err != nil {
-			return domain.FilmLocation{}, err
+			return nil, err
 		}
 
 		primary := firstFilmLocationPhoto(photos)
@@ -115,13 +159,18 @@ func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID do
 	}
 
 	if err := validateFilmLocationPatch(patch); err != nil {
-		return domain.FilmLocation{}, err
+		return nil, err
 	}
 
 	return uc.repo.UpdateFilmLocation(ctx, filmID, locationID, patch)
 }
 
 func (uc *FilmLocationUseCase) DeleteFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64) error {
+	uc.logger.DebugContext(ctx, "delete film location", map[string]any{
+		"film_id":     filmID,
+		"location_id": locationID,
+	})
+
 	if err := validateFilmLocationIDs(filmID, locationID); err != nil {
 		return err
 	}
@@ -161,7 +210,6 @@ func validateFilmLocationPatch(patch domain.FilmLocationPatch) error {
 		{"description", patch.Description, maxFilmLocationDescriptionRunes},
 		{"address", patch.Address, maxFilmLocationAddressRunes},
 		{"country", patch.Country, maxFilmLocationCountryRunes},
-		{"photo_url", patch.PhotoURL, maxFilmLocationPhotoURLRunes},
 	} {
 		if field.value == nil {
 			continue
@@ -194,7 +242,8 @@ func validateFilmLocationPatch(patch domain.FilmLocationPatch) error {
 
 	if patch.PhotoURL != nil && *patch.PhotoURL != "" {
 		if !validFilmLocationPhoto(*patch.PhotoURL) {
-			return fmt.Errorf("%w: photo_url must be an HTTP(S) URL", domain.ErrInvalidFilmLocation)
+			return fmt.Errorf("%w: photo_url must be an HTTP(S) URL of up to %d bytes",
+				domain.ErrInvalidFilmLocation, maxFilmLocationPhotoURLBytes)
 		}
 	}
 
@@ -203,7 +252,7 @@ func validateFilmLocationPatch(patch domain.FilmLocationPatch) error {
 	}
 
 	if point := patch.Coordinates; point != nil {
-		if patch.ClearCoordinates {
+		if patch.ShouldClearCoordinates() {
 			return fmt.Errorf("%w: coordinates cannot be set and cleared together", domain.ErrInvalidFilmLocation)
 		}
 
@@ -217,7 +266,12 @@ func validateFilmLocationPatch(patch domain.FilmLocationPatch) error {
 }
 
 func validFilmLocationPhoto(value string) bool {
+	if len(value) > maxFilmLocationPhotoURLBytes {
+		return false
+	}
+
 	photo, err := url.Parse(value)
+
 	return err == nil && photo.Hostname() != "" && (photo.Scheme == "http" || photo.Scheme == "https")
 }
 
@@ -231,9 +285,10 @@ func normalizeFilmLocationPhotos(values []string) ([]string, error) {
 	seen := make(map[string]bool, len(values))
 	for i, value := range values {
 		value = strings.TrimSpace(value)
-		if utf8.RuneCountInString(value) > maxFilmLocationPhotoURLRunes || !validFilmLocationPhoto(value) {
-			return nil, fmt.Errorf("%w: photos[%d] must be an HTTP(S) URL of up to %d characters",
-				domain.ErrInvalidFilmLocation, i, maxFilmLocationPhotoURLRunes)
+
+		if !validFilmLocationPhoto(value) {
+			return nil, fmt.Errorf("%w: photos[%d] must be an HTTP(S) URL of up to %d bytes",
+				domain.ErrInvalidFilmLocation, i, maxFilmLocationPhotoURLBytes)
 		}
 
 		if !seen[value] {

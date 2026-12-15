@@ -42,10 +42,10 @@ func (m *MockFilmLocationRepository) EXPECT() *MockFilmLocationRepositoryMockRec
 }
 
 // CreateFilmLocation mocks base method.
-func (m *MockFilmLocationRepository) CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (domain.FilmLocation, error) {
+func (m *MockFilmLocationRepository) CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (*domain.FilmLocation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CreateFilmLocation", ctx, location)
-	ret0, _ := ret[0].(domain.FilmLocation)
+	ret0, _ := ret[0].(*domain.FilmLocation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -71,40 +71,40 @@ func (mr *MockFilmLocationRepositoryMockRecorder) DeleteFilmLocation(ctx, filmID
 }
 
 // ListFilmLocations mocks base method.
-func (m *MockFilmLocationRepository) ListFilmLocations(ctx context.Context, filmID domain.FilmID, includeDrafts bool) ([]domain.FilmLocation, error) {
+func (m *MockFilmLocationRepository) ListFilmLocations(ctx context.Context, filmID domain.FilmID) ([]domain.FilmLocation, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListFilmLocations", ctx, filmID, includeDrafts)
+	ret := m.ctrl.Call(m, "ListFilmLocations", ctx, filmID)
 	ret0, _ := ret[0].([]domain.FilmLocation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ListFilmLocations indicates an expected call of ListFilmLocations.
-func (mr *MockFilmLocationRepositoryMockRecorder) ListFilmLocations(ctx, filmID, includeDrafts any) *gomock.Call {
+func (mr *MockFilmLocationRepositoryMockRecorder) ListFilmLocations(ctx, filmID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListFilmLocations", reflect.TypeOf((*MockFilmLocationRepository)(nil).ListFilmLocations), ctx, filmID, includeDrafts)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListFilmLocations", reflect.TypeOf((*MockFilmLocationRepository)(nil).ListFilmLocations), ctx, filmID)
 }
 
-// ListPublishedLocations mocks base method.
-func (m *MockFilmLocationRepository) ListPublishedLocations(ctx context.Context, afterID int64, limit int) ([]domain.FilmLocation, error) {
+// ListMapAllLocations mocks base method.
+func (m *MockFilmLocationRepository) ListMapAllLocations(ctx context.Context, limit int32, offset int64) ([]domain.FilmLocation, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ListPublishedLocations", ctx, afterID, limit)
+	ret := m.ctrl.Call(m, "ListMapAllLocations", ctx, limit, offset)
 	ret0, _ := ret[0].([]domain.FilmLocation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
-// ListPublishedLocations indicates an expected call of ListPublishedLocations.
-func (mr *MockFilmLocationRepositoryMockRecorder) ListPublishedLocations(ctx, afterID, limit any) *gomock.Call {
+// ListMapAllLocations indicates an expected call of ListMapAllLocations.
+func (mr *MockFilmLocationRepositoryMockRecorder) ListMapAllLocations(ctx, limit, offset any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListPublishedLocations", reflect.TypeOf((*MockFilmLocationRepository)(nil).ListPublishedLocations), ctx, afterID, limit)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListMapAllLocations", reflect.TypeOf((*MockFilmLocationRepository)(nil).ListMapAllLocations), ctx, limit, offset)
 }
 
 // UpdateFilmLocation mocks base method.
-func (m *MockFilmLocationRepository) UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (domain.FilmLocation, error) {
+func (m *MockFilmLocationRepository) UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (*domain.FilmLocation, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "UpdateFilmLocation", ctx, filmID, locationID, patch)
-	ret0, _ := ret[0].(domain.FilmLocation)
+	ret0, _ := ret[0].(*domain.FilmLocation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

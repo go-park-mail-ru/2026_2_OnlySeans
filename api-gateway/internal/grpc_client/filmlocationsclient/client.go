@@ -7,6 +7,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
 
@@ -14,56 +15,81 @@ var (
 	ErrInvalidLocation  = errors.New("invalid film location")
 	ErrFilmNotFound     = errors.New("film not found")
 	ErrLocationNotFound = errors.New("film location not found")
+	errMissingLocation  = errors.New("film location missing from catalog response")
 )
 
-type Client interface {
-	ListPublishedLocations(context.Context, int64) (*pb.ListFilmLocationsResponse, error)
-	ListFilmLocations(context.Context, int64, bool) (*pb.ListFilmLocationsResponse, error)
+type ClientLocation interface {
+	ListMapAllLocations(context.Context, int32, int64) (*pb.ListMapAllLocationsResponse, error)
+	ListFilmLocations(context.Context, int64) (*pb.ListFilmLocationsResponse, error)
 	CreateFilmLocation(context.Context, int64, *pb.FilmLocationInput) (*pb.FilmLocation, error)
 	UpdateFilmLocation(context.Context, int64, int64, *pb.FilmLocationInput) (*pb.FilmLocation, error)
 	DeleteFilmLocation(context.Context, int64, int64) error
 }
 
 type client struct {
-	grpc pb.FilmLocationServiceClient
+	grpc   pb.FilmLocationServiceClient
+	logger logger.Logger
 }
 
-func New(grpcClient pb.FilmLocationServiceClient) Client {
-	return &client{grpc: grpcClient}
+func New(grpcClient pb.FilmLocationServiceClient, appLogger logger.Logger) ClientLocation {
+	return &client{
+		grpc:   grpcClient,
+		logger: appLogger,
+	}
 }
 
-func (c *client) ListPublishedLocations(ctx context.Context, afterID int64) (*pb.ListFilmLocationsResponse, error) {
-	result, err := c.grpc.ListPublishedLocations(ctx, &pb.ListPublishedLocationsRequest{AfterId: afterID})
-
-	return result, fromGRPCError(err, ErrLocationNotFound)
-}
-
-func (c *client) ListFilmLocations(ctx context.Context, filmID int64, includeDrafts bool) (*pb.ListFilmLocationsResponse, error) {
-	result, err := c.grpc.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{
-		FilmId:        filmID,
-		IncludeDrafts: includeDrafts,
+func (c *client) ListMapAllLocations(ctx context.Context, limit int32, offset int64) (*pb.ListMapAllLocationsResponse, error) {
+	result, err := c.grpc.ListMapAllLocations(ctx, &pb.ListMapAllLocationsRequest{
+		Limit:  limit,
+		Offset: offset,
 	})
 
-	return result, fromGRPCError(err, ErrFilmNotFound)
+	return result, c.fromGRPCError(ctx, pb.FilmLocationService_ListMapAllLocations_FullMethodName, err, ErrLocationNotFound)
+}
+
+func (c *client) ListFilmLocations(ctx context.Context, filmID int64) (*pb.ListFilmLocationsResponse, error) {
+	result, err := c.grpc.ListFilmLocations(ctx, &pb.ListFilmLocationsRequest{
+		FilmId: filmID,
+	})
+
+	return result, c.fromGRPCError(ctx, pb.FilmLocationService_ListFilmLocations_FullMethodName, err, ErrFilmNotFound)
 }
 
 func (c *client) CreateFilmLocation(ctx context.Context, filmID int64, input *pb.FilmLocationInput) (*pb.FilmLocation, error) {
-	result, err := c.grpc.CreateFilmLocation(ctx, &pb.CreateFilmLocationRequest{
+	response, err := c.grpc.CreateFilmLocation(ctx, &pb.CreateFilmLocationRequest{
 		FilmId:   filmID,
 		Location: input,
 	})
 
-	return result, fromGRPCError(err, ErrFilmNotFound)
+	if err := c.fromGRPCError(ctx, pb.FilmLocationService_CreateFilmLocation_FullMethodName, err, ErrFilmNotFound); err != nil {
+		return nil, err
+	}
+
+	location := response.GetLocation()
+	if location == nil {
+		return nil, errMissingLocation
+	}
+
+	return location, nil
 }
 
 func (c *client) UpdateFilmLocation(ctx context.Context, filmID, locationID int64, input *pb.FilmLocationInput) (*pb.FilmLocation, error) {
-	result, err := c.grpc.UpdateFilmLocation(ctx, &pb.UpdateFilmLocationRequest{
+	response, err := c.grpc.UpdateFilmLocation(ctx, &pb.UpdateFilmLocationRequest{
 		FilmId:     filmID,
 		LocationId: locationID,
 		Location:   input,
 	})
 
-	return result, fromGRPCError(err, ErrLocationNotFound)
+	if err := c.fromGRPCError(ctx, pb.FilmLocationService_UpdateFilmLocation_FullMethodName, err, ErrLocationNotFound); err != nil {
+		return nil, err
+	}
+
+	location := response.GetLocation()
+	if location == nil {
+		return nil, errMissingLocation
+	}
+
+	return location, nil
 }
 
 func (c *client) DeleteFilmLocation(ctx context.Context, filmID, locationID int64) error {
@@ -72,11 +98,17 @@ func (c *client) DeleteFilmLocation(ctx context.Context, filmID, locationID int6
 		LocationId: locationID,
 	})
 
-	return fromGRPCError(err, ErrLocationNotFound)
+	return c.fromGRPCError(ctx, pb.FilmLocationService_DeleteFilmLocation_FullMethodName, err, ErrLocationNotFound)
 }
 
-func fromGRPCError(err, notFound error) error {
-	switch status.Code(err) {
+func (c *client) fromGRPCError(ctx context.Context, method string, err, notFound error) error {
+	code := status.Code(err)
+	c.logger.DebugContext(ctx, "film location RPC completed", map[string]any{
+		"method":    method,
+		"grpc_code": code.String(),
+	})
+
+	switch code {
 	case codes.InvalidArgument:
 		return ErrInvalidLocation
 	case codes.NotFound:

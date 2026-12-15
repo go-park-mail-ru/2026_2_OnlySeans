@@ -37,7 +37,6 @@ type FilmLocation struct {
 	PhotoURLs   []string
 	Coordinates *Coordinates
 	SortOrder   int32
-	Published   bool
 }
 
 type FilmLocationPatch struct {
@@ -48,10 +47,13 @@ type FilmLocationPatch struct {
 	PhotoURL         *string
 	PhotoURLs        *[]string
 	Coordinates      *Coordinates
-	ClearCoordinates bool
+	ClearCoordinates *bool
 	SortOrder        *int32
-	Published        *bool
 	Category         *string
 	Visitable        *bool
 	Country          *string
+}
+
+func (patch FilmLocationPatch) ShouldClearCoordinates() bool {
+	return patch.ClearCoordinates != nil && *patch.ClearCoordinates
 }
