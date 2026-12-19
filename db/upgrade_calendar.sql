@@ -299,4 +299,20 @@ SELECT to_regclass(format('%I.film_similar_ranking', current_schema())) IS NOT N
 INSERT INTO calendar_schema_migrations(version) VALUES(39);
 COMMIT;
 \endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=40) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+\ir migrations/000040_chat_topics.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(40);
+COMMIT;
+\endif
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=41) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+\ir migrations/000041_discussion_creators.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(41);
+COMMIT;
+\endif
 SELECT pg_advisory_unlock(2026020019);

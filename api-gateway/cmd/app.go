@@ -15,6 +15,7 @@ import (
 	analyticshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/analytics"
 	assetshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/assets"
 	authhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
+	discussionshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/discussions"
 	fileshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/files"
 	filmshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/films"
 	libraryhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/library"
@@ -38,6 +39,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
 	pbauth "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 	pbcatalog "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
+	discussionspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/discussions"
 	pbpersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
 	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	pbuser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
@@ -180,7 +182,7 @@ func run(ctx context.Context) error {
 
 	appMetrics := metrics.New()
 
-	handler, err := router.NewRouter(router.Handlers{
+	handlers := router.Handlers{
 		Metrics:         appMetrics.Handler(),
 		MetricsObserver: appMetrics,
 		Auth:            authHandler,
@@ -198,7 +200,16 @@ func run(ctx context.Context) error {
 		PersonalRating:  personalRatingHandler,
 		Library:         libraryHandler,
 		Posters:         postersHandler,
-	}, authMiddleware, cfg.HTTP.AllowedOrigins, appLogger)
+	}
+	if address := strings.TrimSpace(cfg.DiscussionsServiceAddr); address != "" {
+		conn, err := grpc.NewClient(address, transport, requestIDs)
+		if err != nil {
+			return fmt.Errorf("create Discussions gRPC client: %w", err)
+		}
+		defer func() { _ = conn.Close() }()
+		handlers.Discussions = discussionshttp.NewHandler(discussionspb.NewDiscussionsServiceClient(conn), appLogger)
+	}
+	handler, err := router.NewRouter(handlers, authMiddleware, cfg.HTTP.AllowedOrigins, appLogger)
 	if err != nil {
 		return fmt.Errorf("create Gateway router: %w", err)
 	}

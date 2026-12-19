@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package discussions;
+
+option go_package = "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/discussions";
+
+import "google/protobuf/timestamp.proto";
+
+service DiscussionsService {
+  rpc ListDiscussions(ListDiscussionsRequest) returns (ListDiscussionsResponse);
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+}
+
+message ListDiscussionsRequest {
+  optional int64 film_id = 1;
+  optional int32 limit = 2;
+  optional string cursor = 3;
+}
+
+message DiscussionCreator {
+  int64 id = 1;
+  string username = 2;
+  optional string avatar_filename = 3;
+}
+
+message Discussion {
+  string discussion_id = 1;
+  string title = 2;
+  google.protobuf.Timestamp created_at = 3;
+  optional int64 film_id = 4;
+  DiscussionCreator creator = 5;
+}
+
+message ListDiscussionsResponse {
+  repeated Discussion discussions = 1;
+  optional string next_cursor = 2;
+}
+
+message ListMessagesRequest {
+  string discussion_id = 1;
+  // When present, return messages with IDs strictly below this value.
+  optional int64 before_id = 2;
+  // Defaults to 30 when omitted. Accepted range is 1 to 100.
+  optional int32 limit = 3;
+  // The gateway derives this from the verified session. Omitted for guests.
+  optional int64 viewer_id = 4;
+}
+
+message DiscussionMessage {
+  int64 id = 1;
+  DiscussionCreator author = 2;
+  optional string text = 3;
+  google.protobuf.Timestamp created_at = 4;
+  bool deleted = 5;
+  ReplyPreview reply_to = 6;
+  repeated ReactionSummary reactions = 7;
+}
+
+message ReplyPreview {
+  int64 id = 1;
+  DiscussionCreator author = 2;
+  // Omitted when the original message was deleted.
+  optional string text = 3;
+  bool deleted = 4;
+}
+
+message ReactionSummary {
+  string emoji = 1;
+  int64 count = 2;
+  bool reacted_by_viewer = 3;
+}
+
+message ListMessagesResponse {
+  // Messages in ascending ID order.
+  repeated DiscussionMessage messages = 1;
+  optional int64 next_before_id = 2;
+}

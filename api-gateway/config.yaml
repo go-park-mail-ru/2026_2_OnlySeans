@@ -15,6 +15,7 @@ user_service_addr: "127.0.0.1:50051"
 persons_service_addr: "127.0.0.1:50053"
 catalog_service_addr: "127.0.0.1:50054"
 reviews_service_addr: "127.0.0.1:50055"
+discussions_service_addr: "127.0.0.1:50056"
 reviews_token: "onlyseans-local"
 
 s3:

@@ -26,7 +26,7 @@ CREATE TEMP TABLE demo_films (
 CREATE TEMP TABLE seed_tracked_tables (name text PRIMARY KEY) ON COMMIT DROP;
 INSERT INTO seed_tracked_tables (name) VALUES
     ('account'), ('account_ban'), ('account_role_history'), ('analytic_event'),
-    ('collection'), ('collection_film'), ('country'), ('discussion_message'),
+    ('collection'), ('collection_film'), ('country'), ('discussion_message'), ('discussion_reaction'),
     ('episode'), ('event_type'), ('file'), ('film'), ('film_country'),
     ('film_discussion'), ('film_file'), ('film_genre'), ('film_person'),
     ('film_rating'), ('film_rating_daily'), ('film_rating_history'), ('folder'),

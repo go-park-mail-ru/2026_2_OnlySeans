@@ -32,4 +32,6 @@
 \ir ../services/catalog/db/migrations/000037_push_outbox.up.sql
 \ir ../services/catalog/db/migrations/000038_tmdb_keywords.up.sql
 \ir ../services/catalog/db/migrations/000039_film_similar_ranking.up.sql
+\ir migrations/000040_chat_topics.up.sql
+\ir migrations/000041_discussion_creators.up.sql
 \ir register_schema.sql

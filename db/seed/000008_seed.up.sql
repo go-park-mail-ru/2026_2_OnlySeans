@@ -277,21 +277,32 @@ SELECT a.id, 'Фильм "Дюна: Часть третья" выходит в �
   FROM account AS a
  WHERE a.username = 'anna';
 
-WITH demo_discussion AS (
-    INSERT INTO film_discussion (film_id)
-    VALUES (:demo_shawshank_id)
-    RETURNING id
-), demo_message AS (
-    INSERT INTO discussion_message (discussion_id, account_id, message_text)
-    SELECT d.id, a.id, 'Пересматриваю каждый год, и каждый раз как в первый.'
-    FROM demo_discussion AS d
-    CROSS JOIN account AS a
-    WHERE a.username = 'anna'
-    RETURNING id
-)
+INSERT INTO film_discussion (title)
+VALUES ('Что посмотреть на выходных?')
+RETURNING id AS demo_general_topic_id \gset
+
+INSERT INTO discussion_message (discussion_id, account_id, message_text)
+SELECT :demo_general_topic_id, id, 'Посоветуйте фильм для семейного просмотра.'
+FROM account WHERE username = 'ivan';
+
+INSERT INTO film_discussion (film_id, title)
+VALUES (:demo_shawshank_id, 'Обсуждение финала')
+RETURNING id AS demo_film_topic_id \gset
+
+INSERT INTO discussion_message (discussion_id, account_id, message_text)
+SELECT :demo_film_topic_id, id, 'Как вам последняя сцена фильма?'
+FROM account WHERE username = 'anna'
+RETURNING id AS demo_topic_message_id \gset
+
+INSERT INTO discussion_message (discussion_id, account_id, message_text, reply_to_message_id)
+SELECT :demo_film_topic_id, id, 'Финал мне запомнился больше всего.', :demo_topic_message_id
+FROM account WHERE username = 'ivan';
+
+INSERT INTO discussion_reaction (message_id, account_id, emoji)
+SELECT :demo_topic_message_id, id, '👍' FROM account WHERE username = 'ivan';
+
 INSERT INTO moderation_task (message_id, status, source, model_name, model_score)
-SELECT m.id, 'pending', 'auto', 'toxicity-ru-v1', 0.412
-FROM demo_message AS m;
+VALUES (:demo_topic_message_id, 'pending', 'auto', 'toxicity-ru-v1', 0.412);
 
 INSERT INTO account_ban (account_id, moderator_id, reason, active_during)
 SELECT target.id, moder.id, 'Оскорбления в обсуждении фильма',

@@ -20,6 +20,7 @@ type Handlers struct {
 	Search          searchHandler
 	Films           filmsHandler
 	Reviews         reviewsHandler
+	Discussions     discussionsHandler
 	Persons         personsHandler
 	Files           filesHandler
 	Posters         postersHandler
@@ -109,6 +110,12 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/films/{id}/reviews", middleware.WrapMiddlewares(reviewsHandler.CreateReview, authenticatedMiddlewares)).Methods(http.MethodPost)
 		r.HandleFunc("/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.UpdateReview, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/reviews/{id}", middleware.WrapMiddlewares(reviewsHandler.DeleteReview, authenticatedMiddlewares)).Methods(http.MethodDelete)
+	}
+
+	if h := handlers.Discussions; h != nil {
+		r.HandleFunc("/discussions", h.ListDiscussions).Methods(http.MethodGet)
+		r.HandleFunc("/films/{film_id}/discussions", h.ListFilmDiscussions).Methods(http.MethodGet)
+		r.HandleFunc("/discussions/{discussion_id}/messages", h.ListMessages).Methods(http.MethodGet)
 	}
 
 	r.HandleFunc("/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)

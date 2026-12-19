@@ -68,6 +68,14 @@ func TestDevSeedPreservesExistingDataAndCanBeReapplied(t *testing.T) {
 		seedTestCount(t, db, 0, `SELECT count(*) FROM person WHERE last_name = 'Фриман' AND photo_file_id IS NOT NULL`)
 		seedTestCount(t, db, 1, `SELECT count(*) FROM film_file JOIN file ON file.id = file_id
 			WHERE file.storage_key = 'posters/own-file.jpg' AND sort_order = 1`)
+		seedTestCount(t, db, 1, `SELECT count(*) FROM film_discussion WHERE film_id IS NULL`)
+		seedTestCount(t, db, 1, `SELECT count(*) FROM film_discussion WHERE film_id IS NOT NULL`)
+		seedTestCount(t, db, 1, `SELECT count(*) FROM discussion_message AS reply
+			JOIN discussion_message AS original
+			ON original.id = reply.reply_to_message_id AND original.discussion_id = reply.discussion_id`)
+		seedTestCount(t, db, 1, `SELECT count(*) FROM discussion_reaction`)
+		seedTestCount(t, db, 1, `SELECT count(*) FROM moderation_task
+			WHERE message_id IS NOT NULL AND status = 'pending'`)
 	}
 	assertDemoSeed()
 
@@ -88,6 +96,8 @@ func TestDevSeedPreservesExistingDataAndCanBeReapplied(t *testing.T) {
 	runScript(t, "seed/rollback_seed.sql", "")
 	seedTestCount(t, db, 0, `SELECT count(*) FROM dev_seed_versions`)
 	seedTestCount(t, db, 0, `SELECT count(*) FROM dev_seed_rows`)
+	seedTestCount(t, db, 0, `SELECT count(*) FROM film_discussion`)
+	seedTestCount(t, db, 0, `SELECT count(*) FROM discussion_reaction`)
 	seedTestCount(t, db, 0, `SELECT count(*) FROM object_deletion_queue`)
 	seedTestCount(t, db, 3, `SELECT count(*) FROM film`)
 	seedTestCount(t, db, 1, `SELECT count(*) FROM file JOIN film_file ON file.id = file_id
@@ -115,6 +125,61 @@ func TestDevSeedRollbackRejectsLegacyInstallation(t *testing.T) {
 	runScript(t, "seed/rollback_seed.sql", "The applied dev seed has no rollback journal")
 	seedTestCount(t, db, 1, `SELECT count(*) FROM dev_seed_versions`)
 	seedTestCount(t, db, 1, `SELECT count(*) FROM visitor`)
+}
+
+func TestChatMigrationPreservesExistingDiscussions(t *testing.T) {
+	db, runScript := seedTestDatabase(t)
+	runScript(t, "migrations/000041_discussion_creators.down.sql", "")
+	runScript(t, "migrations/000040_chat_topics.down.sql", "")
+	seedTestExec(t, db, `
+		DELETE FROM calendar_schema_migrations WHERE version IN (40, 41);
+		INSERT INTO film (title, film_type, production_year, age_limit)
+		VALUES ('Existing film', 'movie', 2000, 0);
+		INSERT INTO account (role_id, email, username, password_hash)
+		SELECT id, 'chat@example.test', 'chat-author', repeat('x', 60) FROM role WHERE code = 'reader';
+		INSERT INTO film_discussion (film_id) SELECT id FROM film;
+		INSERT INTO discussion_message (discussion_id, account_id, message_text)
+		SELECT film_discussion.id, account.id, 'Existing message' FROM film_discussion CROSS JOIN account;
+		INSERT INTO moderation_task (message_id, source) SELECT id, 'manual' FROM discussion_message;
+	`)
+
+	var messageID, discussionID int64
+	require.NoError(t, db.QueryRowContext(t.Context(),
+		`SELECT id, discussion_id FROM discussion_message`).Scan(&messageID, &discussionID))
+
+	runScript(t, "upgrade_calendar.sql", "")
+	var topicID string
+	require.NoError(t, db.QueryRowContext(t.Context(),
+		`SELECT topic_id FROM film_discussion WHERE id = $1 AND title = 'Existing film'`,
+		discussionID).Scan(&topicID))
+	_, err := uuid.Parse(topicID)
+	require.NoError(t, err)
+	runScript(t, "upgrade_calendar.sql", "")
+	seedTestCount(t, db, 1, `SELECT count(*) FROM calendar_schema_migrations WHERE version = 40`)
+	var topicIDAfterRetry string
+	require.NoError(t, db.QueryRowContext(t.Context(), `SELECT topic_id FROM film_discussion`).Scan(&topicIDAfterRetry))
+	require.Equal(t, topicID, topicIDAfterRetry)
+	var moderatedMessageID, originalDiscussionID int64
+	require.NoError(t, db.QueryRowContext(t.Context(), `SELECT message_id, discussion_id
+		FROM moderation_task JOIN discussion_message ON discussion_message.id = message_id`).
+		Scan(&moderatedMessageID, &originalDiscussionID))
+	require.Equal(t, messageID, moderatedMessageID)
+	require.Equal(t, discussionID, originalDiscussionID)
+
+	seedTestExec(t, db, `
+		INSERT INTO film_discussion (film_id, title) SELECT id, 'Second topic' FROM film;
+		INSERT INTO film_discussion (title) VALUES ('General topic');
+		INSERT INTO discussion_reaction (message_id, account_id, emoji)
+		SELECT id, account_id, '👍' FROM discussion_message;
+	`)
+	_, err = db.ExecContext(t.Context(), `INSERT INTO discussion_reaction (message_id, account_id, emoji)
+		SELECT message_id, account_id, emoji FROM discussion_reaction`)
+	require.ErrorContains(t, err, "discussion_reaction_pkey")
+	_, err = db.ExecContext(t.Context(), `INSERT INTO discussion_message
+		(discussion_id, account_id, message_text, reply_to_message_id)
+		SELECT film_discussion.id, account.id, 'Cross-topic reply', $1
+		FROM film_discussion CROSS JOIN account WHERE title = 'General topic'`, messageID)
+	require.ErrorContains(t, err, "discussion_message_reply_fkey")
 }
 
 func seedTestDatabase(t *testing.T) (*sql.Conn, func(*testing.T, string, string)) {

@@ -19,6 +19,12 @@ type analyticsHandler interface {
 	GenreAge(http.ResponseWriter, *http.Request)
 }
 
+type discussionsHandler interface {
+	ListDiscussions(http.ResponseWriter, *http.Request)
+	ListFilmDiscussions(http.ResponseWriter, *http.Request)
+	ListMessages(http.ResponseWriter, *http.Request)
+}
+
 type reviewsHandler interface {
 	ListFilmReviews(http.ResponseWriter, *http.Request)
 	CreateReview(http.ResponseWriter, *http.Request)
