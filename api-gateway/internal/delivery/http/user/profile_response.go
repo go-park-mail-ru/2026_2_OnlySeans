@@ -1,5 +1,7 @@
 package user
 
+//go:generate go run github.com/mailru/easyjson/easyjson profile_response.go
+
 import (
 	"time"
 
@@ -38,6 +40,7 @@ type profileFilmResponse struct {
 	Score    *int32  `json:"score,omitempty"`
 }
 
+//easyjson:json
 type profileReviewResponse struct {
 	FilmID    int64  `json:"film_id"`
 	FilmTitle string `json:"film_title"`

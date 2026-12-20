@@ -1,6 +1,6 @@
 INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/user/tests/postgres/... ./services/persons/tests ./tests/migrations/...
 
-.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api test-film-locations-api mocks api-gen
+.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api test-film-locations-api mocks api-gen easyjson
 
 # Команды для проверки качества кода
 lint:
@@ -36,6 +36,9 @@ mocks:
 
 api-gen:
 	go tool oapi-codegen -config oapi-codegen.yaml documentation.yaml
+
+easyjson:
+	go generate -run easyjson ./api-gateway/... ./services/...
 
 # Сборка приложения
 build: export GOOS := linux

@@ -1,11 +1,14 @@
 package reviews
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields response.go
+
 import (
 	"time"
 
 	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 )
 
+//easyjson:json
 type reviewRequest struct {
 	Title            string `json:"title"`
 	Content          string `json:"content"`
@@ -13,6 +16,7 @@ type reviewRequest struct {
 	Version          int    `json:"version"`
 }
 
+//easyjson:json
 type reviewDTO struct {
 	AuthorUsername   string    `json:"author_username"`
 	ID               int64     `json:"id"`
@@ -26,10 +30,12 @@ type reviewDTO struct {
 	UpdatedAt        time.Time `json:"updated_at"`
 }
 
+//easyjson:json
 type reviewResponse struct {
 	Review reviewDTO `json:"review"`
 }
 
+//easyjson:json
 type reviewsPage struct {
 	Reviews []reviewDTO `json:"reviews"`
 	Total   int64       `json:"total"`
@@ -37,6 +43,7 @@ type reviewsPage struct {
 	Offset  int         `json:"offset"`
 }
 
+//easyjson:json
 type createReviewResponse struct {
 	ID int64 `json:"id"`
 }

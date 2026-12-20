@@ -15,6 +15,7 @@ import (
 	"time"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
+	"github.com/mailru/easyjson"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
 )
@@ -134,7 +135,7 @@ func (s *Sender) Send(ctx context.Context, job domain.PushJob, ttl int) (int, ti
 		ValidUntil:     job.ValidUntil,
 	}
 
-	payload, err := content.MarshalJSON()
+	payload, err := easyjson.Marshal(content)
 	if err != nil {
 		return 0, 0, err
 	}

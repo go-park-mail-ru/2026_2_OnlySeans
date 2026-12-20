@@ -1,5 +1,7 @@
 package search
 
+//go:generate go run github.com/mailru/easyjson/easyjson response.go
+
 import (
 	"time"
 
@@ -9,6 +11,15 @@ import (
 	catalog "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 	persons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
 )
+
+//easyjson:json
+type suggestionsResponse openapi.SearchSuggestionsResponse
+
+//easyjson:json
+type filmsResponse openapi.SearchFilmsResponse
+
+//easyjson:json
+type personsResponse openapi.SearchPersonsResponse
 
 func searchCounts(films *catalog.FilmSearchCounts, people int64) openapi.SearchCounts {
 	movies, series := films.GetMovies(), films.GetSeries()

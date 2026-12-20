@@ -1,5 +1,7 @@
 package library
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields preferences.go
+
 import (
 	"encoding/json"
 	"net/http"
@@ -16,6 +18,19 @@ const (
 	hideAdultSearchPreferenceKey  = "frame:hide-adult-search"
 )
 
+//easyjson:json
+type preferencesResponse struct {
+	SidebarCollapsed *bool   `json:"frame:sidebar-collapsed,omitempty"`
+	CatalogView      *string `json:"frame:catalog-view,omitempty"`
+	HideAdultSearch  *bool   `json:"frame:hide-adult-search,omitempty"`
+}
+
+//easyjson:json
+type savePreferenceRequest struct {
+	Key   string          `json:"key"`
+	Value json.RawMessage `json:"value"`
+}
+
 func (h *Handler) Preferences(w http.ResponseWriter, r *http.Request) {
 	result, err := h.client.GetPreferences(r.Context(), user(r))
 	if err != nil {
@@ -23,28 +38,17 @@ func (h *Handler) Preferences(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := make(map[string]any)
 	preferences := result.GetPreferences()
-
-	if preferences.SidebarCollapsed != nil {
-		data[sidebarCollapsedPreferenceKey] = preferences.GetSidebarCollapsed()
-	}
-
-	if preferences.CatalogView != nil {
-		data[catalogViewPreferenceKey] = preferences.GetCatalogView()
-	}
-
-	if preferences.HideAdultSearch != nil {
-		data[hideAdultSearchPreferenceKey] = preferences.GetHideAdultSearch()
+	data := preferencesResponse{
+		SidebarCollapsed: preferences.SidebarCollapsed,
+		CatalogView:      preferences.CatalogView,
+		HideAdultSearch:  preferences.HideAdultSearch,
 	}
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, data, h.appLogger)
 }
 
 func (h *Handler) SavePreference(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Key   string          `json:"key"`
-		Value json.RawMessage `json:"value"`
-	}
+	var body savePreferenceRequest
 
 	if err := httprequest.DecodeJSON(w, r, &body); err != nil {
 		h.fail(r.Context(), w, err)

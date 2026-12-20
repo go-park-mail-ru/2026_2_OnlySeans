@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/mailru/easyjson"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -52,7 +53,7 @@ func decodeSubscriptionRequest(w http.ResponseWriter, r *http.Request) (*pb.Rele
 
 	var input subscriptionRequest
 
-	err = input.UnmarshalJSON(body)
+	err = easyjson.Unmarshal(body, &input)
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid request parameters or body")
 	}

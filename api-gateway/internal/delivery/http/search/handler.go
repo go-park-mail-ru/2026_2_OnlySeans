@@ -77,7 +77,7 @@ func (h *Handler) GetSearchSuggestions(w http.ResponseWriter, r *http.Request, p
 		})
 	}
 
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, openapi.SearchSuggestionsResponse{
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, suggestionsResponse{
 		Films: films, Persons: people, Counts: searchCounts(result.GetFilmCounts(), result.GetPersonsCount()),
 	}, h.appLogger)
 }
@@ -153,7 +153,7 @@ func (h *Handler) SearchFilms(w http.ResponseWriter, r *http.Request, params ope
 		films = append(films, film)
 	}
 
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, openapi.SearchFilmsResponse{
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, filmsResponse{
 		Films: films, Counts: searchCounts(result.GetCounts(), people.GetTotal()),
 	}, h.appLogger)
 }
@@ -210,7 +210,7 @@ func (h *Handler) SearchPersons(w http.ResponseWriter, r *http.Request, params o
 		})
 	}
 
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, openapi.SearchPersonsResponse{
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, personsResponse{
 		Persons: people, Counts: searchCounts(films.GetCounts(), result.GetTotal()),
 	}, h.appLogger)
 }

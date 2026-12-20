@@ -1,5 +1,7 @@
 package filmlocations
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields handler.go
+
 import (
 	"context"
 	"errors"
@@ -32,26 +34,68 @@ func NewHandler(client filmlocationsclient.ClientLocation, appLogger logger.Logg
 	}
 }
 
+//easyjson:json
 type locationResponse struct {
-	ID          int64                       `json:"id"`
-	FilmID      int64                       `json:"film_id"`
-	FilmTitle   string                      `json:"film_title,omitempty"`
-	FilmYear    int32                       `json:"film_year,omitempty"`
-	FilmGenres  []string                    `json:"film_genres,omitempty"`
-	Category    string                      `json:"category,omitempty"`
-	Visitable   bool                        `json:"visitable,omitempty"`
-	Country     string                      `json:"country,omitempty"`
-	Name        string                      `json:"name"`
-	Kind        string                      `json:"kind"`
-	Description string                      `json:"description"`
-	Address     string                      `json:"address,omitempty"`
-	PhotoURL    string                      `json:"photo_url,omitempty"`
-	Photos      []string                    `json:"photos,omitempty"`
-	Coordinates *pb.FilmLocationCoordinates `json:"coordinates,omitempty"`
-	SortOrder   int32                       `json:"sort_order"`
+	ID          int64                `json:"id"`
+	FilmID      int64                `json:"film_id"`
+	FilmTitle   string               `json:"film_title,omitempty"`
+	FilmYear    int32                `json:"film_year,omitempty"`
+	FilmGenres  []string             `json:"film_genres,omitempty"`
+	Category    string               `json:"category,omitempty"`
+	Visitable   bool                 `json:"visitable,omitempty"`
+	Country     string               `json:"country,omitempty"`
+	Name        string               `json:"name"`
+	Kind        string               `json:"kind"`
+	Description string               `json:"description"`
+	Address     string               `json:"address,omitempty"`
+	PhotoURL    string               `json:"photo_url,omitempty"`
+	Photos      []string             `json:"photos,omitempty"`
+	Coordinates *locationCoordinates `json:"coordinates,omitempty"`
+	SortOrder   int32                `json:"sort_order"`
+}
+
+//easyjson:json
+type mapLocationsResponse struct {
+	Locations []locationResponse `json:"locations"`
+	HasMore   bool               `json:"has_more"`
+}
+
+//easyjson:json
+type filmLocationsResponse struct {
+	Locations []locationResponse `json:"locations"`
+}
+
+//easyjson:json
+type filmLocationInput struct {
+	Name             *string              `json:"name,omitempty"`
+	Kind             *string              `json:"kind,omitempty"`
+	Description      *string              `json:"description,omitempty"`
+	Address          *string              `json:"address,omitempty"`
+	PhotoURL         *string              `json:"photo_url,omitempty"`
+	Coordinates      *locationCoordinates `json:"coordinates,omitempty"`
+	SortOrder        *int32               `json:"sort_order,omitempty"`
+	ClearCoordinates *bool                `json:"clear_coordinates,omitempty"`
+	Photos           *[]string            `json:"photos"`
+	Category         *string              `json:"category,omitempty"`
+	Visitable        *bool                `json:"visitable,omitempty"`
+	Country          *string              `json:"country,omitempty"`
+}
+
+//easyjson:json
+type locationCoordinates struct {
+	Latitude  *float64 `json:"latitude,omitempty"`
+	Longitude *float64 `json:"longitude,omitempty"`
 }
 
 func toFilmLocationResponse(location *pb.FilmLocation) locationResponse {
+	var coordinates *locationCoordinates
+	if location.Coordinates != nil {
+		coordinates = &locationCoordinates{
+			Latitude:  location.Coordinates.Latitude,
+			Longitude: location.Coordinates.Longitude,
+		}
+	}
+
 	return locationResponse{
 		ID:          location.Id,
 		FilmID:      location.FilmId,
@@ -67,7 +111,7 @@ func toFilmLocationResponse(location *pb.FilmLocation) locationResponse {
 		Address:     location.Address,
 		PhotoURL:    location.PhotoUrl,
 		Photos:      location.Photos,
-		Coordinates: location.Coordinates,
+		Coordinates: coordinates,
 		SortOrder:   location.SortOrder,
 	}
 }
@@ -110,10 +154,7 @@ func (h *Handler) ListMapAllLocations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, struct {
-		Locations []locationResponse `json:"locations"`
-		HasMore   bool               `json:"has_more"`
-	}{
+	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, mapLocationsResponse{
 		Locations: toFilmLocationResponses(result.Locations),
 		HasMore:   result.HasMore,
 	}, h.logger)
@@ -136,9 +177,7 @@ func (h *Handler) ListFilmLocations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, struct {
-		Locations []locationResponse `json:"locations"`
-	}{
+	httpresponse.WriteJSONContext(ctx, w, http.StatusOK, filmLocationsResponse{
 		Locations: toFilmLocationResponses(result.Locations),
 	}, h.logger)
 }
@@ -247,10 +286,7 @@ func parsePathID(raw string) (int64, error) {
 }
 
 func (h *Handler) decodeFilmLocationInput(ctx context.Context, w http.ResponseWriter, r *http.Request) (*pb.FilmLocationInput, bool) {
-	var input struct {
-		pb.FilmLocationInput
-		Photos *[]string `json:"photos"`
-	}
+	var input filmLocationInput
 	if err := httprequest.DecodeJSON(w, r, &input); err != nil {
 		httprequest.LogRejected(h.logger, r, "body", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, httprequest.ErrInvalidBody.Error(), h.logger)
@@ -258,13 +294,30 @@ func (h *Handler) decodeFilmLocationInput(ctx context.Context, w http.ResponseWr
 		return nil, false
 	}
 
-	if input.Photos != nil {
-		input.FilmLocationInput.Photos = &pb.FilmLocationPhotos{
-			Urls: *input.Photos,
+	result := &pb.FilmLocationInput{
+		Name:             input.Name,
+		Kind:             input.Kind,
+		Description:      input.Description,
+		Address:          input.Address,
+		PhotoUrl:         input.PhotoURL,
+		SortOrder:        input.SortOrder,
+		ClearCoordinates: input.ClearCoordinates,
+		Category:         input.Category,
+		Visitable:        input.Visitable,
+		Country:          input.Country,
+	}
+	if input.Coordinates != nil {
+		result.Coordinates = &pb.FilmLocationCoordinates{
+			Latitude:  input.Coordinates.Latitude,
+			Longitude: input.Coordinates.Longitude,
 		}
 	}
 
-	return &input.FilmLocationInput, true
+	if input.Photos != nil {
+		result.Photos = &pb.FilmLocationPhotos{Urls: *input.Photos}
+	}
+
+	return result, true
 }
 
 func (h *Handler) writeError(ctx context.Context, w http.ResponseWriter, err error) {

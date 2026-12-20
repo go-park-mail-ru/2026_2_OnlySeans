@@ -1,5 +1,7 @@
 package user
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields profile.go
+
 import (
 	"errors"
 	"net/http"
