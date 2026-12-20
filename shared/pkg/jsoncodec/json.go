@@ -17,6 +17,7 @@ func Marshal(value any) ([]byte, error) {
 
 		writer := jwriter.Writer{}
 		marshaler.MarshalEasyJSON(&writer)
+
 		return writer.BuildBytes()
 	}
 

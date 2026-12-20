@@ -44,6 +44,7 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, destination any) error {
 		if err := easyjson.Unmarshal(raw, unmarshaler); err != nil {
 			return fmt.Errorf("%w: %v", ErrInvalidBody, err)
 		}
+
 		return nil
 	}
 

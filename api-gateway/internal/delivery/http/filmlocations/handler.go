@@ -312,6 +312,7 @@ func (h *Handler) decodeFilmLocationInput(ctx context.Context, w http.ResponseWr
 			Longitude: input.Coordinates.Longitude,
 		}
 	}
+
 	if input.Photos != nil {
 		result.Photos = &pb.FilmLocationPhotos{Urls: *input.Photos}
 	}
