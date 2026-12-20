@@ -23,6 +23,7 @@ type discussionsHandler interface {
 	ListDiscussions(http.ResponseWriter, *http.Request)
 	ListFilmDiscussions(http.ResponseWriter, *http.Request)
 	ListMessages(http.ResponseWriter, *http.Request)
+	Connect(http.ResponseWriter, *http.Request)
 }
 
 type reviewsHandler interface {

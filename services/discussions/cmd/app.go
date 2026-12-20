@@ -45,7 +45,8 @@ func run(ctx context.Context) error {
 	discussionsRepo := repository.New(db, appLogger)
 	listDiscussionsUseCase := usecase.NewListDiscussionsUseCase(discussionsRepo, appLogger, appMetrics)
 	listMessagesUseCase := usecase.NewListMessagesUseCase(discussionsRepo, appLogger, appMetrics)
-	handler := discussiongrpc.NewHandler(listDiscussionsUseCase, listMessagesUseCase)
+	createMessageUseCase := usecase.NewCreateMessageUseCase(discussionsRepo, appLogger, appMetrics)
+	handler := discussiongrpc.NewHandler(listDiscussionsUseCase, listMessagesUseCase, createMessageUseCase)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(
 		grpcutil.UnaryServerRequestID,

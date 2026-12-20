@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	DiscussionsService_ListDiscussions_FullMethodName = "/discussions.DiscussionsService/ListDiscussions"
 	DiscussionsService_ListMessages_FullMethodName    = "/discussions.DiscussionsService/ListMessages"
+	DiscussionsService_CreateMessage_FullMethodName   = "/discussions.DiscussionsService/CreateMessage"
 )
 
 // DiscussionsServiceClient is the client API for DiscussionsService service.
@@ -29,6 +30,7 @@ const (
 type DiscussionsServiceClient interface {
 	ListDiscussions(ctx context.Context, in *ListDiscussionsRequest, opts ...grpc.CallOption) (*ListDiscussionsResponse, error)
 	ListMessages(ctx context.Context, in *ListMessagesRequest, opts ...grpc.CallOption) (*ListMessagesResponse, error)
+	CreateMessage(ctx context.Context, in *CreateMessageRequest, opts ...grpc.CallOption) (*CreateMessageResponse, error)
 }
 
 type discussionsServiceClient struct {
@@ -59,12 +61,23 @@ func (c *discussionsServiceClient) ListMessages(ctx context.Context, in *ListMes
 	return out, nil
 }
 
+func (c *discussionsServiceClient) CreateMessage(ctx context.Context, in *CreateMessageRequest, opts ...grpc.CallOption) (*CreateMessageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateMessageResponse)
+	err := c.cc.Invoke(ctx, DiscussionsService_CreateMessage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DiscussionsServiceServer is the server API for DiscussionsService service.
 // All implementations must embed UnimplementedDiscussionsServiceServer
 // for forward compatibility.
 type DiscussionsServiceServer interface {
 	ListDiscussions(context.Context, *ListDiscussionsRequest) (*ListDiscussionsResponse, error)
 	ListMessages(context.Context, *ListMessagesRequest) (*ListMessagesResponse, error)
+	CreateMessage(context.Context, *CreateMessageRequest) (*CreateMessageResponse, error)
 	mustEmbedUnimplementedDiscussionsServiceServer()
 }
 
@@ -80,6 +93,9 @@ func (UnimplementedDiscussionsServiceServer) ListDiscussions(context.Context, *L
 }
 func (UnimplementedDiscussionsServiceServer) ListMessages(context.Context, *ListMessagesRequest) (*ListMessagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMessages not implemented")
+}
+func (UnimplementedDiscussionsServiceServer) CreateMessage(context.Context, *CreateMessageRequest) (*CreateMessageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateMessage not implemented")
 }
 func (UnimplementedDiscussionsServiceServer) mustEmbedUnimplementedDiscussionsServiceServer() {}
 func (UnimplementedDiscussionsServiceServer) testEmbeddedByValue()                            {}
@@ -138,6 +154,24 @@ func _DiscussionsService_ListMessages_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DiscussionsService_CreateMessage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateMessageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DiscussionsServiceServer).CreateMessage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DiscussionsService_CreateMessage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DiscussionsServiceServer).CreateMessage(ctx, req.(*CreateMessageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DiscussionsService_ServiceDesc is the grpc.ServiceDesc for DiscussionsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -152,6 +186,10 @@ var DiscussionsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListMessages",
 			Handler:    _DiscussionsService_ListMessages_Handler,
+		},
+		{
+			MethodName: "CreateMessage",
+			Handler:    _DiscussionsService_CreateMessage_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

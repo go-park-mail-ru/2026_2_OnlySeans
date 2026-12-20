@@ -2,27 +2,41 @@ package discussions
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
 
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/discussions"
+	"github.com/google/uuid"
 	"github.com/gorilla/mux"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
+const maxWebSocketCommandBytes = 32 * 1024
+
+type discussionWSCommand struct {
+	Type             string `json:"type"`
+	Text             string `json:"text"`
+	ReplyToMessageID *int64 `json:"reply_to_message_id"`
+}
+
 type Handler struct {
 	client pb.DiscussionsServiceClient
+	hub    *Hub
 	logger logger.Logger
 }
 
 func NewHandler(client pb.DiscussionsServiceClient, appLogger logger.Logger) *Handler {
 	return &Handler{
 		client: client,
+		hub:    NewHub(),
 		logger: appLogger,
 	}
 }
@@ -83,6 +97,140 @@ func (h *Handler) ListMessages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, toMessagesPage(response), h.logger)
+}
+
+func (h *Handler) Connect(w http.ResponseWriter, r *http.Request) {
+	discussionID := mux.Vars(r)["discussion_id"]
+
+	discussionUUID, err := uuid.Parse(discussionID)
+	if err != nil {
+		http.Error(w, "invalid discussion id", http.StatusBadRequest)
+		return
+	}
+
+	authorID, ok := middleware.UserIDFromContext(r.Context())
+	if !ok {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	conn, err := websocket.Accept(w, r, nil)
+	if err != nil {
+		return
+	}
+	defer conn.CloseNow()
+	conn.SetReadLimit(maxWebSocketCommandBytes)
+
+	clientCtx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
+	defer cancel()
+
+	c := NewClient(cancel)
+
+	h.hub.joinDiscussion(discussionUUID, c)
+	defer h.hub.leaveDiscussion(discussionUUID, c)
+
+	event := struct {
+		Type string `json:"type"`
+	}{Type: "connected"}
+
+	writeCtx, cancelWrite := context.WithTimeout(clientCtx, 5*time.Second)
+	err = wsjson.Write(writeCtx, conn, event)
+	cancelWrite()
+	if err != nil {
+		return
+	}
+
+	go func() {
+		defer cancel()
+		h.readWebSocketCommands(clientCtx, conn, c, discussionUUID, authorID)
+	}()
+
+	for {
+		select {
+		case <-clientCtx.Done():
+			return
+
+		case msg := <-c.outgoing:
+			writeCtx, cancelWrite := context.WithTimeout(clientCtx, 5*time.Second)
+			err := conn.Write(writeCtx, websocket.MessageText, msg)
+			cancelWrite()
+
+			if err != nil {
+				return
+			}
+		}
+	}
+}
+
+func (h *Handler) readWebSocketCommands(ctx context.Context, conn *websocket.Conn, c *client, discussionID uuid.UUID, authorID int64) {
+	for ctx.Err() == nil {
+		kind, payload, err := conn.Read(ctx)
+		if err != nil {
+			return
+		}
+
+		var command discussionWSCommand
+		if kind != websocket.MessageText || json.Unmarshal(payload, &command) != nil {
+			enqueueWebSocketError(c, codes.InvalidArgument, "expected a text frame with a JSON command")
+			continue
+		}
+		if command.Type != "message.create" {
+			enqueueWebSocketError(c, codes.InvalidArgument, "unknown command type")
+			continue
+		}
+
+		if err := h.createWebSocketMessage(ctx, discussionID, authorID, command); err != nil {
+			code := status.Code(err)
+			message := "could not create message"
+			if code == codes.InvalidArgument || code == codes.NotFound {
+				message = status.Convert(err).Message()
+			}
+			enqueueWebSocketError(c, code, message)
+		}
+	}
+}
+
+func (h *Handler) createWebSocketMessage(ctx context.Context, discussionID uuid.UUID, authorID int64, command discussionWSCommand) error {
+	rpcCtx, cancelRPC := context.WithTimeout(ctx, 5*time.Second)
+	response, err := h.client.CreateMessage(rpcCtx, &pb.CreateMessageRequest{
+		DiscussionId:     discussionID.String(),
+		AuthorId:         authorID,
+		Text:             command.Text,
+		ReplyToMessageId: command.ReplyToMessageID,
+	})
+	cancelRPC()
+	if err != nil {
+		return err
+	}
+	saved := response.GetMessage()
+	if saved == nil {
+		return status.Error(codes.Internal, "discussions service returned no saved message")
+	}
+
+	page := toMessagesPage(&pb.ListMessagesResponse{Messages: []*pb.DiscussionMessage{saved}})
+	payload, err := json.Marshal(struct {
+		Type    string      `json:"type"`
+		Message messageItem `json:"message"`
+	}{Type: "message.created", Message: page.Messages[0]})
+	if err != nil {
+		return status.Error(codes.Internal, "could not encode saved message")
+	}
+	h.hub.broadcastMessage(discussionID, payload)
+	return nil
+}
+
+func enqueueWebSocketError(c *client, code codes.Code, message string) {
+	payload, _ := json.Marshal(struct {
+		Type    string `json:"type"`
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}{Type: "error", Code: code.String(), Message: message})
+
+	select {
+	case c.outgoing <- payload:
+	default:
+		c.cancel()
+	}
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request, filmID *int64) {

@@ -21,19 +21,27 @@ type listMessagesUseCase interface {
 	Run(context.Context, usecase.ListMessagesInput) (usecase.ListMessagesOutput, error)
 }
 
-type Handler struct {
-	pb.UnimplementedDiscussionsServiceServer
-	list         listDiscussionsUseCase
-	listMessages listMessagesUseCase
+type createMessageUseCase interface {
+	Run(context.Context, usecase.CreateMessageInput) (domain.Message, error)
 }
 
-func NewHandler(list listDiscussionsUseCase, listMessages listMessagesUseCase) *Handler {
-	return &Handler{list: list,
-		listMessages: listMessages}
+type Handler struct {
+	pb.UnimplementedDiscussionsServiceServer
+	listDiscussions listDiscussionsUseCase
+	listMessages    listMessagesUseCase
+	createMessage   createMessageUseCase
+}
+
+func NewHandler(listDiscussions listDiscussionsUseCase, listMessages listMessagesUseCase, createMessage createMessageUseCase) *Handler {
+	return &Handler{
+		listDiscussions: listDiscussions,
+		listMessages:    listMessages,
+		createMessage:   createMessage,
+	}
 }
 
 func (h *Handler) ListDiscussions(ctx context.Context, req *pb.ListDiscussionsRequest) (*pb.ListDiscussionsResponse, error) {
-	output, err := h.list.Run(ctx, usecase.ListDiscussionsInput{
+	output, err := h.listDiscussions.Run(ctx, usecase.ListDiscussionsInput{
 		FilmID: (*domain.FilmID)(req.FilmId),
 		Limit:  req.Limit,
 		Cursor: req.Cursor,
@@ -82,6 +90,37 @@ func (h *Handler) ListMessages(ctx context.Context, req *pb.ListMessagesRequest)
 		response.Messages = append(response.Messages, toProtoMessage(message))
 	}
 	return response, nil
+}
+
+func (h *Handler) CreateMessage(ctx context.Context, req *pb.CreateMessageRequest) (*pb.CreateMessageResponse, error) {
+	message, err := h.createMessage.Run(ctx, usecase.CreateMessageInput{
+		DiscussionID: domain.DiscussionID(req.GetDiscussionId()),
+		AuthorID:     domain.UserID(req.GetAuthorId()),
+		Text:         req.GetText(),
+		ReplyToID:    (*domain.MessageID)(req.ReplyToMessageId),
+	})
+	if err != nil {
+		return nil, createMessageRPCError(err)
+	}
+	return &pb.CreateMessageResponse{Message: toProtoMessage(message)}, nil
+}
+
+func createMessageRPCError(err error) error {
+	switch {
+	case errors.Is(err, usecase.ErrInvalidDiscussionID),
+		errors.Is(err, usecase.ErrInvalidAuthorID),
+		errors.Is(err, usecase.ErrInvalidReplyToID),
+		errors.Is(err, usecase.ErrEmptyMessageText),
+		errors.Is(err, usecase.ErrInvalidMessageText),
+		errors.Is(err, usecase.ErrMessageTooLong):
+		return status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, repository.ErrDiscussionNotFound):
+		return status.Error(codes.NotFound, repository.ErrDiscussionNotFound.Error())
+	case errors.Is(err, repository.ErrReplyMessageNotFound):
+		return status.Error(codes.NotFound, repository.ErrReplyMessageNotFound.Error())
+	default:
+		return rpcError(err)
+	}
 }
 
 func toProtoMessage(message domain.Message) *pb.DiscussionMessage {

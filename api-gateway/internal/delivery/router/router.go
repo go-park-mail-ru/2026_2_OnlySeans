@@ -113,9 +113,10 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 
 	if h := handlers.Discussions; h != nil {
-		r.HandleFunc("/discussions", h.ListDiscussions).Methods(http.MethodGet)
-		r.HandleFunc("/films/{film_id}/discussions", h.ListFilmDiscussions).Methods(http.MethodGet)
-		r.HandleFunc("/discussions/{discussion_id}/messages", h.ListMessages).Methods(http.MethodGet)
+		r.HandleFunc("/discussions", middleware.WrapMiddlewares(h.ListDiscussions, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/films/{film_id}/discussions", middleware.WrapMiddlewares(h.ListFilmDiscussions, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/discussions/{discussion_id}/messages", middleware.WrapMiddlewares(h.ListMessages, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/discussions/{discussion_id}/ws", middleware.WrapMiddlewares(h.Connect, authenticatedMiddlewares)).Methods(http.MethodGet)
 	}
 
 	r.HandleFunc("/authorised", middleware.WrapMiddlewares(authHandler.Authorised, authenticatedMiddlewares)).Methods(http.MethodGet)

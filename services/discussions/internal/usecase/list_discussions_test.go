@@ -92,3 +92,32 @@ func TestListDiscussionsRecordsBusinessOutcomes(t *testing.T) {
 	require.Contains(t, response.Body.String(), "business_operations_total{operation=\"discussions.listDiscussions\",outcome=\"success\"} 1\n")
 	require.Contains(t, response.Body.String(), "business_operations_total{operation=\"discussions.listDiscussions\",outcome=\"failure\"} 1\n")
 }
+
+func TestListDiscussionsRejectsCursorFromDifferentFilm(t *testing.T) {
+	filmID, otherFilmID := domain.FilmID(7), domain.FilmID(8)
+	createdAt := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	uc := NewListDiscussionsUseCase(listRepositoryStub{
+		filmExists: func(_ context.Context, id domain.FilmID) (bool, error) {
+			require.Equal(t, filmID, id)
+			return true, nil
+		},
+		list: func(_ context.Context, id *domain.FilmID, after *domain.ListPosition, limit int) ([]domain.ListEntry, error) {
+			require.Equal(t, &filmID, id)
+			require.Nil(t, after)
+			require.Equal(t, 2, limit)
+			return []domain.ListEntry{
+				{Position: domain.ListPosition{CreatedAt: createdAt, RowID: 2}},
+				{Position: domain.ListPosition{CreatedAt: createdAt, RowID: 1}},
+			}, nil
+		},
+	}, testutil.DiscardLogger(), metrics.New())
+
+	limit := int32(1)
+	page, err := uc.Run(t.Context(), ListDiscussionsInput{FilmID: &filmID, Limit: &limit})
+	require.NoError(t, err)
+	require.NotNil(t, page.NextCursor)
+	_, err = uc.Run(t.Context(), ListDiscussionsInput{FilmID: &otherFilmID, Cursor: page.NextCursor})
+	require.ErrorIs(t, err, ErrInvalidCursor)
+	_, err = uc.Run(t.Context(), ListDiscussionsInput{Cursor: page.NextCursor})
+	require.ErrorIs(t, err, ErrInvalidCursor)
+}

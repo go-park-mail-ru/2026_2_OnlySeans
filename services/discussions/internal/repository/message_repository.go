@@ -14,4 +14,11 @@ type MessageRepository interface {
 		viewerID *domain.UserID,
 		limit int,
 	) ([]domain.Message, error)
+	CreateMessage(
+		ctx context.Context,
+		discussionID domain.DiscussionID,
+		authorID domain.UserID,
+		text string,
+		replyToID *domain.MessageID,
+	) (domain.Message, error)
 }

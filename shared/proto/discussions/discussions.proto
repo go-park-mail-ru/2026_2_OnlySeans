@@ -9,6 +9,7 @@ import "google/protobuf/timestamp.proto";
 service DiscussionsService {
   rpc ListDiscussions(ListDiscussionsRequest) returns (ListDiscussionsResponse);
   rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+  rpc CreateMessage(CreateMessageRequest) returns (CreateMessageResponse);
 }
 
 message ListDiscussionsRequest {
@@ -74,4 +75,16 @@ message ListMessagesResponse {
   // Messages in ascending ID order.
   repeated DiscussionMessage messages = 1;
   optional int64 next_before_id = 2;
+}
+
+message CreateMessageRequest {
+  string discussion_id = 1;
+  // The gateway derives this from the verified session.
+  int64 author_id = 2;
+  string text = 3;
+  optional int64 reply_to_message_id = 4;
+}
+
+message CreateMessageResponse {
+  DiscussionMessage message = 1;
 }

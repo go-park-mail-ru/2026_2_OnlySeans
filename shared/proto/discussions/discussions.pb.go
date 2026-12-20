@@ -615,6 +615,119 @@ func (x *ListMessagesResponse) GetNextBeforeId() int64 {
 	return 0
 }
 
+type CreateMessageRequest struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	DiscussionId string                 `protobuf:"bytes,1,opt,name=discussion_id,json=discussionId,proto3" json:"discussion_id,omitempty"`
+	// The gateway derives this from the verified session.
+	AuthorId         int64  `protobuf:"varint,2,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	Text             string `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	ReplyToMessageId *int64 `protobuf:"varint,4,opt,name=reply_to_message_id,json=replyToMessageId,proto3,oneof" json:"reply_to_message_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CreateMessageRequest) Reset() {
+	*x = CreateMessageRequest{}
+	mi := &file_shared_proto_discussions_discussions_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateMessageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateMessageRequest) ProtoMessage() {}
+
+func (x *CreateMessageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_discussions_discussions_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateMessageRequest.ProtoReflect.Descriptor instead.
+func (*CreateMessageRequest) Descriptor() ([]byte, []int) {
+	return file_shared_proto_discussions_discussions_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CreateMessageRequest) GetDiscussionId() string {
+	if x != nil {
+		return x.DiscussionId
+	}
+	return ""
+}
+
+func (x *CreateMessageRequest) GetAuthorId() int64 {
+	if x != nil {
+		return x.AuthorId
+	}
+	return 0
+}
+
+func (x *CreateMessageRequest) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *CreateMessageRequest) GetReplyToMessageId() int64 {
+	if x != nil && x.ReplyToMessageId != nil {
+		return *x.ReplyToMessageId
+	}
+	return 0
+}
+
+type CreateMessageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Message       *DiscussionMessage     `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateMessageResponse) Reset() {
+	*x = CreateMessageResponse{}
+	mi := &file_shared_proto_discussions_discussions_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateMessageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateMessageResponse) ProtoMessage() {}
+
+func (x *CreateMessageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shared_proto_discussions_discussions_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateMessageResponse.ProtoReflect.Descriptor instead.
+func (*CreateMessageResponse) Descriptor() ([]byte, []int) {
+	return file_shared_proto_discussions_discussions_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CreateMessageResponse) GetMessage() *DiscussionMessage {
+	if x != nil {
+		return x.Message
+	}
+	return nil
+}
+
 var File_shared_proto_discussions_discussions_proto protoreflect.FileDescriptor
 
 const file_shared_proto_discussions_discussions_proto_rawDesc = "" +
@@ -681,10 +794,19 @@ const file_shared_proto_discussions_discussions_proto_rawDesc = "" +
 	"\x14ListMessagesResponse\x12:\n" +
 	"\bmessages\x18\x01 \x03(\v2\x1e.discussions.DiscussionMessageR\bmessages\x12)\n" +
 	"\x0enext_before_id\x18\x02 \x01(\x03H\x00R\fnextBeforeId\x88\x01\x01B\x11\n" +
-	"\x0f_next_before_id2\xc7\x01\n" +
+	"\x0f_next_before_id\"\xb8\x01\n" +
+	"\x14CreateMessageRequest\x12#\n" +
+	"\rdiscussion_id\x18\x01 \x01(\tR\fdiscussionId\x12\x1b\n" +
+	"\tauthor_id\x18\x02 \x01(\x03R\bauthorId\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\x122\n" +
+	"\x13reply_to_message_id\x18\x04 \x01(\x03H\x00R\x10replyToMessageId\x88\x01\x01B\x16\n" +
+	"\x14_reply_to_message_id\"Q\n" +
+	"\x15CreateMessageResponse\x128\n" +
+	"\amessage\x18\x01 \x01(\v2\x1e.discussions.DiscussionMessageR\amessage2\x9f\x02\n" +
 	"\x12DiscussionsService\x12\\\n" +
 	"\x0fListDiscussions\x12#.discussions.ListDiscussionsRequest\x1a$.discussions.ListDiscussionsResponse\x12S\n" +
-	"\fListMessages\x12 .discussions.ListMessagesRequest\x1a!.discussions.ListMessagesResponseBFZDgithub.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/discussionsb\x06proto3"
+	"\fListMessages\x12 .discussions.ListMessagesRequest\x1a!.discussions.ListMessagesResponse\x12V\n" +
+	"\rCreateMessage\x12!.discussions.CreateMessageRequest\x1a\".discussions.CreateMessageResponseBFZDgithub.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/discussionsb\x06proto3"
 
 var (
 	file_shared_proto_discussions_discussions_proto_rawDescOnce sync.Once
@@ -698,7 +820,7 @@ func file_shared_proto_discussions_discussions_proto_rawDescGZIP() []byte {
 	return file_shared_proto_discussions_discussions_proto_rawDescData
 }
 
-var file_shared_proto_discussions_discussions_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_shared_proto_discussions_discussions_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_shared_proto_discussions_discussions_proto_goTypes = []any{
 	(*ListDiscussionsRequest)(nil),  // 0: discussions.ListDiscussionsRequest
 	(*DiscussionCreator)(nil),       // 1: discussions.DiscussionCreator
@@ -709,27 +831,32 @@ var file_shared_proto_discussions_discussions_proto_goTypes = []any{
 	(*ReplyPreview)(nil),            // 6: discussions.ReplyPreview
 	(*ReactionSummary)(nil),         // 7: discussions.ReactionSummary
 	(*ListMessagesResponse)(nil),    // 8: discussions.ListMessagesResponse
-	(*timestamppb.Timestamp)(nil),   // 9: google.protobuf.Timestamp
+	(*CreateMessageRequest)(nil),    // 9: discussions.CreateMessageRequest
+	(*CreateMessageResponse)(nil),   // 10: discussions.CreateMessageResponse
+	(*timestamppb.Timestamp)(nil),   // 11: google.protobuf.Timestamp
 }
 var file_shared_proto_discussions_discussions_proto_depIdxs = []int32{
-	9,  // 0: discussions.Discussion.created_at:type_name -> google.protobuf.Timestamp
+	11, // 0: discussions.Discussion.created_at:type_name -> google.protobuf.Timestamp
 	1,  // 1: discussions.Discussion.creator:type_name -> discussions.DiscussionCreator
 	2,  // 2: discussions.ListDiscussionsResponse.discussions:type_name -> discussions.Discussion
 	1,  // 3: discussions.DiscussionMessage.author:type_name -> discussions.DiscussionCreator
-	9,  // 4: discussions.DiscussionMessage.created_at:type_name -> google.protobuf.Timestamp
+	11, // 4: discussions.DiscussionMessage.created_at:type_name -> google.protobuf.Timestamp
 	6,  // 5: discussions.DiscussionMessage.reply_to:type_name -> discussions.ReplyPreview
 	7,  // 6: discussions.DiscussionMessage.reactions:type_name -> discussions.ReactionSummary
 	1,  // 7: discussions.ReplyPreview.author:type_name -> discussions.DiscussionCreator
 	5,  // 8: discussions.ListMessagesResponse.messages:type_name -> discussions.DiscussionMessage
-	0,  // 9: discussions.DiscussionsService.ListDiscussions:input_type -> discussions.ListDiscussionsRequest
-	4,  // 10: discussions.DiscussionsService.ListMessages:input_type -> discussions.ListMessagesRequest
-	3,  // 11: discussions.DiscussionsService.ListDiscussions:output_type -> discussions.ListDiscussionsResponse
-	8,  // 12: discussions.DiscussionsService.ListMessages:output_type -> discussions.ListMessagesResponse
-	11, // [11:13] is the sub-list for method output_type
-	9,  // [9:11] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	5,  // 9: discussions.CreateMessageResponse.message:type_name -> discussions.DiscussionMessage
+	0,  // 10: discussions.DiscussionsService.ListDiscussions:input_type -> discussions.ListDiscussionsRequest
+	4,  // 11: discussions.DiscussionsService.ListMessages:input_type -> discussions.ListMessagesRequest
+	9,  // 12: discussions.DiscussionsService.CreateMessage:input_type -> discussions.CreateMessageRequest
+	3,  // 13: discussions.DiscussionsService.ListDiscussions:output_type -> discussions.ListDiscussionsResponse
+	8,  // 14: discussions.DiscussionsService.ListMessages:output_type -> discussions.ListMessagesResponse
+	10, // 15: discussions.DiscussionsService.CreateMessage:output_type -> discussions.CreateMessageResponse
+	13, // [13:16] is the sub-list for method output_type
+	10, // [10:13] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_shared_proto_discussions_discussions_proto_init() }
@@ -745,13 +872,14 @@ func file_shared_proto_discussions_discussions_proto_init() {
 	file_shared_proto_discussions_discussions_proto_msgTypes[5].OneofWrappers = []any{}
 	file_shared_proto_discussions_discussions_proto_msgTypes[6].OneofWrappers = []any{}
 	file_shared_proto_discussions_discussions_proto_msgTypes[8].OneofWrappers = []any{}
+	file_shared_proto_discussions_discussions_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shared_proto_discussions_discussions_proto_rawDesc), len(file_shared_proto_discussions_discussions_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
