@@ -8,6 +8,8 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/mailru/easyjson"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
@@ -36,6 +38,13 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, destination any) error {
 		}
 
 		return ErrInvalidBody
+	}
+
+	if unmarshaler, ok := destination.(easyjson.Unmarshaler); ok {
+		if err := easyjson.Unmarshal(raw, unmarshaler); err != nil {
+			return fmt.Errorf("%w: %v", ErrInvalidBody, err)
+		}
+		return nil
 	}
 
 	valueDecoder := json.NewDecoder(bytes.NewReader(raw))

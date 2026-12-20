@@ -1,5 +1,7 @@
 package films
 
+//go:generate go run github.com/mailru/easyjson/easyjson response.go
+
 import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/filmdto"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
@@ -8,6 +10,7 @@ import (
 type genreResponseDTO = filmdto.GenreResponseDTO
 type filmResponseDTO = filmdto.FilmResponseDTO
 
+//easyjson:json
 type filmCardResponseDTO struct {
 	ID          int64              `json:"id"`
 	Title       string             `json:"title"`
@@ -16,6 +19,7 @@ type filmCardResponseDTO struct {
 	Genres      []genreResponseDTO `json:"genres"`
 }
 
+//easyjson:json
 type collectionResponseDTO struct {
 	ID          int64   `json:"id"`
 	Title       string  `json:"title"`
@@ -24,6 +28,7 @@ type collectionResponseDTO struct {
 	CoverURL    *string `json:"cover_url,omitempty"`
 }
 
+//easyjson:json
 type collectionWithFilmsResponseDTO struct {
 	ID          int64                 `json:"id"`
 	Title       string                `json:"title"`
@@ -33,10 +38,12 @@ type collectionWithFilmsResponseDTO struct {
 	Films       []filmCardResponseDTO `json:"films"`
 }
 
+//easyjson:json
 type similarFilmsResponse struct {
 	Films []filmResponseDTO `json:"films"`
 }
 
+//easyjson:json
 type createFilmResponse struct {
 	ID int64 `json:"id"`
 }

@@ -1,5 +1,7 @@
 package library
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields handler.go
+
 import (
 	"context"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/premiere"
@@ -71,9 +73,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) SetSaved(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Saved *bool `json:"saved"`
-	}
+	var body saveFilmRequest
 
 	if err := httprequest.DecodeJSON(w, r, &body); err != nil {
 		h.fail(r.Context(), w, err)
@@ -94,6 +94,12 @@ func (h *Handler) SetSaved(w http.ResponseWriter, r *http.Request) {
 	h.Get(w, r)
 }
 
+//easyjson:json
+type saveFilmRequest struct {
+	Saved *bool `json:"saved"`
+}
+
+//easyjson:json
 type libraryResponse struct {
 	Favorite   []int64 `json:"favorite"`
 	WatchLater []int64 `json:"watchlater"`

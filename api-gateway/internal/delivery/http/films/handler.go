@@ -1,5 +1,7 @@
 package films
 
+//go:generate go run github.com/mailru/easyjson/easyjson handler.go
+
 import (
 	"context"
 	"crypto/rand"
@@ -15,6 +17,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/jsoncodec"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/gorilla/mux"
 )
@@ -99,6 +102,7 @@ func NewHandler(client catalogclient.CatalogClient, appLogger logger.Logger) (*H
 	}, nil
 }
 
+//easyjson:json
 type filmsPage struct {
 	Films  []filmCardResponseDTO `json:"films"`
 	Total  int64                 `json:"total"`
@@ -106,6 +110,7 @@ type filmsPage struct {
 	Offset int                   `json:"offset"`
 }
 
+//easyjson:json
 type detailedFilmsPage struct {
 	Films  []filmResponseDTO `json:"films"`
 	Total  int64             `json:"total"`
@@ -113,10 +118,12 @@ type detailedFilmsPage struct {
 	Offset int               `json:"offset"`
 }
 
+//easyjson:json
 type filmResponse struct {
 	Film filmResponseDTO `json:"film"`
 }
 
+//easyjson:json
 type collectionsPage struct {
 	Collections []collectionResponseDTO `json:"collections"`
 	Total       int64                   `json:"total"`
@@ -124,6 +131,7 @@ type collectionsPage struct {
 	Offset      int                     `json:"offset"`
 }
 
+//easyjson:json
 type collectionPage struct {
 	Collection collectionWithFilmsResponseDTO `json:"collection"`
 	Total      int64                          `json:"total"`
@@ -427,5 +435,5 @@ func (h *Handler) GetFilmJSON(ctx context.Context, filmID int64) (json.RawMessag
 		return nil, err
 	}
 
-	return json.Marshal(toFilmResponseDTO(result.GetFilm()))
+	return jsoncodec.Marshal(toFilmResponseDTO(result.GetFilm()))
 }

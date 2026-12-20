@@ -1,5 +1,7 @@
 package releases
 
+//go:generate go run github.com/mailru/easyjson/easyjson handler.go
+
 import (
 	"encoding/json"
 	"net/http"
@@ -212,12 +214,7 @@ func (h *Handler) writeReleases(w http.ResponseWriter, r *http.Request, data *pb
 	}
 
 	w.Header().Set("Cache-Control", "no-store")
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, struct {
-		Items  []releaseDTO `json:"items"`
-		Total  int64        `json:"total"`
-		Limit  int32        `json:"limit"`
-		Offset int32        `json:"offset"`
-	}{
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, releasePageResponse{
 		Items:  items,
 		Total:  data.GetTotal(),
 		Limit:  limit,
@@ -225,6 +222,15 @@ func (h *Handler) writeReleases(w http.ResponseWriter, r *http.Request, data *pb
 	}, h.appLogger)
 }
 
+//easyjson:json
+type releasePageResponse struct {
+	Items  []releaseDTO `json:"items"`
+	Total  int64        `json:"total"`
+	Limit  int32        `json:"limit"`
+	Offset int32        `json:"offset"`
+}
+
+//easyjson:json
 type releaseDTO struct {
 	FilmID             int64                   `json:"film_id"`
 	WorldPremiereDate  *string                 `json:"world_premiere_date"`

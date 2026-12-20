@@ -1,5 +1,7 @@
 package user
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields password.go
+
 import (
 	"context"
 	"net/http"
@@ -13,6 +15,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 )
 
+//easyjson:json
 type changePasswordRequest struct {
 	CurrentPassword string `json:"current_password"`
 	NewPassword     string `json:"new_password"`

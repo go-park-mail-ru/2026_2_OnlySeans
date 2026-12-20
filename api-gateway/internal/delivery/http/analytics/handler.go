@@ -1,5 +1,7 @@
 package analytics
 
+//go:generate go run github.com/mailru/easyjson/easyjson handler.go
+
 import (
 	"errors"
 	"fmt"
@@ -25,6 +27,7 @@ func NewHandler(client catalogclient.CatalogClient, appLogger logger.Logger) *Ha
 	return &Handler{client: client, appLogger: appLogger}
 }
 
+//easyjson:json
 type genreOpenStatResponse struct {
 	GenreID   int64  `json:"genre_id"`
 	Name      string `json:"name"`
@@ -32,10 +35,12 @@ type genreOpenStatResponse struct {
 	OpenCount int64  `json:"open_count"`
 }
 
+//easyjson:json
 type topGenresResponse struct {
 	Genres []genreOpenStatResponse `json:"genres"`
 }
 
+//easyjson:json
 type ageGroupOpenStatResponse struct {
 	AgeGroup       string  `json:"age_group"`
 	GenreOpenCount int64   `json:"genre_open_count"`
@@ -43,6 +48,7 @@ type ageGroupOpenStatResponse struct {
 	Share          float64 `json:"share"`
 }
 
+//easyjson:json
 type genreAgeResponse struct {
 	GenreSlug string                     `json:"genre_slug"`
 	AgeGroups []ageGroupOpenStatResponse `json:"age_groups"`

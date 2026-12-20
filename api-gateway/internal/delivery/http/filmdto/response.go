@@ -1,13 +1,17 @@
 package filmdto
 
+//go:generate go run github.com/mailru/easyjson/easyjson response.go
+
 import pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 
+//easyjson:json
 type GenreResponseDTO struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
 	Slug string `json:"slug"`
 }
 
+//easyjson:json
 type FilmResponseDTO struct {
 	ID            int64              `json:"id"`
 	Title         string             `json:"title"`

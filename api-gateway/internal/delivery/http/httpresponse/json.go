@@ -1,10 +1,12 @@
 package httpresponse
 
+//go:generate go run github.com/mailru/easyjson/easyjson json.go
+
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/jsoncodec"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
@@ -20,11 +22,11 @@ func WriteJSON(w http.ResponseWriter, status int, body any, appLogger logger.Log
 }
 
 func WriteJSONContext(ctx context.Context, w http.ResponseWriter, status int, body any, appLogger logger.Logger) {
-	data, err := json.Marshal(body)
+	data, err := jsoncodec.Marshal(body)
 	if err != nil {
 		logError(ctx, appLogger, "encode response failed", err)
 		status = http.StatusInternalServerError
-		data, _ = json.Marshal(ErrorResponse{Error: InternalErrorMessage})
+		data, _ = jsoncodec.Marshal(ErrorResponse{Error: InternalErrorMessage})
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)

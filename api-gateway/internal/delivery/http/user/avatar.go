@@ -1,5 +1,7 @@
 package user
 
+//go:generate go run github.com/mailru/easyjson/easyjson avatar.go
+
 import (
 	"errors"
 	"io"
