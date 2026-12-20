@@ -103,6 +103,7 @@ func (h *Handler) ReplyToThread(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		h.events.publish(nil, socketEvent{Type: "reply", ThreadID: strconv.FormatInt(post.ThreadId, decimalBase), MessageID: strconv.FormatInt(result.GetId(), decimalBase)})
 	}
+
 	h.writeCreatedID(w, r, result, err)
 }
 
@@ -128,10 +129,12 @@ func (h *Handler) ToggleMessageReaction(w http.ResponseWriter, r *http.Request) 
 	}
 
 	target.Emoji = body.Emoji
+
 	_, err := h.client.ToggleReaction(r.Context(), target)
 	if err == nil {
 		h.events.publish(nil, socketEvent{Type: "reaction", MessageID: mux.Vars(r)[MessagePathParam]})
 	}
+
 	h.writeMutationResult(w, r, err)
 }
 
@@ -145,6 +148,7 @@ func (h *Handler) DeleteMessage(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		h.events.publish(nil, socketEvent{Type: "delete", MessageID: mux.Vars(r)[MessagePathParam]})
 	}
+
 	h.writeMutationResult(w, r, err)
 }
 
@@ -172,6 +176,7 @@ func (h *Handler) EditMessage(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		h.events.publish(nil, socketEvent{Type: "edit", MessageID: mux.Vars(r)[MessagePathParam]})
 	}
+
 	h.writeMutationResult(w, r, err)
 }
 

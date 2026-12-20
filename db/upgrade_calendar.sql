@@ -294,5 +294,26 @@ SELECT pg_temp.apply_calendar_migration(42, 'services/catalog/db/migrations/0000
 COMMIT;
 
 SELECT pg_temp.apply_calendar_migration(43, 'services/user/db/migrations/000043_profile_privacy.up.sql');
-SELECT pg_temp.apply_calendar_migration(44, 'db/migrations/000044_discussions.up.sql');
+-- A restored database may already have discussions but no migration journal.
+SELECT pg_temp.apply_calendar_migration(
+    44, 'db/migrations/000044_discussions.up.sql',
+    to_regclass(format('%I.discussion_photo', current_schema())) IS NOT NULL
+    AND to_regclass(format('%I.discussion_reaction', current_schema())) IS NOT NULL
+    AND to_regclass(format('%I.discussion_like', current_schema())) IS NOT NULL
+    AND to_regclass(format('%I.discussion_film_idx', current_schema())) IS NOT NULL
+    AND to_regclass(format('%I.discussion_visible_idx', current_schema())) IS NOT NULL
+    AND EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'film_discussion' AND column_name = 'topic'
+    )
+    AND EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = current_schema() AND table_name = 'discussion_message' AND column_name = 'quote_id'
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conrelid = to_regclass(format('%I.film_discussion', current_schema()))
+          AND conname = 'film_discussion_film_id_key'
+    )
+);
 SELECT pg_advisory_unlock(2026020019);

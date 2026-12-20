@@ -48,6 +48,7 @@ func (w *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 		w.status = http.StatusSwitchingProtocols
 		w.wroteHeader = true
 	}
+
 	return conn, rw, err
 }
 

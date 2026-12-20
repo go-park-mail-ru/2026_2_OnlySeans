@@ -9,9 +9,10 @@ import (
 	"sync"
 	"time"
 
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	"github.com/gorilla/websocket"
 	"google.golang.org/grpc/status"
+
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 )
 
 type socketCommand struct {
@@ -46,10 +47,13 @@ type subscriptions struct {
 func (s *subscriptions) subscribe(p *subscriber) func() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
 	if s.peers == nil {
 		s.peers = make(map[*subscriber]struct{})
 	}
+
 	s.peers[p] = struct{}{}
+
 	return func() { s.mu.Lock(); delete(s.peers, p); s.mu.Unlock() }
 }
 
@@ -57,10 +61,12 @@ func (s *subscriptions) subscribe(p *subscriber) func() {
 func (s *subscriptions) publish(sender *subscriber, event socketEvent) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
 	for p := range s.peers {
 		if p == sender {
 			continue
 		}
+
 		select {
 		case p.out <- event:
 		default:
@@ -76,30 +82,38 @@ func (h *Handler) Socket(user func(*http.Request) int64) http.HandlerFunc {
 			http.Error(w, "websocket required", http.StatusUpgradeRequired)
 			return
 		}
+
 		upgrader := websocket.Upgrader{CheckOrigin: func(req *http.Request) bool {
 			origin := req.Header.Get("Origin")
 			u, err := url.Parse(origin)
+
 			return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.User == nil && u.Host != "" &&
 				(u.Host == req.Host || origin == w.Header().Get("Access-Control-Allow-Origin"))
 		}}
+
 		c, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
 			return
 		}
-		defer c.Close()
+		defer func() { _ = c.Close() }()
+
 		h.serveSocket(c, r, user)
 	}
 }
 
 func (h *Handler) serveSocket(c *websocket.Conn, r *http.Request, user func(*http.Request) int64) {
 	c.SetReadLimit(maxPostBytes)
+
 	p := &subscriber{out: make(chan socketEvent, 32), done: make(chan struct{})}
 	defer h.events.subscribe(p)()
+
 	ctx, cancel := context.WithCancel(r.Context())
+
 	defer cancel()
 	go func() {
 		defer cancel()
-		defer c.Close()
+		defer func() { _ = c.Close() }()
+
 		for {
 			select {
 			case <-ctx.Done():
@@ -113,15 +127,18 @@ func (h *Handler) serveSocket(c *websocket.Conn, r *http.Request, user func(*htt
 			}
 		}
 	}()
+
 	for {
 		if c.SetReadDeadline(time.Now().Add(75*time.Second)) != nil {
 			return
 		}
+
 		_, raw, err := c.ReadMessage()
 		if err != nil {
 			return
 		}
 		var cmd socketCommand
+
 		reply := socketEvent{Type: "result", Status: http.StatusBadRequest}
 		if json.Unmarshal(raw, &cmd) == nil {
 			if cmd.Type == "ping" {
@@ -129,6 +146,7 @@ func (h *Handler) serveSocket(c *websocket.Conn, r *http.Request, user func(*htt
 			} else if cmd.RequestID != "" && len(cmd.RequestID) <= 64 {
 				reply.RequestID = cmd.RequestID
 				call, stop := context.WithTimeout(ctx, 8*time.Second)
+
 				userID := user(r.WithContext(call))
 				if cmd.Type == "reply" {
 					reply.Status, reply.MessageID = h.replySocket(call, userID, cmd)
@@ -140,12 +158,15 @@ func (h *Handler) serveSocket(c *websocket.Conn, r *http.Request, user func(*htt
 				} else {
 					reply.Status = http.StatusRequestEntityTooLarge
 				}
+
 				stop()
+
 				if reply.Status == http.StatusNoContent {
 					h.events.publish(p, socketEvent{Type: cmd.Type, MessageID: cmd.MessageID})
 				}
 			}
 		}
+
 		select {
 		case p.out <- reply:
 		case <-ctx.Done():
@@ -158,17 +179,21 @@ func (h *Handler) applyCommand(ctx context.Context, userID int64, cmd socketComm
 	if userID <= 0 {
 		return http.StatusUnauthorized
 	}
+
 	id := parseOptionalID(cmd.MessageID)
 	if id <= 0 {
 		return http.StatusBadRequest
 	}
+
 	target := &pb.DiscussionTarget{Id: id, UserId: userID}
 	var err error
+
 	switch cmd.Type {
 	case "edit":
 		if cmd.Text == nil {
 			return http.StatusBadRequest
 		}
+
 		_, err = h.client.EditMessage(ctx, &pb.DiscussionEdit{Id: id, UserId: userID, Text: *cmd.Text})
 	case "delete":
 		_, err = h.client.DeleteMessage(ctx, target)
@@ -178,9 +203,11 @@ func (h *Handler) applyCommand(ctx context.Context, userID int64, cmd socketComm
 	default:
 		return http.StatusBadRequest
 	}
+
 	if err == nil {
 		return http.StatusNoContent
 	}
+
 	return socketError(err)
 }
 
@@ -188,6 +215,7 @@ func socketError(err error) int {
 	if code, ok := clientErrors[status.Code(err)]; ok {
 		return code
 	}
+
 	return http.StatusInternalServerError
 }
 
@@ -195,17 +223,21 @@ func (h *Handler) replySocket(ctx context.Context, userID int64, cmd socketComma
 	if userID <= 0 {
 		return http.StatusUnauthorized, ""
 	}
+
 	threadID, quoteID := parseOptionalID(cmd.ThreadID), parseOptionalID(cmd.QuoteID)
 	if threadID <= 0 || quoteID < 0 {
 		return http.StatusBadRequest, ""
 	}
+
 	post := &pb.DiscussionPost{UserId: userID, ThreadId: threadID, QuoteId: quoteID, Images: cmd.Images}
 	if cmd.Text != nil {
 		post.Text = *cmd.Text
 	}
+
 	result, err := h.client.Reply(ctx, post)
 	if err != nil {
 		return socketError(err), ""
 	}
+
 	return http.StatusCreated, strconv.FormatInt(result.GetId(), decimalBase)
 }

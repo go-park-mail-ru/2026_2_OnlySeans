@@ -99,10 +99,12 @@ func (m *AuthMiddleware) SocketUserID(r *http.Request) int64 {
 	if len(cookies) == 0 {
 		return 0
 	}
+
 	session, err := m.authClient.CheckSession(r.Context(), cookies[0].Value)
 	if err != nil {
 		return 0
 	}
+
 	return session.UserID
 }
 

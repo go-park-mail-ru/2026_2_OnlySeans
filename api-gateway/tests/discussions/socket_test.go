@@ -4,14 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/stretchr/testify/require"
 	"golang.org/x/net/websocket"
@@ -35,6 +36,7 @@ func (a *socketAuth) CheckSession(_ context.Context, id string) (authclient.Sess
 	if id != "test" || a.revoked.Load() {
 		return authclient.SessionInfo{}, authclient.ErrSessionNotFound
 	}
+
 	return authclient.SessionInfo{UserID: 7}, nil
 }
 
@@ -44,6 +46,7 @@ func (socketStub) Reply(_ context.Context, p *pb.DiscussionPost, _ ...grpc.CallO
 	if p.ThreadId != 9 || p.UserId != 7 || p.QuoteId != 33 || p.Text != "Ответ" || len(p.Images) != 1 || !bytes.Equal(p.Images[0], bytes.Repeat([]byte{1}, 128<<10)) {
 		return nil, status.Error(codes.InvalidArgument, "unexpected reply")
 	}
+
 	return &pb.DiscussionID{Id: 34}, nil
 }
 
@@ -51,19 +54,23 @@ func (s socketStub) DeleteMessage(ctx context.Context, p *pb.DiscussionTarget, o
 	if p.Id == 33 && p.UserId == 7 {
 		return &pb.DiscussionID{Id: p.Id}, nil
 	}
+
 	return s.stub.DeleteMessage(ctx, p, opts...)
 }
 
 func socketServer(t *testing.T, sessions *socketAuth) *httptest.Server {
 	t.Helper()
+
 	l := testutil.DiscardLogger()
 	handler, err := router.NewRouter(router.Handlers{
 		Auth:        auth.NewAuthHandler(nil, nil, l),
 		Discussions: discussions.NewHandler(socketStub{}, l),
 	}, middleware.NewAuthMiddleware(sessions, nil, l), nil, l)
 	require.NoError(t, err)
+
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
+
 	return server
 }
 
@@ -73,16 +80,20 @@ func TestDiscussionSocket(t *testing.T) {
 	endpoint := "ws" + strings.TrimPrefix(server.URL, "http") + "/discussions/ws"
 	_, err := websocket.Dial(endpoint, "", "https://other.invalid")
 	require.Error(t, err)
+
 	dial := func(authenticated bool) *websocket.Conn {
 		cfg, err := websocket.NewConfig(endpoint, server.URL)
 		require.NoError(t, err)
+
 		if authenticated {
 			cfg.Header = http.Header{"Cookie": {"session_id=test"}}
 		}
+
 		c, err := websocket.DialConfig(cfg)
 		require.NoError(t, err)
 		t.Cleanup(func() { _ = c.Close() })
 		require.NoError(t, c.SetDeadline(time.Now().Add(5*time.Second)))
+
 		return c
 	}
 	guest, author := dial(false), dial(true)
@@ -100,9 +111,12 @@ func TestDiscussionSocket(t *testing.T) {
 	const del = `{"type":"delete","messageId":"33","requestId":"x"}`
 	const denied = `{"type":"result","status":401,"requestId":"x"}`
 	const ok = `{"type":"result","status":204,"requestId":"x"}`
+
 	send(guest, del, denied)
+
 	image := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{1}, 128<<10))
 	const begin = `{"type":"reply","requestId":"x","threadId":"9","quoteId":"33","text":"Ответ","images":["`
+
 	send(guest, `{"type":"reply","threadId":"9","text":"Ответ","requestId":"x"}`, denied)
 	send(author, `{"type":"reply","threadId":"0","requestId":"x"}`, `{"type":"result","status":400,"requestId":"x"}`)
 	send(author, begin+image+`"]}`, `{"type":"result","status":201,"requestId":"x","messageId":"34"}`)

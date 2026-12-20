@@ -16,16 +16,19 @@ import (
 // checks that decoding a second response replaces, rather than appends, lists.
 func CheckJSON(t *testing.T, strict bool, models ...any) {
 	t.Helper()
+
 	for _, model := range models {
 		typ := reflect.TypeOf(model)
 		t.Run(typ.Name(), func(t *testing.T) {
 			target := reflect.New(typ).Interface()
+
 			err := jsoncodec.Unmarshal([]byte(`{"unexpected":{"items":[1,2]}}`), target)
 			if strict {
 				require.Error(t, err)
 			} else {
 				require.NoError(t, err)
 			}
+
 			require.Error(t, jsoncodec.Unmarshal([]byte(`{"broken":`), target))
 			require.NoError(t, jsoncodec.Unmarshal([]byte("null"), target))
 
@@ -35,17 +38,21 @@ func CheckJSON(t *testing.T, strict bool, models ...any) {
 				fields[i] = typ.Field(i)
 				require.True(t, fields[i].IsExported(), "test private embedded fields with explicit JSON fixtures")
 			}
+
 			plain := reflect.StructOf(fields)
+
 			for _, size := range []int{-1, 0, 2} {
 				value := reflect.New(typ).Elem()
 				if size >= 0 {
 					fillJSON(t, value, size, 1)
 				}
+
 				want, err := json.Marshal(value.Convert(plain).Interface())
 				require.NoError(t, err)
 				got, err := jsoncodec.Marshal(value.Interface())
 				require.NoError(t, err)
 				require.JSONEq(t, string(want), string(got))
+
 				decoded := reflect.New(typ).Interface()
 				require.NoError(t, jsoncodec.Unmarshal(want, decoded))
 				first, err := json.Marshal(decoded)
@@ -55,6 +62,7 @@ func CheckJSON(t *testing.T, strict bool, models ...any) {
 				encoded, err := json.Marshal(decoded)
 				require.NoError(t, err)
 				require.JSONEq(t, string(want), string(encoded))
+
 				if size == 2 {
 					require.Equal(t, value.Interface(), reflect.ValueOf(decoded).Elem().Interface())
 				}
@@ -73,6 +81,7 @@ func fillJSON(t *testing.T, v reflect.Value, size, seed int) {
 		v.SetBytes([]byte(`{"id":42}`))
 		return
 	}
+
 	switch v.Kind() {
 	case reflect.Pointer:
 		v.Set(reflect.New(v.Type().Elem()))
@@ -85,6 +94,7 @@ func fillJSON(t *testing.T, v reflect.Value, size, seed int) {
 		}
 	case reflect.Slice:
 		v.Set(reflect.MakeSlice(v.Type(), size, size))
+
 		for i := 0; i < size; i++ {
 			fillJSON(t, v.Index(i), size, seed+i)
 		}

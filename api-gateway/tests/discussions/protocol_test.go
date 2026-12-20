@@ -29,8 +29,11 @@ func TestSocketRecoversAfterRejectedCommands(t *testing.T) {
 	cfg.Header.Set("Cookie", "session_id=test")
 	c, err := websocket.DialConfig(cfg)
 	require.NoError(t, err)
-	defer c.Close()
+
+	defer func() { _ = c.Close() }()
+
 	require.NoError(t, c.SetDeadline(time.Now().Add(5*time.Second)))
+
 	for _, tc := range []struct{ payload, expected string }{
 		{`{`, `{"type":"result","status":400}`},
 		{`{"type":"delete","messageId":"33"}`, `{"type":"result","status":400}`},
@@ -50,6 +53,7 @@ func TestSocketRecoversAfterRejectedCommands(t *testing.T) {
 
 func TestPublicRouteErrors(t *testing.T) {
 	handler := newDiscussionRouter(t, &pageClient{})
+
 	for path, code := range map[string]int{
 		"/discussions/ws":                  http.StatusUpgradeRequired,
 		"/discussions?filmId=-1":           http.StatusBadRequest,
@@ -70,6 +74,7 @@ func (bridgeClient) Reply(_ context.Context, p *pb.DiscussionPost, _ ...grpc.Cal
 	if p.ThreadId != 9 || p.UserId != 7 || p.Text != "Ответ" || p.QuoteId != 33 {
 		return nil, status.Error(codes.NotFound, "quote not found")
 	}
+
 	return &pb.DiscussionID{Id: 34}, nil
 }
 
@@ -77,6 +82,7 @@ func (bridgeClient) ToggleLike(_ context.Context, p *pb.DiscussionTarget, _ ...g
 	if p.Id != 9 || p.UserId != 7 {
 		return nil, status.Error(codes.PermissionDenied, "forbidden")
 	}
+
 	return &pb.DiscussionID{Id: 9}, nil
 }
 
@@ -85,11 +91,15 @@ func TestHTTPWritesNotifySocket(t *testing.T) {
 	l := testutil.DiscardLogger()
 	handler, err := router.NewRouter(router.Handlers{Auth: auth.NewAuthHandler(nil, nil, l), Discussions: h}, middleware.NewAuthMiddleware(&socketAuth{}, nil, l), nil, l)
 	require.NoError(t, err)
+
 	server := httptest.NewServer(handler)
 	defer server.Close()
+
 	guest, err := websocket.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/discussions/ws", "", server.URL)
 	require.NoError(t, err)
-	defer guest.Close()
+
+	defer func() { _ = guest.Close() }()
+
 	require.NoError(t, guest.SetDeadline(time.Now().Add(5*time.Second)))
 	// The pong confirms that the subscriber is registered before the HTTP request.
 	require.NoError(t, websocket.Message.Send(guest, `{"type":"ping"}`))
@@ -114,12 +124,15 @@ func TestHTTPWritesNotifySocket(t *testing.T) {
 		r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set("Cookie", "session_id=test")
+
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, r)
 		require.Equal(t, tc.code, w.Code, tc.path)
+
 		if tc.code == 201 {
 			require.JSONEq(t, `{"id":"34"}`, w.Body.String())
 		}
+
 		if tc.event != "" {
 			require.NoError(t, websocket.Message.Receive(guest, &got))
 			require.JSONEq(t, tc.event, got)
