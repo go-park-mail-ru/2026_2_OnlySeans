@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -14,6 +15,26 @@ import (
 )
 
 const (
+	filmLocationBackend = "postgres"
+
+	filmLocationListForFilmOperation = "film_location.list_for_film"
+	filmLocationListMapOperation     = "film_location.list_map"
+	filmLocationCreateOperation      = "film_location.create"
+	filmLocationUpdateOperation      = "film_location.update"
+	filmLocationDeleteOperation      = "film_location.delete"
+
+	filmLocationStageList           = "list"
+	filmLocationStageCheckFilm      = "check_film"
+	filmLocationStageScan           = "scan_rows"
+	filmLocationStageIterate        = "iterate_rows"
+	filmLocationStageBegin          = "begin"
+	filmLocationStageInsert         = "insert"
+	filmLocationStageUpdate         = "update"
+	filmLocationStageWritePhotos    = "write_photos"
+	filmLocationStageReadAfterWrite = "read_after_write"
+	filmLocationStageCommit         = "commit"
+	filmLocationStageDelete         = "delete"
+
 	filmLocationFilmFK = "film_location_film_id_fkey"
 
 	filmLocationColumns = `id, film_id, name, kind, description, COALESCE(address, ''),
@@ -90,20 +111,20 @@ func NewFilmLocationRepo(db *sql.DB, appLogger logger.Logger) (*FilmLocationRepo
 }
 
 func (r *FilmLocationRepo) ListFilmLocations(ctx context.Context, filmID domain.FilmID) (_ []domain.FilmLocation, operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "film_location.list_for_film", map[string]any{
+	operation := r.operations.Start(ctx, filmLocationBackend, filmLocationListForFilmOperation, map[string]any{
 		"film_id": filmID,
 	})
 	defer func() { operation.Finish(operationErr) }()
 
-	operation.Stage = "list"
+	operation.Stage = filmLocationStageList
 
-	locations, err := r.queryFilmLocations(ctx, listFilmLocationsQuery, filmID)
+	locations, err := r.queryFilmLocations(ctx, operation, listFilmLocationsQuery, filmID)
 	if err != nil {
 		return nil, err
 	}
 
 	if len(locations) == 0 {
-		operation.Stage = "check_film"
+		operation.Stage = filmLocationStageCheckFilm
 
 		var exists bool
 		if err := r.db.QueryRowContext(ctx, filmExistsQuery, filmID).Scan(&exists); err != nil {
@@ -116,22 +137,38 @@ func (r *FilmLocationRepo) ListFilmLocations(ctx context.Context, filmID domain.
 		}
 	}
 
+	r.logger.InfoContext(ctx, "film locations loaded", map[string]any{
+		"film_id":        filmID,
+		"location_count": len(locations),
+	})
+
 	return locations, nil
 }
 
 func (r *FilmLocationRepo) ListMapAllLocations(ctx context.Context, limit int32, offset int64) (_ []domain.FilmLocation, operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "film_location.list_map", map[string]any{
+	operation := r.operations.Start(ctx, filmLocationBackend, filmLocationListMapOperation, map[string]any{
 		"limit":  limit,
 		"offset": offset,
 	})
 	defer func() { operation.Finish(operationErr) }()
 
-	operation.Stage = "list"
+	operation.Stage = filmLocationStageList
 
-	return r.queryFilmLocations(ctx, listMapAllLocationsQuery, limit, offset)
+	locations, err := r.queryFilmLocations(ctx, operation, listMapAllLocationsQuery, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	r.logger.InfoContext(ctx, "map film locations loaded", map[string]any{
+		"limit":          limit,
+		"offset":         offset,
+		"location_count": len(locations),
+	})
+
+	return locations, nil
 }
 
-func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, query string, args ...any) ([]domain.FilmLocation, error) {
+func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, operation *storage.Operation, query string, args ...any) ([]domain.FilmLocation, error) {
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
@@ -147,7 +184,7 @@ func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, query string,
 				fields["error"] = "postgres error: SQLSTATE " + pgErr.Code
 			}
 
-			r.logger.DebugContext(ctx, "close film location rows failed", fields)
+			r.logger.WarnContext(ctx, "close film location rows failed", fields)
 		}
 	}()
 
@@ -156,6 +193,7 @@ func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, query string,
 	for rows.Next() {
 		location, err := scanFilmLocation(rows)
 		if err != nil {
+			operation.Stage = filmLocationStageScan
 			return nil, err
 		}
 
@@ -163,6 +201,12 @@ func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, query string,
 	}
 
 	if err := rows.Err(); err != nil {
+		operation.Stage = filmLocationStageIterate
+
+		r.logger.ErrorContext(ctx, "iterate film location rows failed", map[string]any{
+			"rows_read": len(locations),
+		})
+
 		return nil, err
 	}
 
@@ -170,21 +214,21 @@ func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, query string,
 }
 
 func (r *FilmLocationRepo) CreateFilmLocation(ctx context.Context, location domain.FilmLocation) (_ *domain.FilmLocation, operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "film_location.create", map[string]any{
+	operation := r.operations.Start(ctx, filmLocationBackend, filmLocationCreateOperation, map[string]any{
 		"film_id": location.FilmID,
 	})
 	defer func() { operation.Finish(operationErr) }()
 
-	operation.Stage = "begin"
+	operation.Stage = filmLocationStageBegin
 
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	defer func() { _ = tx.Rollback() }()
+	defer r.rollbackFilmLocationWrite(ctx, tx)
 
-	operation.Stage = "insert"
+	operation.Stage = filmLocationStageInsert
 	latitude, longitude := filmLocationCoordinateArgs(location.Coordinates)
 	var id int64
 	err = tx.QueryRowContext(ctx, createFilmLocationQuery, location.FilmID, location.Name, location.Kind,
@@ -206,32 +250,43 @@ func (r *FilmLocationRepo) CreateFilmLocation(ctx context.Context, location doma
 		photos = []string{location.PhotoURL}
 	}
 
-	operation.Stage = "write_photos"
+	operation.Stage = filmLocationStageWritePhotos
 
 	if err := insertFilmLocationPhotos(ctx, tx, id, photos); err != nil {
 		return nil, err
 	}
 
-	return finishFilmLocationWrite(ctx, tx, id, operation)
+	saved, err := finishFilmLocationWrite(ctx, tx, id, operation)
+	if err != nil {
+		return nil, err
+	}
+
+	r.logger.InfoContext(ctx, "film location created", map[string]any{
+		"film_id":     saved.FilmID,
+		"location_id": saved.ID,
+		"photo_count": len(saved.PhotoURLs),
+	})
+
+	return saved, nil
 }
 
 func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64, patch domain.FilmLocationPatch) (_ *domain.FilmLocation, operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "film_location.update", map[string]any{
+	operation := r.operations.Start(ctx, filmLocationBackend, filmLocationUpdateOperation, map[string]any{
 		"film_id":     filmID,
 		"location_id": locationID,
 	})
 	defer func() { operation.Finish(operationErr) }()
 
-	operation.Stage = "begin"
+	operation.Stage = filmLocationStageBegin
 
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	defer func() { _ = tx.Rollback() }()
+	defer r.rollbackFilmLocationWrite(ctx, tx)
 
-	operation.Stage = "update"
+	operation.Stage = filmLocationStageUpdate
 	latitude, longitude := filmLocationCoordinateArgs(patch.Coordinates)
 	var id int64
 
@@ -248,20 +303,42 @@ func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain
 		return nil, err
 	}
 
-	operation.Stage = "write_photos"
+	operation.Stage = filmLocationStageWritePhotos
 
-	switch {
-	case patch.PhotoURLs != nil:
-		err = replaceFilmLocationPhotos(ctx, tx, id, *patch.PhotoURLs)
-	case patch.PhotoURL != nil:
-		err = updateFilmLocationPrimaryPhoto(ctx, tx, id, *patch.PhotoURL)
+	if patch.PhotoURLs != nil {
+		if err := replaceFilmLocationPhotos(ctx, tx, id, *patch.PhotoURLs); err != nil {
+			return nil, err
+		}
 	}
 
+	if patch.PhotoURLs == nil && patch.PhotoURL != nil {
+		if err := updateFilmLocationPrimaryPhoto(ctx, tx, id, *patch.PhotoURL); err != nil {
+			return nil, err
+		}
+	}
+
+	saved, err := finishFilmLocationWrite(ctx, tx, id, operation)
 	if err != nil {
 		return nil, err
 	}
 
-	return finishFilmLocationWrite(ctx, tx, id, operation)
+	r.logger.InfoContext(ctx, "film location updated", map[string]any{
+		"film_id":               saved.FilmID,
+		"location_id":           saved.ID,
+		"photo_count":           len(saved.PhotoURLs),
+		"gallery_replaced":      patch.PhotoURLs != nil,
+		"primary_photo_updated": patch.PhotoURLs == nil && patch.PhotoURL != nil,
+	})
+
+	return saved, nil
+}
+
+func (r *FilmLocationRepo) rollbackFilmLocationWrite(ctx context.Context, tx *sql.Tx) {
+	if err := tx.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
+		r.logger.ErrorContext(ctx, "rollback film location transaction failed", map[string]any{
+			"error_type": fmt.Sprintf("%T", err),
+		})
+	}
 }
 
 func replaceFilmLocationPhotos(ctx context.Context, tx *sql.Tx, id int64, photos []string) error {
@@ -293,14 +370,14 @@ func updateFilmLocationPrimaryPhoto(ctx context.Context, tx *sql.Tx, id int64, p
 }
 
 func finishFilmLocationWrite(ctx context.Context, tx *sql.Tx, id int64, operation *storage.Operation) (*domain.FilmLocation, error) {
-	operation.Stage = "read_after_write"
+	operation.Stage = filmLocationStageReadAfterWrite
 
 	location, err := scanFilmLocation(tx.QueryRowContext(ctx, getFilmLocationQuery, id))
 	if err != nil {
 		return nil, err
 	}
 
-	operation.Stage = "commit"
+	operation.Stage = filmLocationStageCommit
 
 	if err := tx.Commit(); err != nil {
 		return nil, err
@@ -310,13 +387,13 @@ func finishFilmLocationWrite(ctx context.Context, tx *sql.Tx, id int64, operatio
 }
 
 func (r *FilmLocationRepo) DeleteFilmLocation(ctx context.Context, filmID domain.FilmID, locationID int64) (operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "film_location.delete", map[string]any{
+	operation := r.operations.Start(ctx, filmLocationBackend, filmLocationDeleteOperation, map[string]any{
 		"film_id":     filmID,
 		"location_id": locationID,
 	})
 	defer func() { operation.Finish(operationErr) }()
 
-	operation.Stage = "delete"
+	operation.Stage = filmLocationStageDelete
 
 	result, err := r.db.ExecContext(ctx, deleteFilmLocationQuery, filmID, locationID)
 	if err != nil {
@@ -324,12 +401,22 @@ func (r *FilmLocationRepo) DeleteFilmLocation(ctx context.Context, filmID domain
 	}
 
 	count, err := result.RowsAffected()
-	if err == nil && count == 0 {
+	if err != nil {
+		return err
+	}
+
+	if count == 0 {
 		operation.NotFound = true
 		return domain.ErrFilmLocationNotFound
 	}
 
-	return err
+	r.logger.InfoContext(ctx, "film location deleted", map[string]any{
+		"film_id":       filmID,
+		"location_id":   locationID,
+		"rows_affected": count,
+	})
+
+	return nil
 }
 
 func filmLocationCoordinateArgs(coordinates *domain.Coordinates) (*float64, *float64) {

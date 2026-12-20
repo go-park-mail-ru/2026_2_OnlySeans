@@ -15,6 +15,11 @@ import (
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
 
+var (
+	errInvalidLimit  = errors.New("invalid limit")
+	errInvalidOffset = errors.New("invalid offset")
+)
+
 type Handler struct {
 	client filmlocationsclient.ClientLocation
 	logger logger.Logger
@@ -76,7 +81,8 @@ func (h *Handler) ListMapAllLocations(w http.ResponseWriter, r *http.Request) {
 	if query.Has("limit") {
 		value, err := strconv.ParseInt(query.Get("limit"), 10, 32)
 		if err != nil || value < 1 {
-			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid limit", h.logger)
+			httprequest.LogRejected(h.logger, r, "limit", errInvalidLimit)
+			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, errInvalidLimit.Error(), h.logger)
 			return
 		}
 
@@ -88,7 +94,8 @@ func (h *Handler) ListMapAllLocations(w http.ResponseWriter, r *http.Request) {
 	if query.Has("offset") {
 		value, err := strconv.ParseInt(query.Get("offset"), 10, 64)
 		if err != nil || value < 0 {
-			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid offset", h.logger)
+			httprequest.LogRejected(h.logger, r, "offset", errInvalidOffset)
+			httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, errInvalidOffset.Error(), h.logger)
 			return
 		}
 
@@ -115,6 +122,7 @@ func (h *Handler) ListFilmLocations(w http.ResponseWriter, r *http.Request) {
 
 	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
+		httprequest.LogRejected(h.logger, r, "film_id", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
 		return
 	}
@@ -146,6 +154,7 @@ func (h *Handler) CreateFilmLocation(w http.ResponseWriter, r *http.Request) {
 
 	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
+		httprequest.LogRejected(h.logger, r, "film_id", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
 		return
 	}
@@ -169,12 +178,14 @@ func (h *Handler) UpdateFilmLocation(w http.ResponseWriter, r *http.Request) {
 
 	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
+		httprequest.LogRejected(h.logger, r, "film_id", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
 		return
 	}
 
 	locationID, err := parsePathID(mux.Vars(r)["locationId"])
 	if err != nil {
+		httprequest.LogRejected(h.logger, r, "location_id", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "location "+err.Error(), h.logger)
 		return
 	}
@@ -198,12 +209,14 @@ func (h *Handler) DeleteFilmLocation(w http.ResponseWriter, r *http.Request) {
 
 	filmID, err := parsePathID(mux.Vars(r)["id"])
 	if err != nil {
+		httprequest.LogRejected(h.logger, r, "film_id", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "film "+err.Error(), h.logger)
 		return
 	}
 
 	locationID, err := parsePathID(mux.Vars(r)["locationId"])
 	if err != nil {
+		httprequest.LogRejected(h.logger, r, "location_id", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "location "+err.Error(), h.logger)
 		return
 	}
@@ -231,6 +244,7 @@ func (h *Handler) decodeFilmLocationInput(ctx context.Context, w http.ResponseWr
 		Photos *[]string `json:"photos"`
 	}
 	if err := httprequest.DecodeJSON(w, r, &input); err != nil {
+		httprequest.LogRejected(h.logger, r, "body", err)
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, httprequest.ErrInvalidBody.Error(), h.logger)
 		return nil, false
 	}

@@ -43,6 +43,10 @@ func (uc *FilmLocationUseCase) ListFilmLocations(ctx context.Context, filmID dom
 	})
 
 	if filmID <= 0 {
+		uc.logger.WarnContext(ctx, "list film locations rejected", map[string]any{
+			"error": ErrInvalidFilmID.Error(),
+		})
+
 		return nil, ErrInvalidFilmID
 	}
 
@@ -56,10 +60,18 @@ func (uc *FilmLocationUseCase) ListMapAllLocations(ctx context.Context, limit in
 	})
 
 	if limit < 0 || limit > mapLocationsMaxLimit {
+		uc.logger.WarnContext(ctx, "map locations limit rejected", map[string]any{
+			"limit": limit,
+		})
+
 		return nil, false, fmt.Errorf("%w: invalid limit", domain.ErrInvalidFilmLocation)
 	}
 
 	if offset < 0 {
+		uc.logger.WarnContext(ctx, "map locations offset rejected", map[string]any{
+			"offset": offset,
+		})
+
 		return nil, false, fmt.Errorf("%w: invalid offset", domain.ErrInvalidFilmLocation)
 	}
 
@@ -85,6 +97,10 @@ func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location 
 	})
 
 	if location.FilmID <= 0 {
+		uc.logger.WarnContext(ctx, "create film location rejected", map[string]any{
+			"error": ErrInvalidFilmID.Error(),
+		})
+
 		return nil, ErrInvalidFilmID
 	}
 
@@ -98,6 +114,11 @@ func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location 
 	if location.PhotoURLs != nil {
 		photos, err := normalizeFilmLocationPhotos(location.PhotoURLs)
 		if err != nil {
+			uc.logger.WarnContext(ctx, "create film location rejected", map[string]any{
+				"film_id": location.FilmID,
+				"error":   err.Error(),
+			})
+
 			return nil, err
 		}
 
@@ -116,6 +137,11 @@ func (uc *FilmLocationUseCase) CreateFilmLocation(ctx context.Context, location 
 		Coordinates: location.Coordinates,
 		SortOrder:   &location.SortOrder,
 	}); err != nil {
+		uc.logger.WarnContext(ctx, "create film location rejected", map[string]any{
+			"film_id": location.FilmID,
+			"error":   err.Error(),
+		})
+
 		return nil, err
 	}
 
@@ -129,6 +155,12 @@ func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID do
 	})
 
 	if err := validateFilmLocationIDs(filmID, locationID); err != nil {
+		uc.logger.WarnContext(ctx, "update film location rejected", map[string]any{
+			"film_id":     filmID,
+			"location_id": locationID,
+			"error":       err.Error(),
+		})
+
 		return nil, err
 	}
 
@@ -137,7 +169,14 @@ func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID do
 	}
 
 	if patch == (domain.FilmLocationPatch{}) {
-		return nil, fmt.Errorf("%w: update must include at least one field", domain.ErrInvalidFilmLocation)
+		err := fmt.Errorf("%w: update must include at least one field", domain.ErrInvalidFilmLocation)
+		uc.logger.WarnContext(ctx, "update film location rejected", map[string]any{
+			"film_id":     filmID,
+			"location_id": locationID,
+			"error":       err.Error(),
+		})
+
+		return nil, err
 	}
 
 	patch.Name = trimFilmLocationField(patch.Name)
@@ -150,6 +189,12 @@ func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID do
 	if patch.PhotoURLs != nil {
 		photos, err := normalizeFilmLocationPhotos(*patch.PhotoURLs)
 		if err != nil {
+			uc.logger.WarnContext(ctx, "update film location rejected", map[string]any{
+				"film_id":     filmID,
+				"location_id": locationID,
+				"error":       err.Error(),
+			})
+
 			return nil, err
 		}
 
@@ -159,6 +204,12 @@ func (uc *FilmLocationUseCase) UpdateFilmLocation(ctx context.Context, filmID do
 	}
 
 	if err := validateFilmLocationPatch(patch); err != nil {
+		uc.logger.WarnContext(ctx, "update film location rejected", map[string]any{
+			"film_id":     filmID,
+			"location_id": locationID,
+			"error":       err.Error(),
+		})
+
 		return nil, err
 	}
 
@@ -172,6 +223,12 @@ func (uc *FilmLocationUseCase) DeleteFilmLocation(ctx context.Context, filmID do
 	})
 
 	if err := validateFilmLocationIDs(filmID, locationID); err != nil {
+		uc.logger.WarnContext(ctx, "delete film location rejected", map[string]any{
+			"film_id":     filmID,
+			"location_id": locationID,
+			"error":       err.Error(),
+		})
+
 		return err
 	}
 

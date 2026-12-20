@@ -67,6 +67,11 @@ func (c *client) CreateFilmLocation(ctx context.Context, filmID int64, input *pb
 
 	location := response.GetLocation()
 	if location == nil {
+		c.logger.ErrorContext(ctx, errMissingLocation.Error(), map[string]any{
+			"method":  pb.FilmLocationService_CreateFilmLocation_FullMethodName,
+			"film_id": filmID,
+		})
+
 		return nil, errMissingLocation
 	}
 
@@ -86,6 +91,12 @@ func (c *client) UpdateFilmLocation(ctx context.Context, filmID, locationID int6
 
 	location := response.GetLocation()
 	if location == nil {
+		c.logger.ErrorContext(ctx, errMissingLocation.Error(), map[string]any{
+			"method":      pb.FilmLocationService_UpdateFilmLocation_FullMethodName,
+			"film_id":     filmID,
+			"location_id": locationID,
+		})
+
 		return nil, errMissingLocation
 	}
 
@@ -103,10 +114,19 @@ func (c *client) DeleteFilmLocation(ctx context.Context, filmID, locationID int6
 
 func (c *client) fromGRPCError(ctx context.Context, method string, err, notFound error) error {
 	code := status.Code(err)
-	c.logger.DebugContext(ctx, "film location RPC completed", map[string]any{
+	fields := map[string]any{
 		"method":    method,
 		"grpc_code": code.String(),
-	})
+	}
+
+	switch code {
+	case codes.OK, codes.NotFound, codes.Canceled:
+		c.logger.InfoContext(ctx, "film location RPC completed", fields)
+	case codes.InvalidArgument:
+		c.logger.WarnContext(ctx, "film location RPC rejected", fields)
+	default:
+		c.logger.ErrorContext(ctx, "film location RPC failed", fields)
+	}
 
 	switch code {
 	case codes.InvalidArgument:
