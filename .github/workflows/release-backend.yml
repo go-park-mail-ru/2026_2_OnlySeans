@@ -51,6 +51,8 @@ jobs:
           cache-dependency-path: go.sum
       - name: Formatting and vet
         run: bash scripts/lint.sh
+      - name: Check migration versions
+        run: go test ./db
       - name: Reproduce generated notification DTOs
         run: |
           go generate ./api-gateway/internal/delivery/http/releases ./services/catalog/internal/infrastructure/webpush

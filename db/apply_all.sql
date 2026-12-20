@@ -32,6 +32,9 @@
 \ir ../services/catalog/db/migrations/000037_push_outbox.up.sql
 \ir ../services/catalog/db/migrations/000038_tmdb_keywords.up.sql
 \ir ../services/catalog/db/migrations/000039_film_similar_ranking.up.sql
+\ir ../services/catalog/db/migrations/000040_film_locations.up.sql
+\ir ../services/catalog/db/migrations/000041_film_location_photos.up.sql
+\ir ../services/catalog/db/migrations/000042_film_location_facets.up.sql
 \ir register_schema.sql
-\ir ../services/user/db/migrations/000040_profile_privacy.up.sql
-INSERT INTO calendar_schema_migrations(version) VALUES(40);
+\ir ../services/user/db/migrations/000043_profile_privacy.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(43);
