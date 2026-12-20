@@ -144,6 +144,51 @@ func (mr *MockUserClientMockRecorder) GetProfile(ctx, userID any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetProfile", reflect.TypeOf((*MockUserClient)(nil).GetProfile), ctx, userID)
 }
 
+// ReadProfileIdentity mocks base method.
+func (m *MockUserClient) ReadProfileIdentity(arg0 context.Context, arg1 *userv1.ReadProfileIdentityRequest) (*userv1.ReadProfileIdentityResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadProfileIdentity", arg0, arg1)
+	ret0, _ := ret[0].(*userv1.ReadProfileIdentityResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadProfileIdentity indicates an expected call of ReadProfileIdentity.
+func (mr *MockUserClientMockRecorder) ReadProfileIdentity(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadProfileIdentity", reflect.TypeOf((*MockUserClient)(nil).ReadProfileIdentity), arg0, arg1)
+}
+
+// ReadProfileSection mocks base method.
+func (m *MockUserClient) ReadProfileSection(arg0 context.Context, arg1 *userv1.ReadProfileSectionRequest) (*userv1.ReadProfileSectionResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadProfileSection", arg0, arg1)
+	ret0, _ := ret[0].(*userv1.ReadProfileSectionResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadProfileSection indicates an expected call of ReadProfileSection.
+func (mr *MockUserClientMockRecorder) ReadProfileSection(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadProfileSection", reflect.TypeOf((*MockUserClient)(nil).ReadProfileSection), arg0, arg1)
+}
+
+// SetProfilePrivacy mocks base method.
+func (m *MockUserClient) SetProfilePrivacy(arg0 context.Context, arg1 *userv1.SetProfilePrivacyRequest) (*userv1.SetProfilePrivacyResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetProfilePrivacy", arg0, arg1)
+	ret0, _ := ret[0].(*userv1.SetProfilePrivacyResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetProfilePrivacy indicates an expected call of SetProfilePrivacy.
+func (mr *MockUserClientMockRecorder) SetProfilePrivacy(arg0, arg1 any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetProfilePrivacy", reflect.TypeOf((*MockUserClient)(nil).SetProfilePrivacy), arg0, arg1)
+}
+
 // UpdateAvatar mocks base method.
 func (m *MockUserClient) UpdateAvatar(ctx context.Context, userID int64, imageData []byte) (string, error) {
 	m.ctrl.T.Helper()

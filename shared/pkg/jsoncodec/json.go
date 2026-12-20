@@ -9,25 +9,27 @@ import (
 )
 
 func Marshal(value any) ([]byte, error) {
-	if marshaler, ok := value.(easyjson.Marshaler); ok {
-		reflected := reflect.ValueOf(marshaler)
-		if reflected.Kind() == reflect.Pointer && reflected.IsNil() {
-			return []byte("null"), nil
-		}
-
-		writer := jwriter.Writer{}
-		marshaler.MarshalEasyJSON(&writer)
-
-		return writer.BuildBytes()
+	marshaler, ok := value.(easyjson.Marshaler)
+	if !ok {
+		return json.Marshal(value)
 	}
 
-	return json.Marshal(value)
+	reflected := reflect.ValueOf(marshaler)
+	if reflected.Kind() == reflect.Pointer && reflected.IsNil() {
+		return []byte("null"), nil
+	}
+
+	writer := jwriter.Writer{}
+	marshaler.MarshalEasyJSON(&writer)
+
+	return writer.BuildBytes()
 }
 
 func Unmarshal(data []byte, destination any) error {
-	if unmarshaler, ok := destination.(easyjson.Unmarshaler); ok {
-		return easyjson.Unmarshal(data, unmarshaler)
+	unmarshaler, ok := destination.(easyjson.Unmarshaler)
+	if !ok {
+		return json.Unmarshal(data, destination)
 	}
 
-	return json.Unmarshal(data, destination)
+	return easyjson.Unmarshal(data, unmarshaler)
 }

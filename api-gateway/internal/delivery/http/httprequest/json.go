@@ -40,18 +40,19 @@ func DecodeJSON(w http.ResponseWriter, r *http.Request, destination any) error {
 		return ErrInvalidBody
 	}
 
-	if unmarshaler, ok := destination.(easyjson.Unmarshaler); ok {
-		if err := easyjson.Unmarshal(raw, unmarshaler); err != nil {
+	unmarshaler, ok := destination.(easyjson.Unmarshaler)
+	if !ok {
+		valueDecoder := json.NewDecoder(bytes.NewReader(raw))
+		valueDecoder.DisallowUnknownFields()
+
+		if err := valueDecoder.Decode(destination); err != nil {
 			return fmt.Errorf("%w: %v", ErrInvalidBody, err)
 		}
 
 		return nil
 	}
 
-	valueDecoder := json.NewDecoder(bytes.NewReader(raw))
-	valueDecoder.DisallowUnknownFields()
-
-	if err := valueDecoder.Decode(destination); err != nil {
+	if err := easyjson.Unmarshal(raw, unmarshaler); err != nil {
 		return fmt.Errorf("%w: %v", ErrInvalidBody, err)
 	}
 

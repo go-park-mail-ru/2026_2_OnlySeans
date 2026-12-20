@@ -36,3 +36,5 @@
 \ir ../services/catalog/db/migrations/000041_film_location_photos.up.sql
 \ir ../services/catalog/db/migrations/000042_film_location_facets.up.sql
 \ir register_schema.sql
+\ir ../services/user/db/migrations/000043_profile_privacy.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(43);

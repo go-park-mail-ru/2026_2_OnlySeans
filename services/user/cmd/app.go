@@ -94,9 +94,12 @@ func run(ctx context.Context) error {
 
 	users := usecase.NewUserUseCase(userRepo, avatarRepo, files, hasher, appLogger, appMetrics)
 	profiles := usecase.NewProfileUseCase(profileRepo, appMetrics)
+	identity := usecase.NewGetProfileIdentityUseCase(profileRepo, appLogger, appMetrics)
+	section := usecase.NewGetProfileSectionUseCase(profileRepo, appLogger, appMetrics)
+	privacy := usecase.NewSetProfilePrivacyUseCase(profileRepo, appLogger, appMetrics)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("user", appLogger)), grpc.MaxRecvMsgSize(imageutil.MaxAvatarSize+(1<<20)))
-	pb.RegisterUserServiceServer(server, usergrpc.NewUserHandler(users, profiles))
+	pb.RegisterUserServiceServer(server, usergrpc.NewUserHandler(users, profiles, identity, section, privacy))
 
 	addr := net.JoinHostPort(cfg.GRPC.Host, cfg.GRPC.Port)
 	listener, err := net.Listen("tcp", addr)

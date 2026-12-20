@@ -145,6 +145,9 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 
 	if h := handlers.Profile; h != nil {
+		r.HandleFunc("/users/{id}/profile", middleware.WrapMiddlewares(h.GetVisibleProfile, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/users/{id}/profile/{section}", middleware.WrapMiddlewares(h.GetProfileSection, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/me/profile/privacy", middleware.WrapMiddlewares(h.ProfilePrivacy, authenticatedMiddlewares)).Methods(http.MethodGet, http.MethodPut)
 		r.HandleFunc("/me/password", middleware.WrapMiddlewares(h.ChangePassword, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/me/profile", middleware.WrapMiddlewares(h.GetProfile, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/me/profile", middleware.WrapMiddlewares(h.UpdateProfile, authenticatedMiddlewares)).Methods(http.MethodPut)
