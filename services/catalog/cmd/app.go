@@ -128,6 +128,14 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create catalog gRPC server: %w", err)
 	}
 
+	locationsRepo, err := catalogpostgres.NewFilmLocationRepo(db, appLogger)
+	if err != nil {
+		return fmt.Errorf("create film location repository: %w", err)
+	}
+
+	locations := usecase.NewFilmLocationUseCase(locationsRepo, appLogger)
+	pbcatalog.RegisterFilmLocationServiceServer(server, cataloggrpc.NewFilmLocationHandler(locations))
+
 	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger, appMetrics)
 	releases := usecase.NewReleaseUseCase(releaseRepo, appMetrics)
 

@@ -140,7 +140,7 @@ func runUpgrade(t *testing.T, db *sql.DB) {
 	query.Set("search_path", schema+",public")
 	parsed.RawQuery = query.Encode()
 	_, file, _, _ := runtime.Caller(0)
-	command := exec.Command("psql", "--no-psqlrc", "--set", "ON_ERROR_STOP=1", "--file", filepath.Join(filepath.Dir(file), "../../../../db/upgrade_calendar.sql"))
+	command := exec.Command("sh", filepath.Join(filepath.Dir(file), "../../../../db/upgrade_calendar.sh"))
 
 	command.Env = psqlEnvironment(parsed)
 	output, err := command.CombinedOutput()
