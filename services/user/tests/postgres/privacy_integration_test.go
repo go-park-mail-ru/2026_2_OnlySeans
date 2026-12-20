@@ -10,6 +10,7 @@ import (
 	pg "github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository/postgres"
 	uc "github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/usecase"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
 	"os"
@@ -65,45 +66,48 @@ func TestProfilePrivacyPostgresScenario(t *testing.T) {
 		}
 	}
 	repo := pg.NewProfileRepo(db, nil)
-	usecase := uc.NewPrivacyUseCase(repo, metrics.New())
-	identity, err := usecase.Identity(ctx, viewer, owner)
+	log := testutil.DiscardLogger()
+	identityCase := uc.NewGetProfileIdentityUseCase(repo, log, metrics.New())
+	sectionCase := uc.NewGetProfileSectionUseCase(repo, log, metrics.New())
+	privacyCase := uc.NewSetProfilePrivacyUseCase(repo, log, metrics.New())
+	identity, err := identityCase.GetProfileIdentity(ctx, viewer, owner)
 	require.NoError(t, err)
 	require.False(t, identity.IsPrivate)
 	for _, section := range []string{"reviews", "ratings", "favorites", "watched", "watch-later"} {
-		first, err := usecase.Section(ctx, viewer, owner, section, 1, 0)
+		first, err := sectionCase.GetProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: viewer, OwnerID: owner, Section: section, Limit: 1, Offset: 0})
 		require.NoError(t, err)
 		require.EqualValues(t, 2, first.Total)
 		require.Len(t, first.Entries, 1)
 		require.NotNil(t, first.Entries[0].Film.Score)
 		require.EqualValues(t, 8, *first.Entries[0].Film.Score)
 		require.EqualValues(t, 5, first.Entries[0].Film.Average)
-		second, err := usecase.Section(ctx, viewer, owner, section, 1, 1)
+		second, err := sectionCase.GetProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: viewer, OwnerID: owner, Section: section, Limit: 1, Offset: 1})
 		require.NoError(t, err)
 		require.Len(t, second.Entries, 1)
 		require.NotEqual(t, first.Entries[0].Film.ID, second.Entries[0].Film.ID)
-		last, err := usecase.Section(ctx, viewer, owner, section, 1, 2)
+		last, err := sectionCase.GetProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: viewer, OwnerID: owner, Section: section, Limit: 1, Offset: 2})
 		require.NoError(t, err)
 		require.Empty(t, last.Entries)
 		require.EqualValues(t, 2, last.Total)
 	}
-	require.NoError(t, usecase.SetPrivacy(ctx, owner, true))
-	identity, err = usecase.Identity(ctx, viewer, owner)
+	require.NoError(t, privacyCase.SetProfilePrivacy(ctx, owner, true))
+	identity, err = identityCase.GetProfileIdentity(ctx, viewer, owner)
 	require.NoError(t, err)
 	require.True(t, identity.IsPrivate)
 	for _, section := range []string{"reviews", "ratings", "favorites", "watched", "watch-later"} {
-		_, err = usecase.Section(ctx, viewer, owner, section, 20, 0)
+		_, err = sectionCase.GetProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: viewer, OwnerID: owner, Section: section, Limit: 20, Offset: 0})
 		require.ErrorIs(t, err, domain.ErrProfileClosed)
-		own, err := usecase.Section(ctx, owner, owner, section, 20, 0)
+		own, err := sectionCase.GetProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: owner, OwnerID: owner, Section: section, Limit: 20, Offset: 0})
 		require.NoError(t, err)
 		require.EqualValues(t, 2, own.Total)
-		_, err = repo.ProfileSection(ctx, viewer, owner, section, 20, 0)
+		_, err = repo.ProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: viewer, OwnerID: owner, Section: section, Limit: 20, Offset: 0})
 		require.ErrorIs(t, err, domain.ErrProfileClosed)
 	}
-	require.NoError(t, usecase.SetPrivacy(ctx, owner, false))
-	_, err = usecase.Section(ctx, viewer, owner, "reviews", 20, 0)
+	require.NoError(t, privacyCase.SetProfilePrivacy(ctx, owner, false))
+	_, err = sectionCase.GetProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: viewer, OwnerID: owner, Section: "reviews", Limit: 20, Offset: 0})
 	require.NoError(t, err)
 	_, err = db.ExecContext(ctx, `UPDATE account SET deleted_at=now() WHERE id=$1`, owner)
 	require.NoError(t, err)
-	_, err = usecase.Identity(ctx, viewer, owner)
+	_, err = identityCase.GetProfileIdentity(ctx, viewer, owner)
 	require.ErrorIs(t, err, domain.ErrUserNotFound)
 }

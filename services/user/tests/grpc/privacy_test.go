@@ -17,10 +17,13 @@ import (
 
 func TestPrivacyGRPC(t *testing.T) {
 	ctx := context.Background()
-	privacy := mocks.NewMockPrivacyUseCase(gomock.NewController(t))
-	h := usergrpc.NewUserHandler(nil, nil, privacy)
+	ctrl := gomock.NewController(t)
+	identityCase := mocks.NewMockGetProfileIdentityUseCase(ctrl)
+	sectionCase := mocks.NewMockGetProfileSectionUseCase(ctrl)
+	privacy := mocks.NewMockSetProfilePrivacyUseCase(ctrl)
+	h := usergrpc.NewUserHandler(nil, nil, identityCase, sectionCase, privacy)
 	avatar := "avatars/anna.png"
-	privacy.EXPECT().Identity(ctx, int64(8), int64(7)).Return(domain.ProfileIdentity{ID: 7, Username: "anna", AvatarFilename: &avatar, IsPrivate: true}, nil)
+	identityCase.EXPECT().GetProfileIdentity(ctx, int64(8), int64(7)).Return(domain.ProfileIdentity{ID: 7, Username: "anna", AvatarFilename: &avatar, IsPrivate: true}, nil)
 	identity, err := h.ReadProfileIdentity(ctx, &pb.ReadProfileIdentityRequest{ViewerId: 8, UserId: 7})
 	require.NoError(t, err)
 	require.Equal(t, "anna.png", identity.GetAvatarFilename())
@@ -30,12 +33,12 @@ func TestPrivacyGRPC(t *testing.T) {
 		err  error
 		code codes.Code
 	}{{domain.ErrProfileClosed, codes.PermissionDenied}, {domain.ErrUserNotFound, codes.NotFound}, {domain.ErrInvalidProfileRequest, codes.InvalidArgument}} {
-		privacy.EXPECT().Section(ctx, int64(8), int64(7), "ratings", 20, 0).Return(domain.ProfileSection{}, tc.err)
+		sectionCase.EXPECT().GetProfileSection(ctx, domain.ProfileSectionRequest{ViewerID: int64(8), OwnerID: int64(7), Section: "ratings", Limit: 20, Offset: 0}).Return(domain.ProfileSection{}, tc.err)
 		_, err = h.ReadProfileSection(ctx, &pb.ReadProfileSectionRequest{ViewerId: 8, UserId: 7, Section: "ratings", Limit: 20})
 		require.Equal(t, tc.code, status.Code(err))
 	}
 
-	privacy.EXPECT().SetPrivacy(ctx, int64(7), true).Return(nil)
+	privacy.EXPECT().SetProfilePrivacy(ctx, int64(7), true).Return(nil)
 	_, err = h.SetProfilePrivacy(ctx, &pb.SetProfilePrivacyRequest{ViewerId: 7, IsPrivate: true})
 	require.NoError(t, err)
 }

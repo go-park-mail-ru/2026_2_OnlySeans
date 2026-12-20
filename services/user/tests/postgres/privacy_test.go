@@ -23,7 +23,7 @@ func TestPrivacyRepositoryClosedDoesNotReadSections(t *testing.T) {
 	mock.ExpectQuery("SELECT is_private FROM account").WithArgs(int64(7)).WillReturnRows(sqlmock.NewRows([]string{"is_private"}).AddRow(true))
 	mock.ExpectRollback()
 
-	_, err = repo.ProfileSection(context.Background(), 8, 7, "reviews", 20, 0)
+	_, err = repo.ProfileSection(context.Background(), domain.ProfileSectionRequest{ViewerID: 8, OwnerID: 7, Section: "reviews", Limit: 20, Offset: 0})
 	require.ErrorIs(t, err, domain.ErrProfileClosed)
 	require.NoError(t, mock.ExpectationsWereMet())
 }

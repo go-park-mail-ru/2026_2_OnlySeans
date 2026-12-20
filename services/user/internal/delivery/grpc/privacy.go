@@ -13,6 +13,8 @@ import (
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
+const avatarStoragePrefix = "avatars/"
+
 func privacyError(err error) error {
 	switch {
 	case err == nil:
@@ -29,14 +31,14 @@ func privacyError(err error) error {
 }
 
 func (h *UserHandler) ReadProfileIdentity(ctx context.Context, req *pb.ReadProfileIdentityRequest) (*pb.ReadProfileIdentityResponse, error) {
-	identity, err := h.privacy.Identity(ctx, req.GetViewerId(), req.GetUserId())
+	identity, err := h.profileIdentity.GetProfileIdentity(ctx, req.GetViewerId(), req.GetUserId())
 	if err != nil {
 		return nil, privacyError(err)
 	}
 
 	avatar := identity.AvatarFilename
 	if avatar != nil {
-		filename := strings.TrimPrefix(*avatar, "avatars/")
+		filename := strings.TrimPrefix(*avatar, avatarStoragePrefix)
 		avatar = &filename
 	}
 
@@ -44,7 +46,15 @@ func (h *UserHandler) ReadProfileIdentity(ctx context.Context, req *pb.ReadProfi
 }
 
 func (h *UserHandler) ReadProfileSection(ctx context.Context, req *pb.ReadProfileSectionRequest) (*pb.ReadProfileSectionResponse, error) {
-	section, err := h.privacy.Section(ctx, req.GetViewerId(), req.GetUserId(), req.GetSection(), int(req.GetLimit()), int(req.GetOffset()))
+	request := domain.ProfileSectionRequest{
+		ViewerID: req.GetViewerId(),
+		OwnerID:  req.GetUserId(),
+		Section:  req.GetSection(),
+		Limit:    int(req.GetLimit()),
+		Offset:   int(req.GetOffset()),
+	}
+
+	section, err := h.profileSection.GetProfileSection(ctx, request)
 	if err != nil {
 		return nil, privacyError(err)
 	}
@@ -68,7 +78,7 @@ func (h *UserHandler) ReadProfileSection(ctx context.Context, req *pb.ReadProfil
 }
 
 func (h *UserHandler) SetProfilePrivacy(ctx context.Context, req *pb.SetProfilePrivacyRequest) (*pb.SetProfilePrivacyResponse, error) {
-	if err := h.privacy.SetPrivacy(ctx, req.GetViewerId(), req.GetIsPrivate()); err != nil {
+	if err := h.profilePrivacy.SetProfilePrivacy(ctx, req.GetViewerId(), req.GetIsPrivate()); err != nil {
 		return nil, privacyError(err)
 	}
 

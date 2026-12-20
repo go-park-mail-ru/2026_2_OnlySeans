@@ -14,21 +14,21 @@ import (
 
 type UserHandler struct {
 	pb.UnimplementedUserServiceServer
-	users    usecase.UserUseCase
-	profiles usecase.ProfileUseCase
-	privacy  usecase.PrivacyUseCase
+	users           usecase.UserUseCase
+	profiles        usecase.ProfileUseCase
+	profileIdentity usecase.GetProfileIdentityUseCase
+	profileSection  usecase.GetProfileSectionUseCase
+	profilePrivacy  usecase.SetProfilePrivacyUseCase
 }
 
-func NewUserHandler(users usecase.UserUseCase, profiles usecase.ProfileUseCase, privacy ...usecase.PrivacyUseCase) *UserHandler {
-	h := &UserHandler{
-		users:    users,
-		profiles: profiles,
+func NewUserHandler(users usecase.UserUseCase, profiles usecase.ProfileUseCase, identity usecase.GetProfileIdentityUseCase, section usecase.GetProfileSectionUseCase, privacy usecase.SetProfilePrivacyUseCase) *UserHandler {
+	return &UserHandler{
+		users:           users,
+		profiles:        profiles,
+		profileIdentity: identity,
+		profileSection:  section,
+		profilePrivacy:  privacy,
 	}
-	if len(privacy) > 0 {
-		h.privacy = privacy[0]
-	}
-
-	return h
 }
 
 func (h *UserHandler) CreateUser(ctx context.Context, req *pb.CreateUserRequest) (*pb.CreateUserResponse, error) {

@@ -9,7 +9,14 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 )
 
-const profileIdentityQuery = `SELECT a.id, a.username, (SELECT storage_key FROM file WHERE id=a.avatar_file_id), a.is_private FROM account a WHERE a.id=$1 AND a.deleted_at IS NULL`
+const (
+	profileIdentityQuery = `SELECT a.id, a.username, f.storage_key, a.is_private
+		FROM account AS a
+		LEFT JOIN file AS f ON f.id = a.avatar_file_id
+		WHERE a.id = $1 AND a.deleted_at IS NULL`
+	setProfilePrivacyQuery = `UPDATE account SET is_private=$2 WHERE id=$1 AND deleted_at IS NULL`
+	profilePrivacyQuery    = `SELECT is_private FROM account WHERE id=$1 AND deleted_at IS NULL`
+)
 
 func (r *ProfileRepo) ProfileIdentity(ctx context.Context, id int64) (_ domain.ProfileIdentity, err error) {
 	op := r.operations.Start(ctx, "postgres", "profile.identity", nil)
@@ -28,7 +35,7 @@ func (r *ProfileRepo) SetProfilePrivacy(ctx context.Context, id int64, private b
 	op := r.operations.Start(ctx, "postgres", "profile.set_privacy", nil)
 	defer func() { op.Finish(err) }()
 
-	result, err := r.db.ExecContext(ctx, `UPDATE account SET is_private=$2 WHERE id=$1 AND deleted_at IS NULL`, id, private)
+	result, err := r.db.ExecContext(ctx, setProfilePrivacyQuery, id, private)
 	if err != nil {
 		return err
 	}
@@ -45,7 +52,10 @@ func (r *ProfileRepo) SetProfilePrivacy(ctx context.Context, id int64, private b
 	return nil
 }
 
-func (r *ProfileRepo) ProfileSection(ctx context.Context, viewer, owner int64, section string, limit, offset int) (_ domain.ProfileSection, err error) {
+func (r *ProfileRepo) ProfileSection(ctx context.Context, request domain.ProfileSectionRequest) (_ domain.ProfileSection, err error) {
+	viewer, owner := request.ViewerID, request.OwnerID
+	section, limit, offset := request.Section, request.Limit, request.Offset
+
 	op := r.operations.Start(ctx, "postgres", "profile.section", nil)
 	defer func() { op.Finish(err) }()
 
@@ -61,7 +71,7 @@ func (r *ProfileRepo) ProfileSection(ctx context.Context, viewer, owner int64, s
 	}()
 
 	var private bool
-	if err = tx.QueryRowContext(ctx, `SELECT is_private FROM account WHERE id=$1 AND deleted_at IS NULL`, owner).Scan(&private); errors.Is(err, sql.ErrNoRows) {
+	if err = tx.QueryRowContext(ctx, profilePrivacyQuery, owner).Scan(&private); errors.Is(err, sql.ErrNoRows) {
 		return domain.ProfileSection{}, domain.ErrUserNotFound
 	}
 
@@ -91,9 +101,9 @@ func (r *ProfileRepo) ProfileSection(ctx context.Context, viewer, owner int64, s
 		}
 
 		args = append(args, folderType)
-		extra = `,(SELECT score FROM film_rating WHERE account_id=$1 AND film_id=f.id)`
 		from = ` FROM folder folder JOIN folder_item item ON item.folder_id=folder.id JOIN film f ON f.id=item.film_id WHERE folder.account_id=$1 AND folder.folder_type=$2`
 		order = ` ORDER BY item.created_at DESC,f.id DESC`
+		extra = `,(SELECT score FROM film_rating WHERE account_id=$1 AND film_id=f.id)`
 	}
 
 	result := domain.ProfileSection{Entries: []domain.ProfileEntry{}}

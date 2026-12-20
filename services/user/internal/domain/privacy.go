@@ -29,3 +29,11 @@ type ProfileSection struct {
 	Entries []ProfileEntry
 	Total   int64
 }
+
+type ProfileSectionRequest struct {
+	ViewerID int64
+	OwnerID  int64
+	Section  string
+	Limit    int
+	Offset   int
+}
