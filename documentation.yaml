@@ -53,6 +53,101 @@ x-rate-limits:
   description: |-
     Лимитов запросов пока нет. Сервер не возвращает 429 и Retry-After.
 paths:
+  /me/profile/privacy:
+    get:
+      operationId: getProfilePrivacy
+      security: [{sessionCookie: []}]
+      summary: Read own profile visibility
+      responses:
+        '200':
+          description: Current visibility
+          headers:
+            Cache-Control: {schema: {type: string}, description: 'private, no-store'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProfilePrivacy'}
+        '401': {description: Authentication required}
+        '404': {description: Account not found}
+    put:
+      operationId: setProfilePrivacy
+      security: [{sessionCookie: []}]
+      summary: Change own visibility using session identity and existing CSRF protection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProfilePrivacy'}
+      responses:
+        '200':
+          description: Saved visibility
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProfilePrivacy'}
+        '400': {description: Boolean is_private required}
+        '401': {description: Authentication required}
+        '403': {description: CSRF rejected}
+        '404': {description: Account not found}
+  /users/{id}/profile:
+    get:
+      operationId: getVisibleProfile
+      security: [{sessionCookie: []}]
+      summary: Read profile identity without personal fields or section contents
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+      responses:
+        '200':
+          description: Profile identity including closed profiles; sections are requested separately
+          headers:
+            Cache-Control: {schema: {type: string}, description: 'private, no-store'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VisibleProfile'}
+        '400': {description: Invalid user id}
+        '401': {description: Authentication required}
+        '404': {description: Missing or deleted user}
+  /users/{id}/profile/{section}:
+    get:
+      operationId: getProfileSection
+      security: [{sessionCookie: []}]
+      summary: Read an allowed section, checking privacy on every page
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64, minimum: 1}}
+        - {name: section, in: path, required: true, schema: {type: string, enum: [favorites, watched, watch-later, ratings, reviews]}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, maximum: 2147483647, default: 0}}
+      responses:
+        '200':
+          description: Stable ordered section page, including its total count
+          headers:
+            Cache-Control: {schema: {type: string}, description: 'private, no-store'}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries, total]
+                properties:
+                  total: {type: integer, format: int64}
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [film]
+                      properties:
+                        film: {$ref: '#/components/schemas/ProfileFilm'}
+                        review:
+                          type: object
+                          required: [id, title, content, contains_spoilers, version, created_at]
+                          properties:
+                            id: {type: integer, format: int64}
+                            title: {type: string}
+                            content: {type: string}
+                            contains_spoilers: {type: boolean}
+                            version: {type: integer}
+                            created_at: {type: string, format: date-time}
+        '400': {description: Invalid id, section or pagination}
+        '401': {description: Authentication required}
+        '403': {description: Profile closed to this viewer; no section data or counts returned}
+        '404': {description: Missing or deleted user}
   /genres:
     get:
       tags:
@@ -3105,6 +3200,20 @@ components:
           enum: [0, 6, 12, 16, 18]
       example: [12, 16]
   schemas:
+    ProfilePrivacy:
+      type: object
+      required: [is_private]
+      properties:
+        is_private: {type: boolean, default: false}
+    VisibleProfile:
+      type: object
+      additionalProperties: false
+      required: [id, username, is_private]
+      properties:
+        id: {type: integer, format: int64}
+        username: {type: string}
+        avatar_filename: {type: string}
+        is_private: {type: boolean}
     FilmLocationFields:
       type: object
       properties:

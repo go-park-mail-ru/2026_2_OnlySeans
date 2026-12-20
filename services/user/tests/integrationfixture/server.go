@@ -35,7 +35,7 @@ func New(t *testing.T, db *sql.DB, storage *shareds3.S3Storage, bucket ...string
 	files := users3.NewFileStorage(storage)
 	users := usecase.NewUserUseCase(postgres.NewPostgresUserRepo(db, log, appMetrics), postgres.NewPostgresAvatarRepo(db, log, storageBucket, endpoint, appMetrics), files, &password.BcryptPasswordService{}, log, appMetrics)
 	server := grpc.NewServer(grpc.MaxRecvMsgSize(6 << 20))
-	pb.RegisterUserServiceServer(server, delivery.NewUserHandler(users, nil))
+	pb.RegisterUserServiceServer(server, delivery.NewUserHandler(users, nil, nil, nil, nil))
 
 	return testutil.IntegrationGRPC(t, server)
 }

@@ -3,6 +3,8 @@ package grpc_test
 import (
 	"testing"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
+
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc/codes"
@@ -30,7 +32,7 @@ func TestReleaseSubscriptionReminderMapping(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
 
-			handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo))
+			handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo, testutil.DiscardLogger()))
 			if tt.want != nil {
 				repo.EXPECT().SetSubscription(gomock.Any(), int64(7), int64(42), true, tt.want, tt.options != nil).Return(nil)
 			}

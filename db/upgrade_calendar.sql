@@ -280,10 +280,18 @@ SELECT pg_temp.apply_calendar_migration(
     to_regclass(format('%I.film_similar_ranking', current_schema())) IS NOT NULL
 );
 
+DELETE FROM calendar_schema_migrations
+WHERE version = 40
+    AND to_regclass(format('%I.film_location', current_schema())) IS NULL
+    AND to_regclass(format('%I.profile_review_page_idx', current_schema())) IS NOT NULL
+    AND to_regclass(format('%I.profile_rating_page_idx', current_schema())) IS NOT NULL
+    AND to_regclass(format('%I.profile_folder_page_idx', current_schema())) IS NOT NULL;
+
 BEGIN;
 SELECT pg_temp.apply_calendar_migration(40, 'services/catalog/db/migrations/000040_film_locations.up.sql');
 SELECT pg_temp.apply_calendar_migration(41, 'services/catalog/db/migrations/000041_film_location_photos.up.sql');
 SELECT pg_temp.apply_calendar_migration(42, 'services/catalog/db/migrations/000042_film_location_facets.up.sql');
 COMMIT;
 
+SELECT pg_temp.apply_calendar_migration(43, 'services/user/db/migrations/000043_profile_privacy.up.sql');
 SELECT pg_advisory_unlock(2026020019);

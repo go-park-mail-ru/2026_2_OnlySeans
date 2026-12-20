@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
 
@@ -94,7 +96,7 @@ func TestCalendarPostgresLifecycle(t *testing.T) {
 	defer cancel()
 
 	repo := postgres.NewReleaseRepo(db, nil)
-	uc := usecase.NewReleaseUseCase(repo)
+	uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
 	var user, other, film int64
 	suffix := fmt.Sprint(time.Now().UnixNano())
 	require.NoError(t, db.QueryRowContext(ctx, `INSERT INTO account (role_id,email,username,password_hash) SELECT id,$1,$2,repeat('x',60) FROM role WHERE code='reader' RETURNING id`, suffix+"@calendar.test", "c"+suffix).Scan(&user))

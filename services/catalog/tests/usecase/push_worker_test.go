@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
@@ -44,7 +46,7 @@ func TestPushWorkerSkipsInvalidatedOrUnreadableJob(t *testing.T) {
 		}
 		sender := &pushSenderStub{}
 
-		processed, err := usecase.NewPushWorker(queue, sender).ProcessOne(t.Context())
+		processed, err := usecase.NewPushWorker(queue, sender, testutil.DiscardLogger()).ProcessOne(t.Context())
 		require.True(t, processed)
 		require.ErrorIs(t, err, readError)
 		require.False(t, sender.called)
@@ -89,7 +91,7 @@ func TestPushWorkerRecordsAcceptedOperation(t *testing.T) {
 	sender := &pushSenderStub{status: 201}
 	metrics := &pushMetricsStub{}
 
-	processed, err := usecase.NewPushWorker(queue, sender, metrics).ProcessOne(t.Context())
+	processed, err := usecase.NewPushWorker(queue, sender, testutil.DiscardLogger(), metrics).ProcessOne(t.Context())
 	require.NoError(t, err)
 	require.True(t, processed)
 	require.Equal(t, "web_push", metrics.system)
@@ -131,7 +133,7 @@ func TestPushWorkerResponsePolicy(t *testing.T) {
 			queue := &pushQueueStub{job: domain.PushJob{ID: 1, Attempts: tc.attempts, ValidUntil: now.Add(24 * time.Hour)}}
 			sender := &pushSenderStub{status: tc.status, err: tc.err, retryAfter: tc.retryAfter}
 
-			processed, err := usecase.NewPushWorker(queue, sender).ProcessOne(t.Context())
+			processed, err := usecase.NewPushWorker(queue, sender, testutil.DiscardLogger()).ProcessOne(t.Context())
 			require.NoError(t, err)
 			require.True(t, processed)
 			require.True(t, queue.finished)
@@ -151,7 +153,7 @@ func TestPushWorkerDoesNotSendExpiredJob(t *testing.T) {
 	queue := &pushQueueStub{job: domain.PushJob{ValidUntil: time.Now().Add(-time.Second)}}
 	sender := &pushSenderStub{}
 
-	processed, err := usecase.NewPushWorker(queue, sender).ProcessOne(t.Context())
+	processed, err := usecase.NewPushWorker(queue, sender, testutil.DiscardLogger()).ProcessOne(t.Context())
 	require.NoError(t, err)
 	require.True(t, processed)
 	require.False(t, sender.called)

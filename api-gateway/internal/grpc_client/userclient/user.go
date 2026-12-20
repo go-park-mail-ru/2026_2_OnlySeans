@@ -29,6 +29,9 @@ var (
 )
 
 type UserClient interface {
+	ReadProfileIdentity(context.Context, *pbUser.ReadProfileIdentityRequest) (*pbUser.ReadProfileIdentityResponse, error)
+	ReadProfileSection(context.Context, *pbUser.ReadProfileSectionRequest) (*pbUser.ReadProfileSectionResponse, error)
+	SetProfilePrivacy(context.Context, *pbUser.SetProfilePrivacyRequest) (*pbUser.SetProfilePrivacyResponse, error)
 	CreateUser(ctx context.Context, email, username, password string) (int64, error)
 	GetByID(ctx context.Context, userID int64) (*pbUser.User, error)
 	GetProfile(ctx context.Context, userID int64) (*pbUser.GetProfileResponse, error)

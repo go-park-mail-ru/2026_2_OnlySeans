@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
+
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/protobuf/proto"
@@ -27,7 +29,7 @@ func TestMaximumReleasePageOmitsLongDescriptions(t *testing.T) {
 
 	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
 	repo.EXPECT().List(gomock.Any(), gomock.Any(), int64(0)).Return(releases, int64(len(releases)), nil)
-	handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo))
+	handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo, testutil.DiscardLogger()))
 	result, err := handler.ListReleases(t.Context(), &pb.ListReleasesRequest{
 		From:  "2026-12-01",
 		To:    "2027-01-01",
