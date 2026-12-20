@@ -18,44 +18,39 @@ const (
 )
 
 type ReleaseUseCase struct {
-	repo    repository.ReleaseRepository
-	now     func() time.Time
-	metrics BusinessMetrics
-	log     logger.Logger
-}
-
-func (u *ReleaseUseCase) WithLogger(log logger.Logger) *ReleaseUseCase {
-	u.log = log
-	return u
+	repo      repository.ReleaseRepository
+	now       func() time.Time
+	metrics   BusinessMetrics
+	appLogger logger.Logger
 }
 
 func (u *ReleaseUseCase) traceNotification(ctx context.Context, operation string, user int64) func(error) {
-	if u.log == nil {
-		return func(error) {}
-	}
-
 	fields := map[string]any{"operation": operation, "user_id": user}
-	u.log.DebugContext(ctx, "notification operation started", fields)
+	u.appLogger.DebugContext(ctx, "notification operation started", fields)
 
 	return func(err error) {
 		switch {
 		case err == nil:
 			fields["outcome"] = "success"
-			u.log.InfoContext(ctx, "notification operation completed", fields)
+			u.appLogger.InfoContext(ctx, "notification operation completed", fields)
 		case errors.Is(err, domain.ErrUnauthorized), errors.Is(err, domain.ErrInvalidRelease), errors.Is(err, domain.ErrNotificationNotFound), errors.Is(err, domain.ErrReleaseUnavailable):
 			fields["outcome"] = "rejected"
-			u.log.InfoContext(ctx, "notification operation rejected", fields)
+			u.appLogger.InfoContext(ctx, "notification operation rejected", fields)
 		default:
 			fields["outcome"] = "failed"
-			u.log.ErrorContext(ctx, "notification operation failed", fields)
+			u.appLogger.ErrorContext(ctx, "notification operation failed", fields)
 		}
 	}
 }
 
-func NewReleaseUseCase(repo repository.ReleaseRepository, observers ...BusinessMetrics) *ReleaseUseCase {
+func NewReleaseUseCase(repo repository.ReleaseRepository, appLogger logger.Logger, observers ...BusinessMetrics) *ReleaseUseCase {
+	if appLogger == nil {
+		panic("release usecase logger is required")
+	}
 	usecase := &ReleaseUseCase{
-		repo: repo,
-		now:  time.Now,
+		repo:      repo,
+		now:       time.Now,
+		appLogger: appLogger,
 	}
 	if len(observers) > 0 {
 		usecase.metrics = observers[0]

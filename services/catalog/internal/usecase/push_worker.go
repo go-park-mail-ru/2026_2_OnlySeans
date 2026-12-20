@@ -28,14 +28,19 @@ type PushSender interface {
 }
 
 type PushWorker struct {
-	repo     PushJobRepository
-	sender   PushSender
-	now      func() time.Time
-	observer storage.ExternalObserver
+	repo      PushJobRepository
+	sender    PushSender
+	now       func() time.Time
+	observer  storage.ExternalObserver
+	appLogger logger.Logger
 }
 
-func NewPushWorker(repo PushJobRepository, sender PushSender, observers ...storage.ExternalObserver) *PushWorker {
-	worker := &PushWorker{repo: repo, sender: sender, now: time.Now}
+func NewPushWorker(repo PushJobRepository, sender PushSender, appLogger logger.Logger, observers ...storage.ExternalObserver) *PushWorker {
+	if appLogger == nil {
+		panic("push worker logger is required")
+	}
+
+	worker := &PushWorker{repo: repo, sender: sender, now: time.Now, appLogger: appLogger}
 	if len(observers) > 0 {
 		worker.observer = observers[0]
 	}
@@ -44,13 +49,7 @@ func NewPushWorker(repo PushJobRepository, sender PushSender, observers ...stora
 }
 
 func (w *PushWorker) ProcessOne(ctx context.Context) (bool, error) {
-	return w.processOne(ctx, nil)
-}
-
-func (w *PushWorker) processOne(ctx context.Context, appLogger logger.Logger) (bool, error) {
-	if appLogger != nil {
-		appLogger.DebugContext(ctx, "push queue poll started", nil)
-	}
+	w.appLogger.DebugContext(ctx, "push queue poll started", nil)
 	job, found, err := w.repo.ClaimPushJob(ctx, w.now())
 	if err != nil || !found {
 		return false, err
@@ -77,11 +76,9 @@ func (w *PushWorker) processOne(ctx context.Context, appLogger logger.Logger) (b
 	}
 
 	sendCtx, cancel := context.WithTimeout(ctx, pushSendTimeout)
-	if appLogger != nil {
-		appLogger.InfoContext(ctx, "push attempt started", map[string]any{
-			"notification_id": job.NotificationID, "job_id": job.ID, "attempt": job.Attempts,
-		})
-	}
+	w.appLogger.InfoContext(ctx, "push attempt started", map[string]any{
+		"notification_id": job.NotificationID, "job_id": job.ID, "attempt": job.Attempts,
+	})
 
 	started := time.Now()
 	status, retryAfter, sendErr := w.sender.Send(sendCtx, job, ttl)
@@ -90,8 +87,8 @@ func (w *PushWorker) processOne(ctx context.Context, appLogger logger.Logger) (b
 
 	now = w.now()
 	delivered := sendErr == nil && status >= 200 && status < 300
-	if appLogger != nil && sendErr != nil {
-		appLogger.ErrorContext(ctx, "push transport failed", map[string]any{"job_id": job.ID, "attempt": job.Attempts})
+	if sendErr != nil {
+		w.appLogger.ErrorContext(ctx, "push transport failed", map[string]any{"job_id": job.ID, "attempt": job.Attempts})
 	}
 	invalid := sendErr == nil && (status == 404 || status == 410)
 	retry := sendErr != nil || status == 429 || status == 408 || status >= 500
@@ -133,26 +130,24 @@ func (w *PushWorker) processOne(ctx context.Context, appLogger logger.Logger) (b
 	}
 
 	err = w.repo.FinishPushJob(ctx, job, status, delivered, terminal, invalid, now, next)
-	if appLogger != nil {
-		appLogger.InfoContext(ctx, "push attempt completed", map[string]any{
-			"notification_id": job.NotificationID, "job_id": job.ID, "attempt": job.Attempts,
-			"status": status, "accepted": delivered, "cancelled": terminal, "state_saved": err == nil,
-		})
-	}
+	w.appLogger.InfoContext(ctx, "push attempt completed", map[string]any{
+		"notification_id": job.NotificationID, "job_id": job.ID, "attempt": job.Attempts,
+		"status": status, "accepted": delivered, "cancelled": terminal, "state_saved": err == nil,
+	})
 
 	return true, err
 }
 
-func (w *PushWorker) Run(ctx context.Context, appLogger logger.Logger) {
+func (w *PushWorker) Run(ctx context.Context) {
 	ticker := time.NewTicker(pushPollInterval)
 	defer ticker.Stop()
 
 	for {
 		for range pushBatchSize {
-			processed, err := w.processOne(ctx, appLogger)
+			processed, err := w.ProcessOne(ctx)
 			if err != nil {
-				if ctx.Err() == nil && appLogger != nil {
-					appLogger.ErrorContext(ctx, "push queue processing failed", nil)
+				if ctx.Err() == nil {
+					w.appLogger.ErrorContext(ctx, "push queue processing failed", nil)
 				}
 
 				break
@@ -167,8 +162,8 @@ func (w *PushWorker) Run(ctx context.Context, appLogger logger.Logger) {
 			pending, err := w.repo.PendingPushRetries(ctx, w.now())
 			if err == nil {
 				observer.SetPushPendingRetries(pending)
-			} else if appLogger != nil && ctx.Err() == nil {
-				appLogger.ErrorContext(ctx, "push retry queue measurement failed", nil)
+			} else if ctx.Err() == nil {
+				w.appLogger.ErrorContext(ctx, "push retry queue measurement failed", nil)
 			}
 		}
 

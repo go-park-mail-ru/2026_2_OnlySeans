@@ -68,9 +68,9 @@ func (h *ProfileHandler) privacyFailure(w http.ResponseWriter, r *http.Request, 
 	}
 
 	fields := map[string]any{"status": code, "grpc_code": status.Code(err).String()}
-	if h.appLogger != nil && code >= 500 {
+	if code >= 500 {
 		h.appLogger.ErrorContext(r.Context(), "profile request failed", fields)
-	} else if h.appLogger != nil {
+	} else {
 		h.appLogger.InfoContext(r.Context(), "profile request rejected", fields)
 	}
 
@@ -78,9 +78,7 @@ func (h *ProfileHandler) privacyFailure(w http.ResponseWriter, r *http.Request, 
 }
 
 func (h *ProfileHandler) profileViewer(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	if h.appLogger != nil {
-		h.appLogger.DebugContext(r.Context(), "profile request received", map[string]any{"method": r.Method})
-	}
+	h.appLogger.DebugContext(r.Context(), "profile request received", map[string]any{"method": r.Method})
 
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Add("Vary", "Cookie")
@@ -133,9 +131,7 @@ func (h *ProfileHandler) ProfilePrivacy(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 
-		if h.appLogger != nil {
-			h.appLogger.InfoContext(r.Context(), "profile privacy updated", map[string]any{"viewer_id": viewer, "is_private": *body.IsPrivate})
-		}
+		h.appLogger.InfoContext(r.Context(), "profile privacy updated", map[string]any{"viewer_id": viewer, "is_private": *body.IsPrivate})
 
 		httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, privacyResponse{IsPrivate: *body.IsPrivate}, h.appLogger)
 

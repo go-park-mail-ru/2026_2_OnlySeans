@@ -14,6 +14,15 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
+func TestNotificationConstructorsRequireLogger(t *testing.T) {
+	require.PanicsWithValue(t, "release usecase logger is required", func() {
+		usecase.NewReleaseUseCase(nil, nil)
+	})
+	require.PanicsWithValue(t, "push worker logger is required", func() {
+		usecase.NewPushWorker(nil, nil, nil)
+	})
+}
+
 func TestNotificationLoggingLevelsAndRedaction(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -30,7 +39,7 @@ func TestNotificationLoggingLevelsAndRedaction(t *testing.T) {
 			require.NoError(t, err)
 			repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
 			repo.EXPECT().ReadNotification(gomock.Any(), int64(7), int64(42)).Return(tc.err)
-			err = usecase.NewReleaseUseCase(repo).WithLogger(log).ReadNotification(t.Context(), 7, 42)
+			err = usecase.NewReleaseUseCase(repo, log).ReadNotification(t.Context(), 7, 42)
 			require.ErrorIs(t, err, tc.err)
 			require.Contains(t, output.String(), `"level":"DEBUG"`)
 			require.Contains(t, output.String(), `"level":"`+tc.level+`"`)

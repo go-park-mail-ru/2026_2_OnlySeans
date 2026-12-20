@@ -129,7 +129,7 @@ func run(ctx context.Context) error {
 	}
 
 	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger, appMetrics)
-	releases := usecase.NewReleaseUseCase(releaseRepo, appMetrics).WithLogger(appLogger)
+	releases := usecase.NewReleaseUseCase(releaseRepo, appLogger, appMetrics)
 
 	pushSender, err := webpush.New(cfg.WebPush)
 	if err != nil {
@@ -144,7 +144,7 @@ func run(ctx context.Context) error {
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	workerDone := make(chan struct{})
 
-	go func() { defer close(workerDone); releases.RunReminders(workerCtx, appLogger) }()
+	go func() { defer close(workerDone); releases.RunReminders(workerCtx) }()
 
 	cleanupDone := make(chan struct{})
 	go func() { defer close(cleanupDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
@@ -155,7 +155,7 @@ func run(ctx context.Context) error {
 		go func() {
 			defer close(pushDone)
 
-			usecase.NewPushWorker(releaseRepo, pushSender, appMetrics).Run(workerCtx, appLogger)
+			usecase.NewPushWorker(releaseRepo, pushSender, appLogger, appMetrics).Run(workerCtx)
 		}()
 	} else {
 		close(pushDone)

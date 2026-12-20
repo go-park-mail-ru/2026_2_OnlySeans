@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
+
 	"github.com/gorilla/mux"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -36,6 +38,12 @@ func (c privacyClient) SetProfilePrivacy(_ context.Context, r *pb.SetProfilePriv
 	return c.update(r)
 }
 
+func TestProfileHandlerRequiresLogger(t *testing.T) {
+	require.PanicsWithValue(t, "profile handler logger is required", func() {
+		userhttp.NewProfileHandler(nil, nil)
+	})
+}
+
 func TestVisibleProfileHTTPAllowlist(t *testing.T) {
 	client := privacyClient{identity: func(r *pb.ReadProfileIdentityRequest) (*pb.ReadProfileIdentityResponse, error) {
 		require.EqualValues(t, 8, r.ViewerId)
@@ -43,7 +51,7 @@ func TestVisibleProfileHTTPAllowlist(t *testing.T) {
 
 		return &pb.ReadProfileIdentityResponse{Id: 7, Username: "anna", IsPrivate: true}, nil
 	}}
-	h := userhttp.NewProfileHandler(client, nil)
+	h := userhttp.NewProfileHandler(client, testutil.DiscardLogger())
 	r := httptest.NewRequest("GET", "/users/7/profile?viewer_id=7&owner_id=8", nil)
 	r = mux.SetURLVars(r, map[string]string{"id": "7"})
 	w := httptest.NewRecorder()
@@ -71,7 +79,7 @@ func TestPrivacyHTTPOnlySessionCanUpdate(t *testing.T) {
 
 		return &pb.SetProfilePrivacyResponse{}, nil
 	}}
-	h := userhttp.NewProfileHandler(client, nil)
+	h := userhttp.NewProfileHandler(client, testutil.DiscardLogger())
 
 	for _, body := range []string{`{}`, `{"is_private":null}`, `{"is_private":"true"}`, `{"is_private":true,"viewer_id":7}`} {
 		r := httptest.NewRequest(http.MethodPut, "/me/profile/privacy?owner_id=7", strings.NewReader(body))
@@ -95,7 +103,7 @@ func TestClosedProfileSectionHTTP(t *testing.T) {
 		require.EqualValues(t, 8, r.ViewerId)
 		return nil, status.Error(codes.PermissionDenied, "profile is private")
 	}}
-	h := userhttp.NewProfileHandler(client, nil)
+	h := userhttp.NewProfileHandler(client, testutil.DiscardLogger())
 	r := httptest.NewRequest("GET", "/users/7/profile/ratings", nil)
 	r = mux.SetURLVars(r, map[string]string{"id": "7", "section": "ratings"})
 	r = r.WithContext(middleware.ContextWithUserID(r.Context(), 8))
