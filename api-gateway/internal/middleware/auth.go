@@ -93,6 +93,19 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, al
 	return session, nil
 }
 
+// SocketUserID rechecks the original cookie on every command, including after logout.
+func (m *AuthMiddleware) SocketUserID(r *http.Request) int64 {
+	cookies := sessioncookie.Candidates(r)
+	if len(cookies) == 0 {
+		return 0
+	}
+	session, err := m.authClient.CheckSession(r.Context(), cookies[0].Value)
+	if err != nil {
+		return 0
+	}
+	return session.UserID
+}
+
 func (m *AuthMiddleware) OptionalAuthenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/metrics" || strings.HasPrefix(r.URL.Path, "/static/") || r.Method == http.MethodOptions {

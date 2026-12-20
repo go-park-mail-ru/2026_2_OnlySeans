@@ -13,6 +13,10 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
 )
 
+const (
+	opProfileGetProfile = "profile.get_profile"
+)
+
 type ProfileRepo struct {
 	db         pgutil.DB
 	operations storage.OperationRecorder
@@ -21,7 +25,10 @@ type ProfileRepo struct {
 var _ repository.ProfileReader = (*ProfileRepo)(nil)
 
 func NewProfileRepo(db pgutil.DB, appLogger logger.Logger, observers ...storage.ExternalObserver) *ProfileRepo {
-	return &ProfileRepo{db: db, operations: storage.NewOperationRecorder(appLogger, observers...)}
+	return &ProfileRepo{
+		db:         db,
+		operations: storage.NewOperationRecorder(appLogger, observers...),
+	}
 }
 
 const (
@@ -64,19 +71,25 @@ const (
 )
 
 func (r *ProfileRepo) GetProfile(ctx context.Context, id int64) (_ *domain.Profile, operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "profile.get_profile", map[string]any{"user_id": id})
-	operation.Stage = "begin"
+	operation := r.operations.Start(ctx, storage.BackendPostgres, opProfileGetProfile, map[string]any{
+		logger.FieldUserID: id,
+	})
+
+	operation.Stage = storage.StageBegin
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound)
 		operation.Finish(operationErr)
 	}()
 
-	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{
+		Isolation: sql.LevelRepeatableRead,
+		ReadOnly:  true,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("begin profile read: %w", err)
 	}
 
-	defer tx.Rollback()
+	defer pgutil.Rollback(tx, &operationErr)
 
 	profile := &domain.Profile{}
 
@@ -106,13 +119,13 @@ func (r *ProfileRepo) GetProfile(ctx context.Context, id int64) (_ *domain.Profi
 	return profile, nil
 }
 
-func readProfileFilms(ctx context.Context, tx *sql.Tx, query string, id int64, withScore bool) ([]domain.ProfileFilm, error) {
+func readProfileFilms(ctx context.Context, tx *sql.Tx, query string, id int64, withScore bool) (_ []domain.ProfileFilm, operationErr error) {
 	rows, err := tx.QueryContext(ctx, query, id)
 	if err != nil {
 		return nil, err
 	}
 
-	defer rows.Close()
+	defer pgutil.CloseRows(rows, &operationErr)
 
 	films := make([]domain.ProfileFilm, 0)
 

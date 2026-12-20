@@ -294,4 +294,5 @@ SELECT pg_temp.apply_calendar_migration(42, 'services/catalog/db/migrations/0000
 COMMIT;
 
 SELECT pg_temp.apply_calendar_migration(43, 'services/user/db/migrations/000043_profile_privacy.up.sql');
+SELECT pg_temp.apply_calendar_migration(44, 'db/migrations/000044_discussions.up.sql');
 SELECT pg_advisory_unlock(2026020019);

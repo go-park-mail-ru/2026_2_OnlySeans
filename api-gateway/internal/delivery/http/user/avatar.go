@@ -7,15 +7,19 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/gorilla/mux"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/imageutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
-	"github.com/gorilla/mux"
 )
 
 const (
+	avatarFilenameParam  = "filename"
+	avatarCleanupFailure = "avatar upload cleanup failed"
+
 	avatarFieldName      = "avatar"
 	maxAvatarRequestSize = imageutil.MaxAvatarSize + (1 << 20)
 )
@@ -43,7 +47,7 @@ type uploadAvatarResponse struct {
 }
 
 func (h *AvatarHandler) GetAvatarURL(w http.ResponseWriter, r *http.Request) {
-	url, err := h.userClient.GetAvatarURLByFilename(r.Context(), mux.Vars(r)["filename"])
+	url, err := h.userClient.GetAvatarURLByFilename(r.Context(), mux.Vars(r)[avatarFilenameParam])
 	h.writeAvatarURL(w, r, url, err)
 }
 
@@ -55,10 +59,12 @@ func (h *AvatarHandler) GetMyAvatarURL(w http.ResponseWriter, r *http.Request) {
 
 	url, err := h.userClient.GetAvatarURL(r.Context(), userID)
 	if err == nil && url == "" {
-		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set(httpresponse.CacheControlHeader, httpresponse.NoStore)
 		w.WriteHeader(http.StatusNoContent)
+
 		return
 	}
+
 	h.writeAvatarURL(w, r, url, err)
 }
 
@@ -68,8 +74,10 @@ func (h *AvatarHandler) writeAvatarURL(w http.ResponseWriter, r *http.Request, u
 		return
 	}
 
-	w.Header().Set("Cache-Control", "no-store")
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, avatarURLResponse{URL: url}, h.appLogger)
+	w.Header().Set(httpresponse.CacheControlHeader, httpresponse.NoStore)
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, avatarURLResponse{
+		URL: url,
+	}, h.appLogger)
 }
 
 func (h *AvatarHandler) DeleteMyAvatar(w http.ResponseWriter, r *http.Request) {
@@ -105,18 +113,29 @@ func (h *AvatarHandler) saveAvatar(w http.ResponseWriter, r *http.Request, statu
 		httpresponse.WriteErrorContext(ctx, w, http.StatusRequestEntityTooLarge, "upload request is too large", h.appLogger)
 		return
 	}
+
 	r.Body = http.MaxBytesReader(w, r.Body, maxAvatarRequestSize)
+
 	err := r.ParseMultipartForm(imageutil.MaxAvatarSize)
 	if r.MultipartForm != nil {
-		defer r.MultipartForm.RemoveAll()
+		defer func() {
+			if closeErr := r.MultipartForm.RemoveAll(); closeErr != nil {
+				h.appLogger.ErrorContext(ctx, avatarCleanupFailure, map[string]any{
+					logger.FieldError: closeErr,
+				})
+			}
+		}()
 	}
+
 	if err != nil {
 		var sizeErr *http.MaxBytesError
 		if errors.As(err, &sizeErr) {
 			httpresponse.WriteErrorContext(ctx, w, http.StatusRequestEntityTooLarge, "upload request is too large", h.appLogger)
 			return
 		}
+
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "invalid multipart request", h.appLogger)
+
 		return
 	}
 
@@ -125,6 +144,7 @@ func (h *AvatarHandler) saveAvatar(w http.ResponseWriter, r *http.Request, statu
 		httpresponse.WriteErrorContext(ctx, w, http.StatusUnprocessableEntity, "avatar file is required", h.appLogger)
 		return
 	}
+
 	if len(files) > 1 {
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "exactly one avatar file is required", h.appLogger)
 		return
@@ -135,21 +155,30 @@ func (h *AvatarHandler) saveAvatar(w http.ResponseWriter, r *http.Request, statu
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "avatar file is required", h.appLogger)
 		return
 	}
-	defer file.Close()
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil {
+			h.appLogger.ErrorContext(ctx, avatarCleanupFailure, map[string]any{
+				logger.FieldError: closeErr,
+			})
+		}
+	}()
 
 	if header.Size > imageutil.MaxAvatarSize {
 		h.writeAvatarError(w, r, userclient.ErrAvatarTooLarge)
 		return
 	}
+
 	imageData, err := io.ReadAll(io.LimitReader(file, imageutil.MaxAvatarSize+1))
 	if err != nil {
 		h.writeAvatarError(w, r, err)
 		return
 	}
+
 	if len(imageData) > imageutil.MaxAvatarSize {
 		h.writeAvatarError(w, r, userclient.ErrAvatarTooLarge)
 		return
 	}
+
 	if len(imageData) == 0 {
 		httpresponse.WriteErrorContext(ctx, w, http.StatusUnprocessableEntity, "avatar file is empty", h.appLogger)
 		return
@@ -161,7 +190,9 @@ func (h *AvatarHandler) saveAvatar(w http.ResponseWriter, r *http.Request, statu
 		return
 	}
 
-	httpresponse.WriteJSONContext(ctx, w, status, uploadAvatarResponse{Filename: filename}, h.appLogger)
+	httpresponse.WriteJSONContext(ctx, w, status, uploadAvatarResponse{
+		Filename: filename,
+	}, h.appLogger)
 }
 
 func (h *AvatarHandler) avatarUserID(w http.ResponseWriter, r *http.Request) (int64, bool) {
@@ -170,12 +201,14 @@ func (h *AvatarHandler) avatarUserID(w http.ResponseWriter, r *http.Request) (in
 		httpresponse.WriteErrorContext(r.Context(), w, http.StatusUnauthorized, middleware.ErrUnauthorized.Error(), h.appLogger)
 		return 0, false
 	}
+
 	return userID, true
 }
 
 func (h *AvatarHandler) writeAvatarError(w http.ResponseWriter, r *http.Request, err error) {
 	var status int
 	var message string
+
 	switch {
 	case errors.Is(err, userclient.ErrUserNotFound):
 		status, message = http.StatusUnauthorized, middleware.ErrUnauthorized.Error()
@@ -190,5 +223,6 @@ func (h *AvatarHandler) writeAvatarError(w http.ResponseWriter, r *http.Request,
 	default:
 		status, message = http.StatusInternalServerError, "internal server error"
 	}
+
 	httpresponse.WriteErrorContext(r.Context(), w, status, message, h.appLogger)
 }

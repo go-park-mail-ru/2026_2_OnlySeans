@@ -1,0 +1,56 @@
+syntax = "proto3";
+package reviews;
+option go_package = "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews;reviewspb";
+
+service Discussions {
+  rpc ListThreads(DiscussionPage) returns (DiscussionRows);
+  rpc ListMessages(DiscussionPage) returns (DiscussionRows);
+  rpc Photos(DiscussionTarget) returns (DiscussionPhotos);
+  rpc CreateThread(DiscussionPost) returns (DiscussionID);
+  rpc Reply(DiscussionPost) returns (DiscussionID);
+  rpc ToggleLike(DiscussionTarget) returns (DiscussionID);
+  rpc ToggleReaction(DiscussionTarget) returns (DiscussionID);
+  rpc EditMessage(DiscussionEdit) returns (DiscussionID);
+  rpc DeleteMessage(DiscussionTarget) returns (DiscussionID);
+}
+
+message DiscussionPage {
+  int64 film_id = 1;
+  int64 thread_id = 2;
+  int64 after = 3;
+  int64 viewer_id = 4;
+}
+
+message DiscussionRows {
+  repeated bytes json_rows = 1;
+}
+
+message DiscussionPhotos {
+  repeated bytes images = 1;
+}
+
+message DiscussionID {
+  int64 id = 1;
+}
+
+message DiscussionTarget {
+  int64 id = 1;
+  int64 user_id = 2;
+  string emoji = 3;
+}
+
+message DiscussionPost {
+  int64 user_id = 1;
+  int64 film_id = 2;
+  int64 thread_id = 3;
+  string topic = 4;
+  string text = 5;
+  int64 quote_id = 6;
+  repeated bytes images = 7;
+}
+
+message DiscussionEdit {
+  int64 id = 1;
+  int64 user_id = 2;
+  string text = 3;
+}
