@@ -17,3 +17,8 @@ output-options:
   - createFilmReview
   - updateReview
   - deleteReview
+  - listFilmLocations
+  - listMapAllLocations
+  - createFilmLocation
+  - updateFilmLocation
+  - deleteFilmLocation
