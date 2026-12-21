@@ -127,6 +127,26 @@ func TestDiscussionsPostgres(t *testing.T) {
 	reply.ThreadId = thread.Id
 	posted, err := s.Reply(ctx, reply)
 	check(err, codes.OK)
+	latest, err := s.ListMessages(ctx, &pb.DiscussionPage{ThreadId: thread.Id, Limit: 1})
+	check(err, codes.OK)
+	require.Len(t, latest.JsonRows, 1)
+	require.Contains(t, string(latest.JsonRows[0]), "First")
+
+	older, err := s.ListMessages(ctx, &pb.DiscussionPage{ThreadId: thread.Id, Limit: 1, Before: posted.Id})
+	check(err, codes.OK)
+	require.Equal(t, messages.JsonRows, older.JsonRows)
+
+	single, err := s.ListMessages(ctx, &pb.DiscussionPage{ThreadId: thread.Id, MessageId: posted.Id})
+	check(err, codes.OK)
+	require.Equal(t, latest.JsonRows, single.JsonRows)
+
+	missing, err := s.ListMessages(ctx, &pb.DiscussionPage{ThreadId: other.Id, MessageId: posted.Id})
+	check(err, codes.OK)
+	require.Empty(t, missing.JsonRows)
+
+	_, err = s.ListMessages(ctx, &pb.DiscussionPage{ThreadId: thread.Id, Limit: 101})
+	check(err, codes.InvalidArgument)
+
 	photos, err := s.Photos(ctx, &pb.DiscussionTarget{
 		Id: posted.Id,
 	})

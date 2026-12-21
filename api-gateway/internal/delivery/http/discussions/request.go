@@ -139,7 +139,12 @@ func (h *Handler) parseDiscussionPage(w http.ResponseWriter, r *http.Request) *p
 		FilmId:   parseOptionalID(q.Get(filmIDQueryParam)),
 		After:    parseOptionalID(q.Get(afterQueryParam)),
 	}
-	if page.After < 0 || page.FilmId < 0 || page.ThreadId < 0 {
+	if page.ThreadId > 0 {
+		page.Before = parseOptionalID(q.Get("before"))
+		page.Limit = parseOptionalID(q.Get("limit"))
+	}
+
+	if page.Before < 0 || page.Limit < 0 || page.After < 0 || page.FilmId < 0 || page.ThreadId < 0 {
 		h.rejectRequest(w, r, paginationField, errInvalidID)
 		return nil
 	}

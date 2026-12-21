@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/reviews/internal/domain"
 	pgutil "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
@@ -14,8 +15,23 @@ func (s *DiscussionRepo) ListThreads(ctx context.Context, after, filmID, viewerI
 	return s.readDiscussionRows(ctx, listDiscussionThreadsQuery, after, filmID, viewerID, discussionPageSize)
 }
 
-func (s *DiscussionRepo) ListMessages(ctx context.Context, after, threadID int64) ([][]byte, error) {
-	return s.readDiscussionRows(ctx, listDiscussionMessagesQuery, after, threadID, discussionPageSize)
+func (s *DiscussionRepo) ListMessages(ctx context.Context, page domain.MessagePage) ([][]byte, error) {
+	if page.MessageID > 0 {
+		return s.readDiscussionRows(ctx, discussionSingleQuery, page.MessageID, page.ThreadID)
+	}
+
+	if page.Limit == 0 && page.Before == 0 {
+		return s.readDiscussionRows(ctx, listDiscussionMessagesQuery, page.After, page.ThreadID, discussionPageSize)
+	}
+
+	if page.Limit == 0 {
+		page.Limit = discussionPageSize
+	}
+
+	rows, err := s.readDiscussionRows(ctx, discussionHistoryQuery, page.ThreadID, page.Before, page.Limit)
+	slices.Reverse(rows)
+
+	return rows, err
 }
 
 func (s *DiscussionRepo) Photos(ctx context.Context, id int64) ([][]byte, error) {

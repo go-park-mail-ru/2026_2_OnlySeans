@@ -14,7 +14,7 @@ const imageMIMEPrefix = "image/"
 
 type DiscussionRepository interface {
 	ListThreads(context.Context, int64, int64, int64) ([][]byte, error)
-	ListMessages(context.Context, int64, int64) ([][]byte, error)
+	ListMessages(context.Context, domain.MessagePage) ([][]byte, error)
 	Photos(context.Context, int64) ([][]byte, error)
 	CreateThread(context.Context, domain.DiscussionPost) (int64, error)
 	Reply(context.Context, domain.DiscussionPost) (int64, error)
@@ -42,12 +42,16 @@ func (s *Discussions) ListThreads(ctx context.Context, after, filmID, viewerID i
 	return s.repo.ListThreads(ctx, after, filmID, viewerID)
 }
 
-func (s *Discussions) ListMessages(ctx context.Context, after, threadID int64) ([][]byte, error) {
-	if after < 0 || threadID <= 0 {
+func (s *Discussions) ListMessages(ctx context.Context, page domain.MessagePage) ([][]byte, error) {
+	const maxLimit = 100
+	if page.ThreadID <= 0 || page.After < 0 || page.Before < 0 || page.MessageID < 0 ||
+		page.Limit < 0 || page.Limit > maxLimit ||
+		(page.After > 0 && (page.Before > 0 || page.Limit > 0)) ||
+		(page.MessageID > 0 && (page.After > 0 || page.Before > 0 || page.Limit > 0)) {
 		return nil, domain.ErrDiscussionInvalid
 	}
 
-	return s.repo.ListMessages(ctx, after, threadID)
+	return s.repo.ListMessages(ctx, page)
 }
 
 func (s *Discussions) Photos(ctx context.Context, id int64) ([][]byte, error) {

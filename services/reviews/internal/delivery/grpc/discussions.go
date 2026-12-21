@@ -92,7 +92,9 @@ func (h *DiscussionHandler) ListThreads(ctx context.Context, p *pb.DiscussionPag
 }
 
 func (h *DiscussionHandler) ListMessages(ctx context.Context, p *pb.DiscussionPage) (*pb.DiscussionRows, error) {
-	rows, err := h.operations.ListMessages(ctx, p.After, p.ThreadId)
+	rows, err := h.operations.ListMessages(ctx, domain.MessagePage{
+		ThreadID: p.ThreadId, After: p.After, Before: p.Before, Limit: p.Limit, MessageID: p.MessageId,
+	})
 	if err != nil {
 		return nil, h.discussionRPCError(ctx, opListMessages, err)
 	}

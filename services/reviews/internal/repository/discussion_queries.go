@@ -40,7 +40,7 @@ const listDiscussionThreadsQuery = `
  WHERE d.id > $1 AND ($2::bigint = 0 OR d.film_id = $2)
  ORDER BY d.id LIMIT $4`
 
-const listDiscussionMessagesQuery = `
+const discussionMessageSelect = `
  SELECT json_build_object(
     'id', m.id::text,
     'text', m.message_text,
@@ -49,6 +49,12 @@ const listDiscussionMessagesQuery = `
     'avatar', (SELECT '/static/' || storage_key FROM file WHERE id = a.avatar_file_id),
     'author', a.username,
     'quoteId', m.quote_id::text,
+    'quote', (
+        SELECT json_build_object('author', qa.username, 'text', qm.message_text)
+        FROM discussion_message qm
+        LEFT JOIN account qa ON qa.id = qm.account_id AND qa.deleted_at IS NULL
+        WHERE qm.id = m.quote_id AND qm.discussion_id = m.discussion_id AND qm.deleted_at IS NULL
+    ),
     'created', floor(extract(epoch FROM m.created_at) * 1000),
     'mediaId', CASE WHEN EXISTS (
         SELECT FROM discussion_photo WHERE message_id = m.id
@@ -66,7 +72,16 @@ const listDiscussionMessagesQuery = `
     )
  )
  FROM discussion_message m
- LEFT JOIN account a ON a.id = m.account_id AND a.deleted_at IS NULL
+ LEFT JOIN account a ON a.id = m.account_id AND a.deleted_at IS NULL`
+
+const discussionSingleQuery = discussionMessageSelect + `
+ WHERE m.id = $1 AND m.discussion_id = $2 AND m.deleted_at IS NULL`
+
+const discussionHistoryQuery = discussionMessageSelect + `
+ WHERE m.discussion_id = $1 AND m.deleted_at IS NULL AND ($2::bigint = 0 OR m.id < $2)
+ ORDER BY m.id DESC LIMIT $3`
+
+const listDiscussionMessagesQuery = discussionMessageSelect + `
  WHERE m.id > $1 AND m.discussion_id = $2 AND m.deleted_at IS NULL
  ORDER BY m.id LIMIT $3`
 

@@ -135,8 +135,10 @@ def scenario(author, uid, emoji):
         mid = command(author, "reply", 201, threadId=tid, text=answer,
                       quoteId=root, images=[photo])["messageId"]
         event("reply", mid, threadId=tid)
-        row = message(mid)
+        row = command(guest, "message", 200, threadId=tid, messageId=mid)["message"]
         check(mine(row) and row["text"] == answer and row["quoteId"] == root, "Неверный ответ или цитата")
+        check(http(path + "?limit=1")[0]["id"] == mid, "Неверное последнее сообщение")
+        check(http(path + "?limit=1&before=" + mid)[0]["id"] == root, "Ошибка курсора before")
         photos = f"/discussion-messages/{mid}/photos"
         check(http(photos) == [photo], "Фото не совпадает с отправленным")
         check(http(path + "?after=" + root)[0]["id"] == mid, "Ошибка курсора after")
@@ -144,12 +146,12 @@ def scenario(author, uid, emoji):
         for active in (True, False):
             command(author, "reaction", 204, messageId=mid, emoji=emoji)
             event("reaction", mid)
-            votes = message(mid).get("votes") or []
+            votes = command(guest, "message", 200, threadId=tid, messageId=mid)["message"].get("votes") or []
             check(any(v["emoji"] == emoji and v["userId"] == uid for v in votes) == active,
                   "Состояние реакции не совпало")
         command(author, "edit", 204, messageId=mid, text=answer + " исправлен")
         event("edit", mid)
-        row = message(mid)
+        row = command(guest, "message", 200, threadId=tid, messageId=mid)["message"]
         check(row["edited"], "Сервер не выставил edited после правки")
         check(row["text"] == answer + " исправлен" and row["quoteId"] == root,
               "Правка не сохранилась или потеряна цитата")

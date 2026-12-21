@@ -19,6 +19,9 @@ message DiscussionPage {
   int64 thread_id = 2;
   int64 after = 3;
   int64 viewer_id = 4;
+  int64 before = 5;
+  int64 limit = 6;
+  int64 message_id = 7;
 }
 
 message DiscussionRows {

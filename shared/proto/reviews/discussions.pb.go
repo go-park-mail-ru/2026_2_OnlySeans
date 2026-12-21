@@ -27,6 +27,9 @@ type DiscussionPage struct {
 	ThreadId      int64                  `protobuf:"varint,2,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
 	After         int64                  `protobuf:"varint,3,opt,name=after,proto3" json:"after,omitempty"`
 	ViewerId      int64                  `protobuf:"varint,4,opt,name=viewer_id,json=viewerId,proto3" json:"viewer_id,omitempty"`
+	Before        int64                  `protobuf:"varint,5,opt,name=before,proto3" json:"before,omitempty"`
+	Limit         int64                  `protobuf:"varint,6,opt,name=limit,proto3" json:"limit,omitempty"`
+	MessageId     int64                  `protobuf:"varint,7,opt,name=message_id,json=messageId,proto3" json:"message_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -85,6 +88,27 @@ func (x *DiscussionPage) GetAfter() int64 {
 func (x *DiscussionPage) GetViewerId() int64 {
 	if x != nil {
 		return x.ViewerId
+	}
+	return 0
+}
+
+func (x *DiscussionPage) GetBefore() int64 {
+	if x != nil {
+		return x.Before
+	}
+	return 0
+}
+
+func (x *DiscussionPage) GetLimit() int64 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *DiscussionPage) GetMessageId() int64 {
+	if x != nil {
+		return x.MessageId
 	}
 	return 0
 }
@@ -437,12 +461,16 @@ var File_shared_proto_reviews_discussions_proto protoreflect.FileDescriptor
 
 const file_shared_proto_reviews_discussions_proto_rawDesc = "" +
 	"\n" +
-	"&shared/proto/reviews/discussions.proto\x12\areviews\"y\n" +
+	"&shared/proto/reviews/discussions.proto\x12\areviews\"\xc6\x01\n" +
 	"\x0eDiscussionPage\x12\x17\n" +
 	"\afilm_id\x18\x01 \x01(\x03R\x06filmId\x12\x1b\n" +
 	"\tthread_id\x18\x02 \x01(\x03R\bthreadId\x12\x14\n" +
 	"\x05after\x18\x03 \x01(\x03R\x05after\x12\x1b\n" +
-	"\tviewer_id\x18\x04 \x01(\x03R\bviewerId\"-\n" +
+	"\tviewer_id\x18\x04 \x01(\x03R\bviewerId\x12\x16\n" +
+	"\x06before\x18\x05 \x01(\x03R\x06before\x12\x14\n" +
+	"\x05limit\x18\x06 \x01(\x03R\x05limit\x12\x1d\n" +
+	"\n" +
+	"message_id\x18\a \x01(\x03R\tmessageId\"-\n" +
 	"\x0eDiscussionRows\x12\x1b\n" +
 	"\tjson_rows\x18\x01 \x03(\fR\bjsonRows\"*\n" +
 	"\x10DiscussionPhotos\x12\x16\n" +

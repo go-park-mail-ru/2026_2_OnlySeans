@@ -41,3 +41,7 @@ type DiscussionEdit struct {
 	UserID int64
 	Text   string
 }
+
+type MessagePage struct {
+	ThreadID, After, Before, Limit, MessageID int64
+}

@@ -27,11 +27,12 @@ type socketCommand struct {
 }
 
 type socketEvent struct {
-	ThreadID  string `json:"threadId,omitempty"`
-	Type      string `json:"type"`
-	RequestID string `json:"requestId,omitempty"`
-	MessageID string `json:"messageId,omitempty"`
-	Status    int    `json:"status,omitempty"`
+	Message   json.RawMessage `json:"message,omitempty"`
+	ThreadID  string          `json:"threadId,omitempty"`
+	Type      string          `json:"type"`
+	RequestID string          `json:"requestId,omitempty"`
+	MessageID string          `json:"messageId,omitempty"`
+	Status    int             `json:"status,omitempty"`
 }
 
 type subscriber struct {
@@ -143,6 +144,12 @@ func (h *Handler) serveSocket(c *websocket.Conn, r *http.Request, user func(*htt
 		if json.Unmarshal(raw, &cmd) == nil {
 			if cmd.Type == "ping" {
 				reply = socketEvent{Type: "pong"}
+			} else if cmd.Type == "message" && cmd.RequestID != "" && len(cmd.RequestID) <= 64 {
+				call, stop := context.WithTimeout(ctx, 8*time.Second)
+				reply.RequestID = cmd.RequestID
+				reply.Status, reply.Message = h.readSocketMessage(call, cmd)
+
+				stop()
 			} else if cmd.RequestID != "" && len(cmd.RequestID) <= 64 {
 				reply.RequestID = cmd.RequestID
 				call, stop := context.WithTimeout(ctx, 8*time.Second)
@@ -240,4 +247,23 @@ func (h *Handler) replySocket(ctx context.Context, userID int64, cmd socketComma
 	}
 
 	return http.StatusCreated, strconv.FormatInt(result.GetId(), decimalBase)
+}
+
+// Fetch a single public message for the active thread without broadcasting its contents to unrelated chats.
+func (h *Handler) readSocketMessage(ctx context.Context, cmd socketCommand) (int, json.RawMessage) {
+	page := &pb.DiscussionPage{ThreadId: parseOptionalID(cmd.ThreadID), MessageId: parseOptionalID(cmd.MessageID)}
+	if page.ThreadId <= 0 || page.MessageId <= 0 {
+		return http.StatusBadRequest, nil
+	}
+
+	rows, err := h.client.ListMessages(ctx, page)
+	if err != nil {
+		return socketError(err), nil
+	}
+
+	if len(rows.GetJsonRows()) != 1 {
+		return http.StatusNotFound, nil
+	}
+
+	return http.StatusOK, rows.JsonRows[0]
 }
