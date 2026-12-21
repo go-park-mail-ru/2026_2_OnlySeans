@@ -93,7 +93,11 @@ func (h *DiscussionHandler) ListThreads(ctx context.Context, p *pb.DiscussionPag
 
 func (h *DiscussionHandler) ListMessages(ctx context.Context, p *pb.DiscussionPage) (*pb.DiscussionRows, error) {
 	rows, err := h.operations.ListMessages(ctx, domain.MessagePage{
-		ThreadID: p.ThreadId, After: p.After, Before: p.Before, Limit: p.Limit, MessageID: p.MessageId,
+		ThreadID:  p.ThreadId,
+		After:     p.After,
+		Before:    p.Before,
+		Limit:     p.Limit,
+		MessageID: p.MessageId,
 	})
 	if err != nil {
 		return nil, h.discussionRPCError(ctx, opListMessages, err)
@@ -135,47 +139,48 @@ func discussionTarget(p *pb.DiscussionTarget) domain.DiscussionTarget {
 	}
 }
 
-func (h *DiscussionHandler) mutationResponse(ctx context.Context, operation string, id int64, err error) (*pb.DiscussionID, error) {
+func (h *DiscussionHandler) mutationResponse(ctx context.Context, operation string, id, threadID int64, err error) (*pb.DiscussionID, error) {
 	if err != nil {
 		return nil, h.discussionRPCError(ctx, operation, err)
 	}
 
 	return &pb.DiscussionID{
-		Id: id,
+		Id:       id,
+		ThreadId: threadID,
 	}, nil
 }
 
 func (h *DiscussionHandler) CreateThread(ctx context.Context, p *pb.DiscussionPost) (*pb.DiscussionID, error) {
 	id, err := h.operations.CreateThread(ctx, discussionPost(p))
-	return h.mutationResponse(ctx, opCreateThread, id, err)
+	return h.mutationResponse(ctx, opCreateThread, id, id, err)
 }
 
 func (h *DiscussionHandler) Reply(ctx context.Context, p *pb.DiscussionPost) (*pb.DiscussionID, error) {
 	id, err := h.operations.Reply(ctx, discussionPost(p))
-	return h.mutationResponse(ctx, opReply, id, err)
+	return h.mutationResponse(ctx, opReply, id, p.GetThreadId(), err)
 }
 
 func (h *DiscussionHandler) ToggleLike(ctx context.Context, p *pb.DiscussionTarget) (*pb.DiscussionID, error) {
 	id, err := h.operations.ToggleLike(ctx, discussionTarget(p))
-	return h.mutationResponse(ctx, opToggleLike, id, err)
+	return h.mutationResponse(ctx, opToggleLike, id, id, err)
 }
 
 func (h *DiscussionHandler) ToggleReaction(ctx context.Context, p *pb.DiscussionTarget) (*pb.DiscussionID, error) {
-	id, err := h.operations.ToggleReaction(ctx, discussionTarget(p))
-	return h.mutationResponse(ctx, opToggleReaction, id, err)
+	threadID, err := h.operations.ToggleReaction(ctx, discussionTarget(p))
+	return h.mutationResponse(ctx, opToggleReaction, p.GetId(), threadID, err)
 }
 
 func (h *DiscussionHandler) EditMessage(ctx context.Context, p *pb.DiscussionEdit) (*pb.DiscussionID, error) {
-	id, err := h.operations.EditMessage(ctx, domain.DiscussionEdit{
+	threadID, err := h.operations.EditMessage(ctx, domain.DiscussionEdit{
 		ID:     p.Id,
 		UserID: p.UserId,
 		Text:   p.Text,
 	})
 
-	return h.mutationResponse(ctx, opEditMessage, id, err)
+	return h.mutationResponse(ctx, opEditMessage, p.GetId(), threadID, err)
 }
 
 func (h *DiscussionHandler) DeleteMessage(ctx context.Context, p *pb.DiscussionTarget) (*pb.DiscussionID, error) {
-	id, err := h.operations.DeleteMessage(ctx, discussionTarget(p))
-	return h.mutationResponse(ctx, opDeleteMessage, id, err)
+	threadID, err := h.operations.DeleteMessage(ctx, discussionTarget(p))
+	return h.mutationResponse(ctx, opDeleteMessage, p.GetId(), threadID, err)
 }

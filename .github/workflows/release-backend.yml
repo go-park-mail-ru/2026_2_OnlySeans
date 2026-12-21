@@ -10,6 +10,7 @@ on:
       - '.golangci.yml'
       - 'api-gateway/**'
       - 'services/catalog/**'
+      - 'services/reviews/**'
       - 'shared/**'
       - 'db/**'
       - 'go.mod'
@@ -72,6 +73,12 @@ jobs:
         run: |
           psql "$RELEASE_CALENDAR_TEST_DSN" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public'
           psql "$RELEASE_CALENDAR_TEST_DSN" -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public'
+      - name: Discussion HTTP, WebSocket and PostgreSQL tests
+        run: |
+          psql "$RELEASE_CALENDAR_TEST_DSN" -v ON_ERROR_STOP=1 -c "CREATE DATABASE discussions_test"
+          export DISCUSSIONS_TEST_DSN="${RELEASE_CALENDAR_TEST_DSN%/*}/discussions_test?sslmode=disable"
+          psql "$DISCUSSIONS_TEST_DSN" -v ON_ERROR_STOP=1 -f db/apply_all.sql
+          go test -race -count=1 ./api-gateway/internal/delivery/http/discussions ./api-gateway/tests/discussions ./services/reviews/tests/discussions
       - name: Backend tests and coverage
         run: |
           go test -race -count=1 -coverpkg=./services/catalog/internal/...,./api-gateway/internal/delivery/http/releases -coverprofile=release-coverage-raw.out ./services/catalog/... ./api-gateway/tests/releases ./api-gateway/internal/delivery/http/releases

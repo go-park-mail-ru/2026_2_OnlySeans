@@ -17,7 +17,198 @@ var (
 	_ easyjson.Marshaler
 )
 
-func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(in *jlexer.Lexer, out *reactionRequest) {
+func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(in *jlexer.Lexer, out *socketCommand) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "threadId":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.ThreadID = string(in.String())
+			}
+		case "quoteId":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.QuoteID = string(in.String())
+			}
+		case "images":
+			if in.IsNull() {
+				in.Skip()
+				out.Images = nil
+			} else {
+				in.Delim('[')
+				if out.Images == nil {
+					if !in.IsDelim(']') {
+						out.Images = make([][]uint8, 0, 2)
+					} else {
+						out.Images = [][]uint8{}
+					}
+				} else {
+					out.Images = (out.Images)[:0]
+				}
+				for !in.IsDelim(']') {
+					var v1 []uint8
+					if in.IsNull() {
+						in.Skip()
+						v1 = nil
+					} else {
+						v1 = in.Bytes()
+					}
+					out.Images = append(out.Images, v1)
+					in.WantComma()
+				}
+				in.Delim(']')
+			}
+		case "type":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Type = string(in.String())
+			}
+		case "requestId":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.RequestID = string(in.String())
+			}
+		case "messageId":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.MessageID = string(in.String())
+			}
+		case "text":
+			if in.IsNull() {
+				in.Skip()
+				out.Text = nil
+			} else {
+				if out.Text == nil {
+					out.Text = new(string)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					*out.Text = string(in.String())
+				}
+			}
+		case "emoji":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Emoji = string(in.String())
+			}
+		default:
+			in.AddError(&jlexer.LexerError{
+				Offset: in.GetPos(),
+				Reason: "unknown field",
+				Data:   key,
+			})
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(out *jwriter.Writer, in socketCommand) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"threadId\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.ThreadID))
+	}
+	{
+		const prefix string = ",\"quoteId\":"
+		out.RawString(prefix)
+		out.String(string(in.QuoteID))
+	}
+	{
+		const prefix string = ",\"images\":"
+		out.RawString(prefix)
+		if in.Images == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+			out.RawString("null")
+		} else {
+			out.RawByte('[')
+			for v3, v4 := range in.Images {
+				if v3 > 0 {
+					out.RawByte(',')
+				}
+				out.Base64Bytes(v4)
+			}
+			out.RawByte(']')
+		}
+	}
+	{
+		const prefix string = ",\"type\":"
+		out.RawString(prefix)
+		out.String(string(in.Type))
+	}
+	{
+		const prefix string = ",\"requestId\":"
+		out.RawString(prefix)
+		out.String(string(in.RequestID))
+	}
+	{
+		const prefix string = ",\"messageId\":"
+		out.RawString(prefix)
+		out.String(string(in.MessageID))
+	}
+	{
+		const prefix string = ",\"text\":"
+		out.RawString(prefix)
+		if in.Text == nil {
+			out.RawString("null")
+		} else {
+			out.String(string(*in.Text))
+		}
+	}
+	{
+		const prefix string = ",\"emoji\":"
+		out.RawString(prefix)
+		out.String(string(in.Emoji))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v socketCommand) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v socketCommand) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *socketCommand) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *socketCommand) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(l, v)
+}
+func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(in *jlexer.Lexer, out *reactionRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -51,7 +242,7 @@ func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		in.Consumed()
 	}
 }
-func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(out *jwriter.Writer, in reactionRequest) {
+func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(out *jwriter.Writer, in reactionRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -66,27 +257,27 @@ func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 // MarshalJSON supports json.Marshaler interface
 func (v reactionRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(&w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v reactionRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *reactionRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(&r, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *reactionRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions(l, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(l, v)
 }
-func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(in *jlexer.Lexer, out *postRequest) {
+func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(in *jlexer.Lexer, out *postRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -140,14 +331,14 @@ func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 					out.Images = (out.Images)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v1 []uint8
+					var v7 []uint8
 					if in.IsNull() {
 						in.Skip()
-						v1 = nil
+						v7 = nil
 					} else {
-						v1 = in.Bytes()
+						v7 = in.Bytes()
 					}
-					out.Images = append(out.Images, v1)
+					out.Images = append(out.Images, v7)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -166,7 +357,7 @@ func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		in.Consumed()
 	}
 }
-func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(out *jwriter.Writer, in postRequest) {
+func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(out *jwriter.Writer, in postRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -197,11 +388,11 @@ func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v3, v4 := range in.Images {
-				if v3 > 0 {
+			for v9, v10 := range in.Images {
+				if v9 > 0 {
 					out.RawByte(',')
 				}
-				out.Base64Bytes(v4)
+				out.Base64Bytes(v10)
 			}
 			out.RawByte(']')
 		}
@@ -212,27 +403,27 @@ func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 // MarshalJSON supports json.Marshaler interface
 func (v postRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(&w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v postRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *postRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(&r, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *postRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions1(l, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(l, v)
 }
-func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(in *jlexer.Lexer, out *editRequest) {
+func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions3(in *jlexer.Lexer, out *editRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -274,7 +465,7 @@ func easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		in.Consumed()
 	}
 }
-func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(out *jwriter.Writer, in editRequest) {
+func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions3(out *jwriter.Writer, in editRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -293,23 +484,23 @@ func easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 // MarshalJSON supports json.Marshaler interface
 func (v editRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(&w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions3(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v editRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(w, v)
+	easyjson3c9d2b01EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions3(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *editRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(&r, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions3(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *editRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions2(l, v)
+	easyjson3c9d2b01DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpDiscussions3(l, v)
 }

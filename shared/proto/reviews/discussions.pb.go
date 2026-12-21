@@ -203,6 +203,7 @@ func (x *DiscussionPhotos) GetImages() [][]byte {
 
 type DiscussionID struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	ThreadId      int64                  `protobuf:"varint,2,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
 	Id            int64                  `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -236,6 +237,13 @@ func (x *DiscussionID) ProtoReflect() protoreflect.Message {
 // Deprecated: Use DiscussionID.ProtoReflect.Descriptor instead.
 func (*DiscussionID) Descriptor() ([]byte, []int) {
 	return file_shared_proto_reviews_discussions_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *DiscussionID) GetThreadId() int64 {
+	if x != nil {
+		return x.ThreadId
+	}
+	return 0
 }
 
 func (x *DiscussionID) GetId() int64 {
@@ -474,8 +482,9 @@ const file_shared_proto_reviews_discussions_proto_rawDesc = "" +
 	"\x0eDiscussionRows\x12\x1b\n" +
 	"\tjson_rows\x18\x01 \x03(\fR\bjsonRows\"*\n" +
 	"\x10DiscussionPhotos\x12\x16\n" +
-	"\x06images\x18\x01 \x03(\fR\x06images\"\x1e\n" +
-	"\fDiscussionID\x12\x0e\n" +
+	"\x06images\x18\x01 \x03(\fR\x06images\";\n" +
+	"\fDiscussionID\x12\x1b\n" +
+	"\tthread_id\x18\x02 \x01(\x03R\bthreadId\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\"Q\n" +
 	"\x10DiscussionTarget\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +

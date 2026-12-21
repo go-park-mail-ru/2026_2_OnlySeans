@@ -23,7 +23,7 @@ func TestRollbackFailureLoggedAndHidden(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT account_id FROM discussion_message").WithArgs(int64(1)).WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery("SELECT account_id, discussion_id FROM discussion_message").WithArgs(int64(1)).WillReturnError(sql.ErrNoRows)
 	mock.ExpectRollback().WillReturnError(errors.New("rollback failure details"))
 	mock.ExpectClose()
 	var logs strings.Builder

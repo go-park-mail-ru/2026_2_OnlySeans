@@ -45,7 +45,8 @@ func (stub) ToggleReaction(_ context.Context, p *pb.DiscussionTarget, _ ...grpc.
 	}
 
 	return &pb.DiscussionID{
-		Id: 33,
+		ThreadId: 9,
+		Id:       33,
 	}, nil
 }
 
@@ -174,7 +175,8 @@ func (stub) EditMessage(_ context.Context, p *pb.DiscussionEdit, _ ...grpc.CallO
 	}
 
 	return &pb.DiscussionID{
-		Id: p.Id,
+		ThreadId: 9,
+		Id:       p.Id,
 	}, nil
 }
 

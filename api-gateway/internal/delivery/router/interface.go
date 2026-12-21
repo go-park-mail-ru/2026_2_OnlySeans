@@ -20,7 +20,7 @@ type analyticsHandler interface {
 }
 
 type discussionsHandler interface {
-	Socket(func(*http.Request) int64) http.HandlerFunc
+	Socket(func(*http.Request) (int64, error), []string) http.HandlerFunc
 	ListThreads(http.ResponseWriter, *http.Request)
 	GetReactionOptions(http.ResponseWriter, *http.Request)
 	ListMessages(http.ResponseWriter, *http.Request)

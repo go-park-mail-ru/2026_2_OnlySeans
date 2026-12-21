@@ -38,7 +38,12 @@ func discussionServer(t *testing.T) (*reviewsgrpc.DiscussionHandler, sqlmock.Sql
 func TestDiscussionReads(t *testing.T) {
 	s, m := discussionServer(t)
 	ctx := context.Background()
-	page := &pb.DiscussionPage{After: 2, FilmId: 3, ViewerId: 4, ThreadId: 7}
+	page := &pb.DiscussionPage{
+		After:    2,
+		FilmId:   3,
+		ViewerId: 4,
+		ThreadId: 7,
+	}
 
 	m.ExpectQuery("FROM film_discussion d").WithArgs(2, 3, 4, 100).WillReturnRows(
 		sqlmock.NewRows([]string{"thread"}).AddRow(`{"id":"7"}`)).RowsWillBeClosed()
@@ -54,7 +59,9 @@ func TestDiscussionReads(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, [][]byte{[]byte("first"), []byte("second")}, messages.JsonRows)
 
-	target := &pb.DiscussionTarget{Id: 9}
+	target := &pb.DiscussionTarget{
+		Id: 9,
+	}
 
 	m.ExpectQuery("SELECT p.content").WithArgs(9).WillReturnRows(
 		sqlmock.NewRows([]string{"photo"}).AddRow([]byte{1, 2}).AddRow([]byte{3}))
@@ -71,7 +78,9 @@ func TestDiscussionReads(t *testing.T) {
 func TestDiscussionReadErrors(t *testing.T) {
 	s, m := discussionServer(t)
 	ctx := context.Background()
-	_, err := s.ListThreads(ctx, &pb.DiscussionPage{After: -1})
+	_, err := s.ListThreads(ctx, &pb.DiscussionPage{
+		After: -1,
+	})
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 	_, err = s.ListMessages(ctx, &pb.DiscussionPage{})
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
@@ -84,13 +93,17 @@ func TestDiscussionReadErrors(t *testing.T) {
 	require.Equal(t, codes.DeadlineExceeded, status.Code(err))
 	m.ExpectQuery("WHERE m.id >").WillReturnRows(sqlmock.NewRows([]string{"message"}).AddRow("partial").RowError(0, errors.New("private db failure")))
 
-	rows, err := s.ListMessages(ctx, &pb.DiscussionPage{ThreadId: 1})
+	rows, err := s.ListMessages(ctx, &pb.DiscussionPage{
+		ThreadId: 1,
+	})
 	require.Nil(t, rows)
 	require.Equal(t, codes.Internal, status.Code(err))
 	require.NotContains(t, err.Error(), "private db failure")
 	m.ExpectQuery("SELECT p.content").WillReturnRows(sqlmock.NewRows([]string{"a", "b"}).AddRow(1, 2))
 
-	_, err = s.Photos(ctx, &pb.DiscussionTarget{Id: 1})
+	_, err = s.Photos(ctx, &pb.DiscussionTarget{
+		Id: 1,
+	})
 	require.Equal(t, codes.Internal, status.Code(err))
 }
 
@@ -103,7 +116,12 @@ func TestThreadAndQuotedReply(t *testing.T) {
 	m.ExpectQuery("INSERT INTO discussion_message").WithArgs(7, 4, "Начало", 0).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(9))
 	m.ExpectCommit()
 
-	thread, err := s.CreateThread(ctx, &pb.DiscussionPost{FilmId: 3, UserId: 4, Topic: " Тема ", Text: " Начало "})
+	thread, err := s.CreateThread(ctx, &pb.DiscussionPost{
+		FilmId: 3,
+		UserId: 4,
+		Topic:  " Тема ",
+		Text:   " Начало ",
+	})
 	require.NoError(t, err)
 	require.Equal(t, int64(7), thread.Id)
 
@@ -116,7 +134,13 @@ func TestThreadAndQuotedReply(t *testing.T) {
 	m.ExpectExec("INSERT INTO discussion_photo").WithArgs(10, 0, image).WillReturnResult(sqlmock.NewResult(0, 1))
 	m.ExpectCommit()
 
-	reply, err := s.Reply(ctx, &pb.DiscussionPost{ThreadId: 7, UserId: 5, QuoteId: 9, Text: " Ответ ", Images: [][]byte{image}})
+	reply, err := s.Reply(ctx, &pb.DiscussionPost{
+		ThreadId: 7,
+		UserId:   5,
+		QuoteId:  9,
+		Text:     " Ответ ",
+		Images:   [][]byte{image},
+	})
 	require.NoError(t, err)
 	require.Equal(t, int64(10), reply.Id)
 }
@@ -124,7 +148,12 @@ func TestThreadAndQuotedReply(t *testing.T) {
 func TestReplyRollback(t *testing.T) {
 	s, m := discussionServer(t)
 	ctx := context.Background()
-	post := &pb.DiscussionPost{UserId: 4, ThreadId: 7, Text: "Привет", QuoteId: 9}
+	post := &pb.DiscussionPost{
+		UserId:   4,
+		ThreadId: 7,
+		Text:     "Привет",
+		QuoteId:  9,
+	}
 
 	m.ExpectBegin()
 	m.ExpectQuery("SELECT is_closed").WithArgs(7).WillReturnRows(sqlmock.NewRows([]string{"closed"}).AddRow(true))
@@ -147,14 +176,21 @@ func TestReplyRollback(t *testing.T) {
 	m.ExpectExec("INSERT INTO discussion_photo").WillReturnError(errors.New("disk full"))
 	m.ExpectRollback()
 
-	result, err := s.Reply(ctx, &pb.DiscussionPost{ThreadId: 7, UserId: 4, Images: [][]byte{[]byte("GIF89a")}})
+	result, err := s.Reply(ctx, &pb.DiscussionPost{
+		ThreadId: 7,
+		UserId:   4,
+		Images:   [][]byte{[]byte("GIF89a")},
+	})
 	require.Nil(t, result)
 	require.Equal(t, codes.Internal, status.Code(err))
 }
 
 func TestThreadLike(t *testing.T) {
 	s, m := discussionServer(t)
-	target := &pb.DiscussionTarget{Id: 7, UserId: 4}
+	target := &pb.DiscussionTarget{
+		Id:     7,
+		UserId: 4,
+	}
 
 	for _, locked := range []bool{false, true} {
 		m.ExpectBegin()
@@ -179,7 +215,11 @@ func TestThreadLike(t *testing.T) {
 
 func TestReactionAtLimit(t *testing.T) {
 	s, m := discussionServer(t)
-	target := &pb.DiscussionTarget{Id: 8, UserId: 4, Emoji: "👍"}
+	target := &pb.DiscussionTarget{
+		Id:     8,
+		UserId: 4,
+		Emoji:  "👍",
+	}
 
 	for _, tc := range []struct {
 		name   string
@@ -193,7 +233,7 @@ func TestReactionAtLimit(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m.ExpectBegin()
-			m.ExpectQuery("SELECT d.is_closed").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"closed"}).AddRow(false))
+			m.ExpectQuery("SELECT d.is_closed").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"closed", "thread"}).AddRow(false, 7))
 
 			rows := sqlmock.NewRows([]string{"removed"})
 			if tc.remove {
@@ -221,6 +261,7 @@ func TestReactionAtLimit(t *testing.T) {
 
 			if err == nil {
 				require.Equal(t, target.Id, id.Id)
+				require.Equal(t, int64(7), id.ThreadId)
 			}
 		})
 	}
@@ -243,7 +284,7 @@ func TestEditPermissionsAndCaption(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			s, m := discussionServer(t)
 			m.ExpectBegin()
-			m.ExpectQuery("SELECT m.account_id, d.is_closed").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"author", "closed", "photo"}).AddRow(tc.owner, tc.closed, tc.photo))
+			m.ExpectQuery("SELECT m.account_id, d.is_closed").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"author", "closed", "photo", "thread"}).AddRow(tc.owner, tc.closed, tc.photo, 7))
 
 			if tc.code == codes.OK {
 				m.ExpectExec("UPDATE discussion_message SET message_text").WithArgs(8, tc.text).WillReturnResult(sqlmock.NewResult(0, 1))
@@ -252,11 +293,16 @@ func TestEditPermissionsAndCaption(t *testing.T) {
 				m.ExpectRollback()
 			}
 
-			id, err := s.EditMessage(context.Background(), &pb.DiscussionEdit{Id: 8, UserId: 4, Text: " " + tc.text + " "})
+			id, err := s.EditMessage(context.Background(), &pb.DiscussionEdit{
+				Id:     8,
+				UserId: 4,
+				Text:   " " + tc.text + " ",
+			})
 			require.Equal(t, tc.code, status.Code(err))
 
 			if err == nil {
 				require.Equal(t, int64(8), id.Id)
+				require.Equal(t, int64(7), id.ThreadId)
 			}
 		})
 	}
@@ -265,16 +311,19 @@ func TestEditPermissionsAndCaption(t *testing.T) {
 func TestDeleteMessageCleansAttachmentsAtomically(t *testing.T) {
 	s, m := discussionServer(t)
 	ctx := context.Background()
-	target := &pb.DiscussionTarget{Id: 8, UserId: 4}
+	target := &pb.DiscussionTarget{
+		Id:     8,
+		UserId: 4,
+	}
 
 	m.ExpectBegin()
-	m.ExpectQuery("SELECT account_id").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"owner"}).AddRow(5))
+	m.ExpectQuery("SELECT account_id").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"owner", "thread"}).AddRow(5, 7))
 	m.ExpectRollback()
 
 	_, err := s.DeleteMessage(ctx, target)
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	m.ExpectBegin()
-	m.ExpectQuery("SELECT account_id").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"owner"}).AddRow(4))
+	m.ExpectQuery("SELECT account_id").WithArgs(8).WillReturnRows(sqlmock.NewRows([]string{"owner", "thread"}).AddRow(4, 7))
 	m.ExpectExec("UPDATE discussion_message SET deleted_at").WithArgs(8, 4).WillReturnResult(sqlmock.NewResult(0, 1))
 	m.ExpectExec("DELETE FROM discussion_reaction").WithArgs(8).WillReturnResult(sqlmock.NewResult(0, 2))
 	m.ExpectExec("DELETE FROM discussion_photo").WithArgs(8).WillReturnResult(sqlmock.NewResult(0, 1))
@@ -283,4 +332,5 @@ func TestDeleteMessageCleansAttachmentsAtomically(t *testing.T) {
 	id, err := s.DeleteMessage(ctx, target)
 	require.NoError(t, err)
 	require.Equal(t, target.Id, id.Id)
+	require.Equal(t, int64(7), id.ThreadId)
 }

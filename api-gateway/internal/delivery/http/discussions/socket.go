@@ -1,31 +1,31 @@
 package discussions
 
+//go:generate go run github.com/mailru/easyjson/easyjson socket.go
+
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
-	"net/url"
 	"strconv"
-	"sync"
 	"time"
 
-	"github.com/gorilla/websocket"
-	"google.golang.org/grpc/status"
-
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/jsoncodec"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 )
 
-type socketCommand struct {
-	ThreadID  string   `json:"threadId"`
-	QuoteID   string   `json:"quoteId"`
-	Images    [][]byte `json:"images"`
-	Type      string   `json:"type"`
-	RequestID string   `json:"requestId"`
-	MessageID string   `json:"messageId"`
-	Text      *string  `json:"text"`
-	Emoji     string   `json:"emoji"`
+//easyjson:json
+type socketHeader struct {
+	Type      string `json:"type"`
+	RequestID string `json:"requestId"`
 }
 
+//easyjson:json
+type socketImages struct {
+	Images json.RawMessage `json:"images"`
+}
+
+//easyjson:json
 type socketEvent struct {
 	Message   json.RawMessage `json:"message,omitempty"`
 	ThreadID  string          `json:"threadId,omitempty"`
@@ -35,230 +35,172 @@ type socketEvent struct {
 	Status    int             `json:"status,omitempty"`
 }
 
-type subscriber struct {
-	out  chan socketEvent
-	done chan struct{}
-}
+const (
+	cmdReply           = "reply"
+	cmdEdit            = "edit"
+	cmdDelete          = "delete"
+	cmdReaction        = "reaction"
+	cmdMessage         = "message"
+	cmdPing            = "ping"
+	maxRequestIDLength = 64
+	maxCommandBytes    = 32 << 10
+	commandTimeout     = 8 * time.Second
+)
 
-type subscriptions struct {
-	mu    sync.Mutex
-	peers map[*subscriber]struct{}
-}
-
-func (s *subscriptions) subscribe(p *subscriber) func() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if s.peers == nil {
-		s.peers = make(map[*subscriber]struct{})
-	}
-
-	s.peers[p] = struct{}{}
-
-	return func() { s.mu.Lock(); delete(s.peers, p); s.mu.Unlock() }
-}
-
-// Send only public IDs. A slow reader reconnects and reloads the current snapshot.
-func (s *subscriptions) publish(sender *subscriber, event socketEvent) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	for p := range s.peers {
-		if p == sender {
-			continue
-		}
-
-		select {
-		case p.out <- event:
-		default:
-			delete(s.peers, p)
-			close(p.done)
-		}
+func messageEvent(kind string, result *pb.DiscussionID) socketEvent {
+	return socketEvent{
+		Type:      kind,
+		ThreadID:  strconv.FormatInt(result.GetThreadId(), decimalBase),
+		MessageID: strconv.FormatInt(result.GetId(), decimalBase),
 	}
 }
 
-func (h *Handler) Socket(user func(*http.Request) int64) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		if !websocket.IsWebSocketUpgrade(r) {
-			http.Error(w, "websocket required", http.StatusUpgradeRequired)
-			return
-		}
-
-		upgrader := websocket.Upgrader{CheckOrigin: func(req *http.Request) bool {
-			origin := req.Header.Get("Origin")
-			u, err := url.Parse(origin)
-
-			return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.User == nil && u.Host != "" &&
-				(u.Host == req.Host || origin == w.Header().Get("Access-Control-Allow-Origin"))
-		}}
-
-		c, err := upgrader.Upgrade(w, r, nil)
-		if err != nil {
-			return
-		}
-		defer func() { _ = c.Close() }()
-
-		h.serveSocket(c, r, user)
+func (h *Handler) handleCommand(ctx context.Context, r *http.Request, user func(*http.Request) (int64, error), p *subscriber, raw []byte) socketEvent {
+	response := socketEvent{
+		Type:   "result",
+		Status: http.StatusBadRequest,
 	}
-}
 
-func (h *Handler) serveSocket(c *websocket.Conn, r *http.Request, user func(*http.Request) int64) {
-	c.SetReadLimit(maxPostBytes)
+	var header socketHeader
+	if err := jsoncodec.Unmarshal(raw, &header); err != nil || len(header.RequestID) > maxRequestIDLength {
+		return response
+	}
 
-	p := &subscriber{out: make(chan socketEvent, 32), done: make(chan struct{})}
-	defer h.events.subscribe(p)()
+	response.RequestID = header.RequestID
+	if len(raw) > maxCommandBytes && !largeImageReply(header.Type, raw) {
+		response.Status = http.StatusRequestEntityTooLarge
+		return response
+	}
 
-	ctx, cancel := context.WithCancel(r.Context())
+	if header.Type == cmdPing {
+		return socketEvent{
+			Type: "pong",
+		}
+	}
 
+	if header.RequestID == "" {
+		return response
+	}
+
+	var cmd socketCommand
+	if err := jsoncodec.Unmarshal(raw, &cmd); err != nil {
+		return response
+	}
+
+	call, cancel := context.WithTimeout(ctx, commandTimeout)
 	defer cancel()
-	go func() {
-		defer cancel()
-		defer func() { _ = c.Close() }()
-
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-p.done:
-				return
-			case event := <-p.out:
-				if c.SetWriteDeadline(time.Now().Add(5*time.Second)) != nil || c.WriteJSON(event) != nil {
-					return
-				}
-			}
-		}
-	}()
-
-	for {
-		if c.SetReadDeadline(time.Now().Add(75*time.Second)) != nil {
-			return
-		}
-
-		_, raw, err := c.ReadMessage()
-		if err != nil {
-			return
-		}
-		var cmd socketCommand
-
-		reply := socketEvent{Type: "result", Status: http.StatusBadRequest}
-		if json.Unmarshal(raw, &cmd) == nil {
-			if cmd.Type == "ping" {
-				reply = socketEvent{Type: "pong"}
-			} else if cmd.Type == "message" && cmd.RequestID != "" && len(cmd.RequestID) <= 64 {
-				call, stop := context.WithTimeout(ctx, 8*time.Second)
-				reply.RequestID = cmd.RequestID
-				reply.Status, reply.Message = h.readSocketMessage(call, cmd)
-
-				stop()
-			} else if cmd.RequestID != "" && len(cmd.RequestID) <= 64 {
-				reply.RequestID = cmd.RequestID
-				call, stop := context.WithTimeout(ctx, 8*time.Second)
-
-				userID := user(r.WithContext(call))
-				if cmd.Type == "reply" {
-					reply.Status, reply.MessageID = h.replySocket(call, userID, cmd)
-					if reply.Status == http.StatusCreated {
-						h.events.publish(p, socketEvent{Type: cmd.Type, ThreadID: cmd.ThreadID, MessageID: reply.MessageID})
-					}
-				} else if len(raw) <= 32<<10 {
-					reply.Status = h.applyCommand(call, userID, cmd)
-				} else {
-					reply.Status = http.StatusRequestEntityTooLarge
-				}
-
-				stop()
-
-				if reply.Status == http.StatusNoContent {
-					h.events.publish(p, socketEvent{Type: cmd.Type, MessageID: cmd.MessageID})
-				}
-			}
-		}
-
-		select {
-		case p.out <- reply:
-		case <-ctx.Done():
-			return
-		}
-	}
-}
-
-func (h *Handler) applyCommand(ctx context.Context, userID int64, cmd socketCommand) int {
-	if userID <= 0 {
-		return http.StatusUnauthorized
-	}
-
-	id := parseOptionalID(cmd.MessageID)
-	if id <= 0 {
-		return http.StatusBadRequest
-	}
-
-	target := &pb.DiscussionTarget{Id: id, UserId: userID}
-	var err error
 
 	switch cmd.Type {
-	case "edit":
-		if cmd.Text == nil {
-			return http.StatusBadRequest
+	case cmdMessage:
+		response.Status, response.Message = h.readSocketMessage(call, cmd)
+		return response
+	case cmdReply, cmdEdit, cmdDelete, cmdReaction:
+	default:
+		return response
+	}
+
+	uid, err := user(r.WithContext(call))
+	if err != nil {
+		response.Status = http.StatusServiceUnavailable
+		if rpcStatus(err) == http.StatusGatewayTimeout || errors.Is(call.Err(), context.DeadlineExceeded) {
+			response.Status = http.StatusGatewayTimeout
 		}
 
-		_, err = h.client.EditMessage(ctx, &pb.DiscussionEdit{Id: id, UserId: userID, Text: *cmd.Text})
-	case "delete":
-		_, err = h.client.DeleteMessage(ctx, target)
-	case "reaction":
+		return response
+	}
+
+	if uid <= 0 {
+		response.Status = http.StatusUnauthorized
+		return response
+	}
+
+	result, code := h.mutate(call, uid, cmd)
+
+	response.Status = code
+	if code == http.StatusCreated || code == http.StatusNoContent {
+		event := messageEvent(cmd.Type, result)
+		if code == http.StatusCreated {
+			response.MessageID = event.MessageID
+		}
+
+		h.events.publish(p, event)
+	}
+
+	return response
+}
+
+func (h *Handler) mutate(ctx context.Context, userID int64, cmd socketCommand) (*pb.DiscussionID, int) {
+	var result *pb.DiscussionID
+	var err error
+	code := http.StatusNoContent
+
+	id := parseOptionalID(cmd.MessageID)
+	if cmd.Type != cmdReply && id <= 0 {
+		return nil, http.StatusBadRequest
+	}
+
+	target := &pb.DiscussionTarget{
+		Id:     id,
+		UserId: userID,
+	}
+
+	switch cmd.Type {
+	case cmdReply:
+		thread, quote := parseOptionalID(cmd.ThreadID), parseOptionalID(cmd.QuoteID)
+		if thread <= 0 || quote < 0 {
+			return nil, http.StatusBadRequest
+		}
+
+		post := &pb.DiscussionPost{
+			UserId:   userID,
+			ThreadId: thread,
+			QuoteId:  quote,
+			Images:   cmd.Images,
+		}
+		if cmd.Text != nil {
+			post.Text = *cmd.Text
+		}
+
+		result, err = h.client.Reply(ctx, post)
+		code = http.StatusCreated
+	case cmdEdit:
+		if cmd.Text == nil {
+			return nil, http.StatusBadRequest
+		}
+
+		result, err = h.client.EditMessage(ctx, &pb.DiscussionEdit{
+			Id:     id,
+			UserId: userID,
+			Text:   *cmd.Text,
+		})
+	case cmdDelete:
+		result, err = h.client.DeleteMessage(ctx, target)
+	case cmdReaction:
 		target.Emoji = cmd.Emoji
-		_, err = h.client.ToggleReaction(ctx, target)
+		result, err = h.client.ToggleReaction(ctx, target)
 	default:
-		return http.StatusBadRequest
+		return nil, http.StatusBadRequest
 	}
 
-	if err == nil {
-		return http.StatusNoContent
-	}
-
-	return socketError(err)
-}
-
-func socketError(err error) int {
-	if code, ok := clientErrors[status.Code(err)]; ok {
-		return code
-	}
-
-	return http.StatusInternalServerError
-}
-
-func (h *Handler) replySocket(ctx context.Context, userID int64, cmd socketCommand) (int, string) {
-	if userID <= 0 {
-		return http.StatusUnauthorized, ""
-	}
-
-	threadID, quoteID := parseOptionalID(cmd.ThreadID), parseOptionalID(cmd.QuoteID)
-	if threadID <= 0 || quoteID < 0 {
-		return http.StatusBadRequest, ""
-	}
-
-	post := &pb.DiscussionPost{UserId: userID, ThreadId: threadID, QuoteId: quoteID, Images: cmd.Images}
-	if cmd.Text != nil {
-		post.Text = *cmd.Text
-	}
-
-	result, err := h.client.Reply(ctx, post)
 	if err != nil {
-		return socketError(err), ""
+		return nil, rpcStatus(err)
 	}
 
-	return http.StatusCreated, strconv.FormatInt(result.GetId(), decimalBase)
+	return result, code
 }
 
-// Fetch a single public message for the active thread without broadcasting its contents to unrelated chats.
 func (h *Handler) readSocketMessage(ctx context.Context, cmd socketCommand) (int, json.RawMessage) {
-	page := &pb.DiscussionPage{ThreadId: parseOptionalID(cmd.ThreadID), MessageId: parseOptionalID(cmd.MessageID)}
+	page := &pb.DiscussionPage{
+		ThreadId:  parseOptionalID(cmd.ThreadID),
+		MessageId: parseOptionalID(cmd.MessageID),
+	}
 	if page.ThreadId <= 0 || page.MessageId <= 0 {
 		return http.StatusBadRequest, nil
 	}
 
 	rows, err := h.client.ListMessages(ctx, page)
 	if err != nil {
-		return socketError(err), nil
+		return rpcStatus(err), nil
 	}
 
 	if len(rows.GetJsonRows()) != 1 {
@@ -266,4 +208,17 @@ func (h *Handler) readSocketMessage(ctx context.Context, cmd socketCommand) (int
 	}
 
 	return http.StatusOK, rows.JsonRows[0]
+}
+
+func largeImageReply(kind string, raw []byte) bool {
+	if kind != cmdReply {
+		return false
+	}
+
+	var payload socketImages
+	if err := jsoncodec.Unmarshal(raw, &payload); err != nil {
+		return false
+	}
+
+	return len(payload.Images) > 2 && payload.Images[0] == '[' && len(raw)-len(payload.Images) <= maxCommandBytes
 }

@@ -30,13 +30,15 @@ func TestSocketRecoversAfterRejectedCommands(t *testing.T) {
 	c, err := websocket.DialConfig(cfg)
 	require.NoError(t, err)
 
-	defer func() { _ = c.Close() }()
+	defer func() { require.NoError(t, c.Close()) }()
 
 	require.NoError(t, c.SetDeadline(time.Now().Add(5*time.Second)))
 
-	for _, tc := range []struct{ payload, expected string }{
+	for _, tc := range []struct {
+		payload, expected string
+	}{
 		{`{`, `{"type":"result","status":400}`},
-		{`{"type":"delete","messageId":"33"}`, `{"type":"result","status":400}`},
+		{`{"type":"delete","messageId":"33","threadId":"9"}`, `{"type":"result","status":400}`},
 		{`{"type":"delete","messageId":"-2","requestId":"a"}`, `{"type":"result","requestId":"a","status":400}`},
 		{`{"type":"unknown","messageId":"33","requestId":"b"}`, `{"type":"result","requestId":"b","status":400}`},
 		{`{"type":"reply","threadId":"9","requestId":"c","quoteId":"bad"}`, `{"type":"result","requestId":"c","status":400}`},
@@ -68,14 +70,19 @@ func TestPublicRouteErrors(t *testing.T) {
 	}
 }
 
-type bridgeClient struct{ socketStub }
+type bridgeClient struct {
+	socketStub
+}
 
 func (bridgeClient) Reply(_ context.Context, p *pb.DiscussionPost, _ ...grpc.CallOption) (*pb.DiscussionID, error) {
 	if p.ThreadId != 9 || p.UserId != 7 || p.Text != "Ответ" || p.QuoteId != 33 {
 		return nil, status.Error(codes.NotFound, "quote not found")
 	}
 
-	return &pb.DiscussionID{Id: 34}, nil
+	return &pb.DiscussionID{
+		Id:       34,
+		ThreadId: 9,
+	}, nil
 }
 
 func (bridgeClient) ToggleLike(_ context.Context, p *pb.DiscussionTarget, _ ...grpc.CallOption) (*pb.DiscussionID, error) {
@@ -83,22 +90,27 @@ func (bridgeClient) ToggleLike(_ context.Context, p *pb.DiscussionTarget, _ ...g
 		return nil, status.Error(codes.PermissionDenied, "forbidden")
 	}
 
-	return &pb.DiscussionID{Id: 9}, nil
+	return &pb.DiscussionID{
+		Id: 9,
+	}, nil
 }
 
 func TestHTTPWritesNotifySocket(t *testing.T) {
 	h := discussions.NewHandler(bridgeClient{}, testutil.DiscardLogger())
 	l := testutil.DiscardLogger()
-	handler, err := router.NewRouter(router.Handlers{Auth: auth.NewAuthHandler(nil, nil, l), Discussions: h}, middleware.NewAuthMiddleware(&socketAuth{}, nil, l), nil, l)
+	handler, err := router.NewRouter(router.Handlers{
+		Auth:        auth.NewAuthHandler(nil, nil, l),
+		Discussions: h,
+	}, middleware.NewAuthMiddleware(&socketAuth{}, nil, l), nil, l)
 	require.NoError(t, err)
 
 	server := httptest.NewServer(handler)
 	defer server.Close()
 
-	guest, err := websocket.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/discussions/ws", "", server.URL)
+	guest, err := websocket.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/discussions/ws?threadId=9", "", server.URL)
 	require.NoError(t, err)
 
-	defer func() { _ = guest.Close() }()
+	defer func() { require.NoError(t, guest.Close()) }()
 
 	require.NoError(t, guest.SetDeadline(time.Now().Add(5*time.Second)))
 	// The pong confirms that the subscriber is registered before the HTTP request.
@@ -117,9 +129,9 @@ func TestHTTPWritesNotifySocket(t *testing.T) {
 		{"POST", "/discussions/9/messages", `{"quoteId":"-1"}`, 400, ""},
 		{"POST", "/discussions/9/messages", `{"quoteId":"1","text":"Ответ"}`, 404, ""},
 		{"POST", "/discussions/9/messages", `{"quoteId":"33","text":"Ответ"}`, 201, `{"type":"reply","threadId":"9","messageId":"34"}`},
-		{"PATCH", "/discussion-messages/33", `{"text":"Новый текст"}`, 204, `{"type":"edit","messageId":"33"}`},
-		{"POST", "/discussion-messages/33/reactions", `{"emoji":"👍"}`, 204, `{"type":"reaction","messageId":"33"}`},
-		{"DELETE", "/discussion-messages/33", "", 204, `{"type":"delete","messageId":"33"}`},
+		{"PATCH", "/discussion-messages/33", `{"text":"Новый текст"}`, 204, `{"type":"edit","messageId":"33","threadId":"9"}`},
+		{"POST", "/discussion-messages/33/reactions", `{"emoji":"👍"}`, 204, `{"type":"reaction","messageId":"33","threadId":"9"}`},
+		{"DELETE", "/discussion-messages/33", "", 204, `{"type":"delete","messageId":"33","threadId":"9"}`},
 	} {
 		r := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 		r.Header.Set("Content-Type", "application/json")

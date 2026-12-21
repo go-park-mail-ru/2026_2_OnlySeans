@@ -204,7 +204,7 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 
 	authRoutes := mux.NewRouter()
 	if h := handlers.Discussions; h != nil {
-		authRoutes.HandleFunc(threadsPath+"/ws", h.Socket(authMiddleware.SocketUserID)).Methods(http.MethodGet)
+		authRoutes.HandleFunc(threadsPath+"/ws", h.Socket(authMiddleware.SocketUserID, allowedOrigins)).Methods(http.MethodGet)
 	}
 	authRoutes.HandleFunc("/register", authHandler.Register).Methods(http.MethodPost)
 	authRoutes.HandleFunc("/login", authHandler.Login).Methods(http.MethodPost)

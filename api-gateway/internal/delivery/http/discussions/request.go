@@ -183,3 +183,15 @@ func (h *Handler) parseDiscussionPost(w http.ResponseWriter, r *http.Request) *p
 
 	return post
 }
+
+//easyjson:json
+type socketCommand struct {
+	ThreadID  string   `json:"threadId"`
+	QuoteID   string   `json:"quoteId"`
+	Images    [][]byte `json:"images"`
+	Type      string   `json:"type"`
+	RequestID string   `json:"requestId"`
+	MessageID string   `json:"messageId"`
+	Text      *string  `json:"text"`
+	Emoji     string   `json:"emoji"`
+}

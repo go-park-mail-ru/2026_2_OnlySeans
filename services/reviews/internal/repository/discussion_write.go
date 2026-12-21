@@ -62,7 +62,7 @@ func (s *DiscussionRepo) CreateThread(ctx context.Context, p domain.DiscussionPo
 func (s *DiscussionRepo) Reply(ctx context.Context, p domain.DiscussionPost) (int64, error) {
 	return s.withTransaction(ctx, func(tx *sql.Tx) (int64, error) {
 		var locked bool
-		if err := tx.QueryRowContext(ctx, lockThreadForReplyQuery, p.ThreadID).Scan(&locked); err != nil {
+		if err := tx.QueryRowContext(ctx, lockThreadForWriteQuery, p.ThreadID).Scan(&locked); err != nil {
 			return 0, err
 		}
 
@@ -100,7 +100,7 @@ func insertDiscussionMessage(ctx context.Context, tx *sql.Tx, thread int64, p do
 func (s *DiscussionRepo) ToggleLike(ctx context.Context, p domain.DiscussionTarget) (int64, error) {
 	return s.withTransaction(ctx, func(tx *sql.Tx) (int64, error) {
 		var locked bool
-		if err := tx.QueryRowContext(ctx, lockThreadForLikeQuery, p.ID).Scan(&locked); err != nil {
+		if err := tx.QueryRowContext(ctx, lockThreadForWriteQuery, p.ID).Scan(&locked); err != nil {
 			return 0, err
 		}
 
@@ -117,8 +117,9 @@ func (s *DiscussionRepo) ToggleLike(ctx context.Context, p domain.DiscussionTarg
 func (s *DiscussionRepo) ToggleReaction(ctx context.Context, p domain.DiscussionTarget) (int64, error) {
 	return s.withTransaction(ctx, func(tx *sql.Tx) (int64, error) {
 		var locked bool
+		var threadID int64
 
-		err := tx.QueryRowContext(ctx, lockMessageForReactionQuery, p.ID).Scan(&locked)
+		err := tx.QueryRowContext(ctx, lockMessageForReactionQuery, p.ID).Scan(&locked, &threadID)
 		if err != nil {
 			return 0, err
 		}
@@ -130,7 +131,7 @@ func (s *DiscussionRepo) ToggleReaction(ctx context.Context, p domain.Discussion
 
 		err = tx.QueryRowContext(ctx, removeDiscussionReactionQuery, p.ID, p.UserID, p.Emoji).Scan(&removed)
 		if !errors.Is(err, sql.ErrNoRows) {
-			return p.ID, err
+			return threadID, err
 		}
 
 		var count int
@@ -144,15 +145,15 @@ func (s *DiscussionRepo) ToggleReaction(ctx context.Context, p domain.Discussion
 
 		_, err = tx.ExecContext(ctx, addDiscussionReactionQuery, p.ID, p.UserID, p.Emoji)
 
-		return p.ID, err
+		return threadID, err
 	})
 }
 
 func (s *DiscussionRepo) DeleteMessage(ctx context.Context, p domain.DiscussionTarget) (int64, error) {
 	return s.withTransaction(ctx, func(tx *sql.Tx) (int64, error) {
-		var author int64
+		var author, threadID int64
 
-		err := tx.QueryRowContext(ctx, lockMessageForDeletionQuery, p.ID).Scan(&author)
+		err := tx.QueryRowContext(ctx, lockMessageForDeletionQuery, p.ID).Scan(&author, &threadID)
 		if err != nil {
 			return 0, err
 		}
@@ -171,16 +172,16 @@ func (s *DiscussionRepo) DeleteMessage(ctx context.Context, p domain.DiscussionT
 
 		_, err = tx.ExecContext(ctx, deleteMessagePhotosQuery, p.ID)
 
-		return p.ID, err
+		return threadID, err
 	})
 }
 
 func (s *DiscussionRepo) EditMessage(ctx context.Context, p domain.DiscussionEdit) (int64, error) {
 	return s.withTransaction(ctx, func(tx *sql.Tx) (int64, error) {
-		var author int64
+		var author, threadID int64
 		var locked, hasPhoto bool
 
-		err := tx.QueryRowContext(ctx, lockMessageForEditQuery, p.ID).Scan(&author, &locked, &hasPhoto)
+		err := tx.QueryRowContext(ctx, lockMessageForEditQuery, p.ID).Scan(&author, &locked, &hasPhoto, &threadID)
 		if err != nil {
 			return 0, err
 		}
@@ -199,6 +200,6 @@ func (s *DiscussionRepo) EditMessage(ctx context.Context, p domain.DiscussionEdi
 
 		_, err = tx.ExecContext(ctx, editDiscussionMessageQuery, p.ID, p.Text)
 
-		return p.ID, err
+		return threadID, err
 	})
 }

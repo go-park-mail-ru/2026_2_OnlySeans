@@ -3,7 +3,9 @@ package discussions
 //go:generate go run github.com/mailru/easyjson/easyjson response.go
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -64,14 +66,7 @@ func (h *Handler) writeRPCError(w http.ResponseWriter, r *http.Request, err erro
 		return
 	}
 
-	code := http.StatusInternalServerError
-
-	switch st.Code() {
-	case codes.Unavailable:
-		code = http.StatusServiceUnavailable
-	case codes.DeadlineExceeded:
-		code = http.StatusGatewayTimeout
-	}
+	code := rpcStatus(err)
 
 	h.appLogger.ErrorContext(r.Context(), "discussion RPC failed", map[string]any{
 		logger.FieldMethod:   r.Method,
@@ -97,4 +92,24 @@ func (h *Handler) writeCreatedID(w http.ResponseWriter, r *http.Request, result 
 	h.writeJSON(w, r, http.StatusCreated, createdResponse{
 		ID: strconv.FormatInt(result.GetId(), decimalBase),
 	})
+}
+
+func rpcStatus(err error) int {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return http.StatusGatewayTimeout
+	}
+
+	code := status.Code(err)
+	if value, ok := clientErrors[code]; ok {
+		return value
+	}
+
+	switch code {
+	case codes.Unavailable:
+		return http.StatusServiceUnavailable
+	case codes.DeadlineExceeded:
+		return http.StatusGatewayTimeout
+	default:
+		return http.StatusInternalServerError
+	}
 }

@@ -98,10 +98,10 @@ const (
     SELECT id, $2 FROM film WHERE id = $1
     RETURNING id`
 
-	lockThreadForReplyQuery = `
+	lockThreadForWriteQuery = `
     SELECT is_closed FROM film_discussion
     WHERE id = $1
-    FOR SHARE`
+    FOR UPDATE`
 
 	lockQuotedMessageQuery = `
     SELECT id FROM discussion_message
@@ -117,11 +117,6 @@ const (
     INSERT INTO discussion_photo (message_id, position, content)
     VALUES ($1, $2, $3)`
 
-	lockThreadForLikeQuery = `
-    SELECT is_closed FROM film_discussion
-    WHERE id = $1
-    FOR UPDATE`
-
 	toggleDiscussionLikeQuery = `
     WITH removed AS (
         DELETE FROM discussion_like
@@ -132,11 +127,11 @@ const (
     SELECT $1, $2 WHERE NOT EXISTS (SELECT FROM removed)`
 
 	lockMessageForReactionQuery = `
-    SELECT d.is_closed
-    FROM discussion_message m
-    JOIN film_discussion d ON d.id = m.discussion_id
+    SELECT d.is_closed, m.discussion_id
+    FROM film_discussion d
+    JOIN discussion_message m ON d.id = m.discussion_id
     WHERE m.id = $1 AND m.deleted_at IS NULL
-    FOR UPDATE OF m FOR SHARE OF d`
+    FOR SHARE OF d FOR UPDATE OF m`
 
 	removeDiscussionReactionQuery = `
     DELETE FROM discussion_reaction
@@ -152,7 +147,7 @@ const (
     VALUES ($1, $2, $3)`
 
 	lockMessageForDeletionQuery = `
-    SELECT account_id FROM discussion_message
+    SELECT account_id, discussion_id FROM discussion_message
     WHERE id = $1 AND deleted_at IS NULL
     FOR UPDATE`
 
@@ -169,11 +164,11 @@ const (
 
 	lockMessageForEditQuery = `
     SELECT m.account_id, d.is_closed,
-           EXISTS (SELECT FROM discussion_photo WHERE message_id = m.id)
-    FROM discussion_message m
-    JOIN film_discussion d ON d.id = m.discussion_id
+           EXISTS (SELECT FROM discussion_photo WHERE message_id = m.id), m.discussion_id
+    FROM film_discussion d
+    JOIN discussion_message m ON d.id = m.discussion_id
     WHERE m.id = $1 AND m.deleted_at IS NULL
-    FOR UPDATE OF m FOR SHARE OF d`
+    FOR SHARE OF d FOR UPDATE OF m`
 
 	editDiscussionMessageQuery = `
     UPDATE discussion_message

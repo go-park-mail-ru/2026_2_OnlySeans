@@ -33,6 +33,7 @@ message DiscussionPhotos {
 }
 
 message DiscussionID {
+  int64 thread_id = 2;
   int64 id = 1;
 }
 
