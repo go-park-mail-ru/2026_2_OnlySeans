@@ -1,5 +1,6 @@
 services:
   frontend:
+    profiles: [local]
     build:
       context: ../frontend
     depends_on:

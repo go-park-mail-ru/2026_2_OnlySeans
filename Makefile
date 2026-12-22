@@ -55,7 +55,7 @@ build:
 
 # Запуск сервера
 run:
-	docker compose up --build
+	docker compose --profile local up --build
 
 # Полная проверка (одной командой: make check)
 check: lint test build
