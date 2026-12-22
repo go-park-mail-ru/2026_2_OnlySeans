@@ -122,7 +122,7 @@ func (c *authClient) CheckSession(ctx context.Context, sessionId string) (Sessio
 		case codes.NotFound, codes.Unauthenticated, codes.InvalidArgument:
 			return SessionInfo{}, ErrSessionNotFound
 		default:
-			return SessionInfo{}, ErrInternal
+			return SessionInfo{}, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 

@@ -38,3 +38,5 @@
 \ir register_schema.sql
 \ir ../services/user/db/migrations/000043_profile_privacy.up.sql
 INSERT INTO calendar_schema_migrations(version) VALUES(43);
+\ir migrations/000044_discussions.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(44);

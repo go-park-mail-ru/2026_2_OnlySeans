@@ -72,16 +72,16 @@ func (p openAPIRouteProbe) GetCollection(w http.ResponseWriter, r *http.Request)
 	p.write(w, r, "GetCollection")
 }
 
-func (p openAPIRouteProbe) Get(w http.ResponseWriter, r *http.Request) {
-	p.write(w, r, "Get")
+func (p openAPIRouteProbe) GetLibrary(w http.ResponseWriter, r *http.Request) {
+	p.write(w, r, "GetLibrary")
 }
 
-func (p openAPIRouteProbe) SetSaved(w http.ResponseWriter, r *http.Request) {
-	p.write(w, r, "SetSaved")
+func (p openAPIRouteProbe) SetLibraryFilmSaved(w http.ResponseWriter, r *http.Request) {
+	p.write(w, r, "SetLibraryFilmSaved")
 }
 
-func (p openAPIRouteProbe) Preferences(w http.ResponseWriter, r *http.Request) {
-	p.write(w, r, "Preferences")
+func (p openAPIRouteProbe) GetPreferences(w http.ResponseWriter, r *http.Request) {
+	p.write(w, r, "GetPreferences")
 }
 
 func (p openAPIRouteProbe) SavePreference(w http.ResponseWriter, r *http.Request) {
@@ -112,7 +112,9 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			path:      "/films/42",
 			status:    200,
 			operation: "GetFilm",
-			vars:      map[string]string{"id": "42"},
+			vars: map[string]string{
+				"id": "42",
+			},
 		},
 		{
 			name:      "similar films route preserves the film ID",
@@ -120,7 +122,9 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			path:      "/films/42/similar",
 			status:    200,
 			operation: "ListSimilarFilms",
-			vars:      map[string]string{"id": "42"},
+			vars: map[string]string{
+				"id": "42",
+			},
 		},
 		{
 			name:      "invalid ID reaches original validator",
@@ -128,7 +132,9 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			path:      "/films/not-a-number",
 			status:    200,
 			operation: "GetFilm",
-			vars:      map[string]string{"id": "not-a-number"},
+			vars: map[string]string{
+				"id": "not-a-number",
+			},
 		},
 		{
 			name:      "overflow ID reaches original validator",
@@ -136,7 +142,9 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			path:      "/films/999999999999999999999999999",
 			status:    200,
 			operation: "GetFilm",
-			vars:      map[string]string{"id": "999999999999999999999999999"},
+			vars: map[string]string{
+				"id": "999999999999999999999999999",
+			},
 		},
 		{
 			name:      "invalid pagination reaches original validator",
@@ -199,7 +207,9 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			role:      accountrole.Admin,
 			status:    200,
 			operation: "UpdateFilm",
-			vars:      map[string]string{"id": "bad"},
+			vars: map[string]string{
+				"id": "bad",
+			},
 		},
 		{
 			name:      "admin delete is routed",
@@ -209,7 +219,9 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			role:      accountrole.Admin,
 			status:    200,
 			operation: "DeleteFilm",
-			vars:      map[string]string{"id": "42"},
+			vars: map[string]string{
+				"id": "42",
+			},
 		},
 		{
 			name:      "collection parameters are preserved",
@@ -217,8 +229,10 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			path:      "/collections/3?limit=2&offset=1",
 			status:    200,
 			operation: "GetCollection",
-			vars:      map[string]string{"id": "3"},
-			query:     "limit=2&offset=1",
+			vars: map[string]string{
+				"id": "3",
+			},
+			query: "limit=2&offset=1",
 		},
 		{
 			name:   "library route remains authenticated",
@@ -233,7 +247,7 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			cookie:    true,
 			role:      accountrole.Reader,
 			status:    200,
-			operation: "Get",
+			operation: "GetLibrary",
 			vars:      map[string]string{},
 		},
 		{
@@ -251,8 +265,11 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			cookie:    true,
 			role:      accountrole.Reader,
 			status:    200,
-			operation: "SetSaved",
-			vars:      map[string]string{"list": "favorite", "film": "42"},
+			operation: "SetLibraryFilmSaved",
+			vars: map[string]string{
+				"list": "favorite",
+				"film": "42",
+			},
 		},
 		{
 			name:      "preferences body is preserved",
@@ -284,7 +301,9 @@ func TestOpenAPIRoutingPreservesHandlers(t *testing.T) {
 			path:      "/static/posters/nested/film.png",
 			status:    200,
 			operation: "GetAsset",
-			vars:      map[string]string{"key": "posters/nested/film.png"},
+			vars: map[string]string{
+				"key": "posters/nested/film.png",
+			},
 		},
 		{
 			name:   "unknown path remains missing",

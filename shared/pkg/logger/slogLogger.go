@@ -30,14 +30,16 @@ func NewLogger(w io.Writer, level LogLevelType, format string) (*SlogLogger, err
 		return nil, fmt.Errorf("invalid log level %q: want debug, info, warn or error", level)
 	}
 
-	opts := &slog.HandlerOptions{Level: lvl}
+	opts := &slog.HandlerOptions{
+		Level: lvl,
+	}
 
 	var handler slog.Handler
 
 	switch strings.ToLower(strings.TrimSpace(format)) {
-	case "text":
+	case FormatText:
 		handler = slog.NewTextHandler(w, opts)
-	case "json":
+	case FormatJSON:
 		handler = slog.NewJSONHandler(w, opts)
 	default:
 		return nil, fmt.Errorf("invalid log format %q: want text or json", format)
@@ -45,7 +47,9 @@ func NewLogger(w io.Writer, level LogLevelType, format string) (*SlogLogger, err
 
 	appLogger := slog.New(handler)
 
-	return &SlogLogger{appLogger: appLogger}, nil
+	return &SlogLogger{
+		appLogger: appLogger,
+	}, nil
 }
 
 func (l *SlogLogger) Info(msg string, fields map[string]any) {

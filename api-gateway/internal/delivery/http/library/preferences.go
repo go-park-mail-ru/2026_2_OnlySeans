@@ -13,6 +13,11 @@ import (
 )
 
 const (
+	preferenceTrue   = "true"
+	preferenceFalse  = "false"
+	catalogGridValue = `"grid"`
+	catalogListValue = `"list"`
+
 	sidebarCollapsedPreferenceKey = "frame:sidebar-collapsed"
 	catalogViewPreferenceKey      = "frame:catalog-view"
 	hideAdultSearchPreferenceKey  = "frame:hide-adult-search"
@@ -31,10 +36,15 @@ type savePreferenceRequest struct {
 	Value json.RawMessage `json:"value"`
 }
 
-func (h *Handler) Preferences(w http.ResponseWriter, r *http.Request) {
-	result, err := h.client.GetPreferences(r.Context(), user(r))
+func (h *Handler) GetPreferences(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.requireUserID(w, r)
+	if !ok {
+		return
+	}
+
+	result, err := h.client.GetPreferences(r.Context(), userID)
 	if err != nil {
-		h.fail(r.Context(), w, err)
+		h.writeLibraryError(r.Context(), w, err)
 		return
 	}
 
@@ -48,42 +58,51 @@ func (h *Handler) Preferences(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) SavePreference(w http.ResponseWriter, r *http.Request) {
+	userID, ok := h.requireUserID(w, r)
+	if !ok {
+		return
+	}
+
 	var body savePreferenceRequest
 
 	if err := httprequest.DecodeJSON(w, r, &body); err != nil {
-		h.fail(r.Context(), w, err)
+		h.writeLibraryError(r.Context(), w, err)
 		return
 	}
 
 	request := &pb.SavePreferenceRequest{
-		UserId: user(r),
+		UserId: userID,
 	}
 
+	value := string(body.Value)
 	switch body.Key {
 	case sidebarCollapsedPreferenceKey:
-		if string(body.Value) != "true" && string(body.Value) != "false" {
-			h.fail(r.Context(), w, catalogclient.ErrInvalidLibraryData)
+		if value != preferenceTrue && value != preferenceFalse {
+			h.writeLibraryError(r.Context(), w, catalogclient.ErrInvalidLibraryData)
 			return
 		}
 
 		request.Update = &pb.SavePreferenceRequest_SidebarCollapsed{
-			SidebarCollapsed: string(body.Value) == "true",
+			SidebarCollapsed: value == preferenceTrue,
 		}
 	case hideAdultSearchPreferenceKey:
-		if string(body.Value) != "true" && string(body.Value) != "false" {
-			h.fail(r.Context(), w, catalogclient.ErrInvalidLibraryData)
+		if value != preferenceTrue && value != preferenceFalse {
+			h.writeLibraryError(r.Context(), w, catalogclient.ErrInvalidLibraryData)
 			return
 		}
-		request.Update = &pb.SavePreferenceRequest_HideAdultSearch{HideAdultSearch: string(body.Value) == "true"}
+
+		request.Update = &pb.SavePreferenceRequest_HideAdultSearch{
+			HideAdultSearch: value == preferenceTrue,
+		}
 	case catalogViewPreferenceKey:
-		if string(body.Value) != `"grid"` && string(body.Value) != `"list"` {
-			h.fail(r.Context(), w, catalogclient.ErrInvalidLibraryData)
+		if value != catalogGridValue && value != catalogListValue {
+			h.writeLibraryError(r.Context(), w, catalogclient.ErrInvalidLibraryData)
 			return
 		}
 
 		var view string
 		if err := json.Unmarshal(body.Value, &view); err != nil {
-			h.fail(r.Context(), w, catalogclient.ErrInvalidLibraryData)
+			h.writeLibraryError(r.Context(), w, catalogclient.ErrInvalidLibraryData)
 			return
 		}
 
@@ -91,12 +110,12 @@ func (h *Handler) SavePreference(w http.ResponseWriter, r *http.Request) {
 			CatalogView: view,
 		}
 	default:
-		h.fail(r.Context(), w, catalogclient.ErrInvalidLibraryData)
+		h.writeLibraryError(r.Context(), w, catalogclient.ErrInvalidLibraryData)
 		return
 	}
 
 	if _, err := h.client.SavePreference(r.Context(), request); err != nil {
-		h.fail(r.Context(), w, err)
+		h.writeLibraryError(r.Context(), w, err)
 		return
 	}
 
