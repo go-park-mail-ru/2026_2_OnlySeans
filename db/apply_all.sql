@@ -32,4 +32,5 @@
 \ir ../services/catalog/db/migrations/000037_push_outbox.up.sql
 \ir ../services/catalog/db/migrations/000038_tmdb_keywords.up.sql
 \ir ../services/catalog/db/migrations/000039_film_similar_ranking.up.sql
+\ir ../services/catalog/db/migrations/000045_recommendation_keyword_exclusion.up.sql
 \ir register_schema.sql

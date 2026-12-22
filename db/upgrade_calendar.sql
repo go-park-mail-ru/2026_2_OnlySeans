@@ -299,4 +299,17 @@ SELECT to_regclass(format('%I.film_similar_ranking', current_schema())) IS NOT N
 INSERT INTO calendar_schema_migrations(version) VALUES(39);
 COMMIT;
 \endif
+
+SELECT EXISTS (SELECT 1 FROM calendar_schema_migrations WHERE version=45) AS migrated \gset
+\if :migrated
+\else
+BEGIN;
+SELECT to_regclass(format('%I.recommendation_keyword_exclusion', current_schema())) IS NOT NULL AS existing \gset
+\if :existing
+\else
+\ir ../services/catalog/db/migrations/000045_recommendation_keyword_exclusion.up.sql
+\endif
+INSERT INTO calendar_schema_migrations(version) VALUES(45);
+COMMIT;
+\endif
 SELECT pg_advisory_unlock(2026020019);
