@@ -65,10 +65,11 @@ func TestDiscussionsPostgres(t *testing.T) {
 
 	ctx := context.Background()
 
-	_, err = db.Exec(`CREATE TEMP TABLE account(id bigint,username text,deleted_at timestamptz,avatar_file_id bigint);
+	_, err = db.Exec(`CREATE TEMP TABLE account(id bigint,username text,deleted_at timestamptz,avatar_file_id bigint,is_private boolean NOT NULL DEFAULT false);
  CREATE TEMP TABLE file(id bigint,storage_key text);
  CREATE TEMP TABLE film(id bigint,title text,production_year int);
- INSERT INTO account VALUES (1,'anna',null),(2,'kate',null);
+ INSERT INTO file VALUES (1,'avatars/anna.png'),(2,'avatars/kate.png');
+ INSERT INTO account (id, username, avatar_file_id, is_private) VALUES (1,'anna',1,false),(2,'kate',2,true);
  INSERT INTO film VALUES (1,'Film',2026);
  CREATE TEMP TABLE film_discussion (LIKE public.film_discussion INCLUDING ALL);
  CREATE TEMP TABLE discussion_message (LIKE public.discussion_message INCLUDING ALL);
@@ -109,11 +110,15 @@ func TestDiscussionsPostgres(t *testing.T) {
 	messages, err := s.ListMessages(ctx, page)
 	check(err, codes.OK)
 	var first struct {
-		ID int64 `json:"id,string"`
+		ID     int64  `json:"id,string"`
+		Author string `json:"author"`
+		Avatar string `json:"avatar"`
 	}
 
 	require.Len(t, messages.JsonRows, 1)
 	require.NoError(t, json.Unmarshal(messages.JsonRows[0], &first))
+	require.Equal(t, "anna", first.Author)
+	require.Equal(t, "/static/avatars/anna.png", first.Avatar)
 	reply := &pb.DiscussionPost{
 		UserId:   2,
 		ThreadId: other.Id,
@@ -134,6 +139,8 @@ func TestDiscussionsPostgres(t *testing.T) {
 	check(err, codes.OK)
 	require.Len(t, latest.JsonRows, 1)
 	require.Contains(t, string(latest.JsonRows[0]), "First")
+	require.Contains(t, string(latest.JsonRows[0]), "Анонимный пользователь")
+	require.NotContains(t, string(latest.JsonRows[0]), "kate")
 
 	older, err := s.ListMessages(ctx, &pb.DiscussionPage{
 		ThreadId: thread.Id,
