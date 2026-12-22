@@ -45,7 +45,7 @@ func TestReconnectHistory(t *testing.T) {
  CREATE TABLE discussion_message (LIKE public.discussion_message INCLUDING ALL);
  CREATE TABLE discussion_reaction (LIKE public.discussion_reaction INCLUDING ALL);
  CREATE TABLE discussion_photo (LIKE public.discussion_photo INCLUDING ALL);
- CREATE TABLE account(id bigint,username text,deleted_at timestamptz,avatar_file_id bigint);
+ CREATE TABLE account(id bigint,username text,deleted_at timestamptz,avatar_file_id bigint,is_private boolean NOT NULL DEFAULT false);
  CREATE TABLE file(id bigint,storage_key text);
  INSERT INTO film_discussion (film_id) VALUES (1);`)
 	require.NoError(t, err)
