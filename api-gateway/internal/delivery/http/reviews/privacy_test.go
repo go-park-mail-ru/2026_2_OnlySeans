@@ -3,8 +3,9 @@ package reviews
 import (
 	"testing"
 
-	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 	"github.com/stretchr/testify/require"
+
+	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 )
 
 func TestToReviewDTOMarksPrivateAuthor(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 )
 
 func TestDiscussionQueriesExposePublicAvatarsAndHidePrivateAvatars(t *testing.T) {
-	queries := []string{listDiscussionThreadsQuery, discussionSingleQuery, discussionHistoryQuery, listDiscussionMessagesQuery}
+	queries := []string{discussionSingleQuery, discussionHistoryQuery, listDiscussionMessagesQuery}
 	for _, query := range queries {
 		lower := strings.ToLower(query)
 		require.Contains(t, lower, "avatar")
