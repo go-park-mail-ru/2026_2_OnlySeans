@@ -342,6 +342,12 @@ func easyjson6ff3ac1dDecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 			} else {
 				out.AuthorUsername = string(in.String())
 			}
+		case "author_is_private":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.AuthorIsPrivate = bool(in.Bool())
+			}
 		case "id":
 			if in.IsNull() {
 				in.Skip()
@@ -422,6 +428,11 @@ func easyjson6ff3ac1dEncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		const prefix string = ",\"author_username\":"
 		out.RawString(prefix[1:])
 		out.String(string(in.AuthorUsername))
+	}
+	{
+		const prefix string = ",\"author_is_private\":"
+		out.RawString(prefix)
+		out.Bool(bool(in.AuthorIsPrivate))
 	}
 	{
 		const prefix string = ",\"id\":"

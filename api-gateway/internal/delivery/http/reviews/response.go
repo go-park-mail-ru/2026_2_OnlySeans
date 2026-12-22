@@ -19,6 +19,7 @@ type reviewRequest struct {
 //easyjson:json
 type reviewDTO struct {
 	AuthorUsername   string    `json:"author_username"`
+	AuthorIsPrivate  bool      `json:"author_is_private"`
 	ID               int64     `json:"id"`
 	AuthorID         int64     `json:"author_id"`
 	FilmID           int64     `json:"film_id"`
@@ -56,6 +57,7 @@ func toReviewDTO(review *reviewspb.Review) reviewDTO {
 	result := reviewDTO{
 		ID: review.GetId(), AuthorUsername: review.GetAuthorUsername(),
 		AuthorID:         review.GetAuthorId(),
+		AuthorIsPrivate:  review.GetAuthorId() == 0,
 		FilmID:           review.GetFilmId(),
 		Title:            review.GetTitle(),
 		Content:          review.GetContent(),

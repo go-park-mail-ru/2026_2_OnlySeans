@@ -46,7 +46,6 @@ const discussionMessageSelect = `
     'text', m.message_text,
     'edited', m.updated_at > m.created_at,
     'userId', m.account_id::text,
-    'avatar', (SELECT '/static/' || storage_key FROM file WHERE id = a.avatar_file_id),
     'author', a.username,
     'quoteId', m.quote_id::text,
     'quote', (
@@ -63,8 +62,7 @@ const discussionMessageSelect = `
         SELECT json_agg(json_build_object(
             'emoji', r.emoji,
             'userId', r.account_id::text,
-            'name', v.username,
-            'avatar', (SELECT '/static/' || storage_key FROM file WHERE id = v.avatar_file_id)
+            'name', v.username
         ) ORDER BY r.account_id)
         FROM discussion_reaction r
         JOIN account v ON v.id = r.account_id AND v.deleted_at IS NULL

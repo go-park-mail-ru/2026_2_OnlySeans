@@ -26,8 +26,13 @@ const (
 	reviewFilmForeignKey = "review_film_id_fkey"
 	foreignKeyViolation  = "23503"
 
-	reviewColumns = `id, account_id, film_id, title, content, contains_spoilers, version, created_at, updated_at,
-    COALESCE((SELECT username FROM account WHERE id = review.account_id AND deleted_at IS NULL), '')`
+	reviewColumns = `id,
+    CASE WHEN COALESCE((SELECT is_private FROM account WHERE id = review.account_id AND deleted_at IS NULL), false)
+        THEN 0 ELSE account_id END,
+    film_id, title, content, contains_spoilers, version, created_at, updated_at,
+    CASE WHEN COALESCE((SELECT is_private FROM account WHERE id = review.account_id AND deleted_at IS NULL), false)
+        THEN 'Анонимный пользователь'
+        ELSE COALESCE((SELECT username FROM account WHERE id = review.account_id AND deleted_at IS NULL), '') END`
 
 	createReviewQuery = `
 		INSERT INTO review (account_id, film_id, title, content, contains_spoilers)
