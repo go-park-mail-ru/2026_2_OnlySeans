@@ -24,7 +24,7 @@ const listDiscussionThreadsQuery = `
     ),
     'last', json_build_object(
         'text', m.message_text,
-        'author', a.username,
+        'author', CASE WHEN COALESCE(a.is_private, false) THEN 'Анонимный пользователь' ELSE a.username END,
         'created', floor(extract(epoch FROM m.created_at) * 1000)
     )
  )
@@ -46,10 +46,14 @@ const discussionMessageSelect = `
     'text', m.message_text,
     'edited', m.updated_at > m.created_at,
     'userId', m.account_id::text,
-    'author', a.username,
+    'author', CASE WHEN COALESCE(a.is_private, false) THEN 'Анонимный пользователь' ELSE a.username END,
+    'avatar', CASE WHEN COALESCE(a.is_private, false) THEN NULL ELSE
+        (SELECT '/static/' || storage_key FROM file WHERE id = a.avatar_file_id) END,
     'quoteId', m.quote_id::text,
     'quote', (
-        SELECT json_build_object('author', qa.username, 'text', qm.message_text)
+        SELECT json_build_object(
+            'author', CASE WHEN COALESCE(qa.is_private, false) THEN 'Анонимный пользователь' ELSE qa.username END,
+            'text', qm.message_text)
         FROM discussion_message qm
         LEFT JOIN account qa ON qa.id = qm.account_id AND qa.deleted_at IS NULL
         WHERE qm.id = m.quote_id AND qm.discussion_id = m.discussion_id AND qm.deleted_at IS NULL
@@ -62,7 +66,9 @@ const discussionMessageSelect = `
         SELECT json_agg(json_build_object(
             'emoji', r.emoji,
             'userId', r.account_id::text,
-            'name', v.username
+            'name', CASE WHEN COALESCE(v.is_private, false) THEN 'Анонимный пользователь' ELSE v.username END,
+            'avatar', CASE WHEN COALESCE(v.is_private, false) THEN NULL ELSE
+                (SELECT '/static/' || storage_key FROM file WHERE id = v.avatar_file_id) END
         ) ORDER BY r.account_id)
         FROM discussion_reaction r
         JOIN account v ON v.id = r.account_id AND v.deleted_at IS NULL

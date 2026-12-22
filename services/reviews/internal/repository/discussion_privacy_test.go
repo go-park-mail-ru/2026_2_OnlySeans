@@ -7,10 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDiscussionQueriesDoNotExposeAvatarURLs(t *testing.T) {
+func TestDiscussionQueriesExposePublicAvatarsAndHidePrivateAvatars(t *testing.T) {
 	queries := []string{listDiscussionThreadsQuery, discussionSingleQuery, discussionHistoryQuery, listDiscussionMessagesQuery}
 	for _, query := range queries {
-		require.NotContains(t, strings.ToLower(query), "avatar")
-		require.NotContains(t, strings.ToLower(query), "storage_key")
+		lower := strings.ToLower(query)
+		require.Contains(t, lower, "avatar")
+		require.Contains(t, lower, "storage_key")
+		require.Contains(t, lower, "is_private")
 	}
 }
