@@ -46,12 +46,14 @@ func TestTestFilmPushResubscribe(t *testing.T) {
 	require.Zero(t, count)
 	require.NoError(t, db.QueryRow(`SELECT count(*) FROM release_subscription_reminder`).Scan(&count))
 	require.Zero(t, count)
+
 	_, total, err = repo.Notifications(ctx, userID, 10, 0)
 	require.NoError(t, err)
 	require.Zero(t, total)
 
 	key, err := ecdh.P256().GenerateKey(rand.Reader)
 	require.NoError(t, err)
+
 	device := domain.PushSubscription{
 		Endpoint: "https://fcm.googleapis.com/fcm/send/test-film",
 		P256DH:   base64.RawURLEncoding.EncodeToString(key.PublicKey().Bytes()),
@@ -91,11 +93,13 @@ func TestTestFilmPushResubscribe(t *testing.T) {
 	require.NotEqual(t, first.NotificationID, second.NotificationID)
 
 	unsubscribe()
+
 	_, valid, err = repo.RefreshPushJob(ctx, second, due)
 	require.NoError(t, err)
 	require.False(t, valid)
 	subscribe()
 	unsubscribe()
+
 	_, found, err = repo.ClaimPushJob(ctx, due.Add(time.Minute))
 	require.NoError(t, err)
 	require.False(t, found)
