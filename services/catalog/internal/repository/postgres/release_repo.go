@@ -18,7 +18,10 @@ const (
 
 	releaseFilmExistsQuery = `SELECT id FROM film WHERE id=$1`
 
-	releaseDateQuery = `(CASE WHEN $6::boolean THEN f.world_premiere_date ELSE f.russia_premiere_date END)`
+	russiaReleaseDateQuery = `(CASE WHEN ` + testPushFilmFilter + `
+		THEN (now() AT TIME ZONE 'Europe/Moscow')::date ELSE f.russia_premiere_date END)`
+
+	releaseDateQuery = `(CASE WHEN $6::boolean THEN f.world_premiere_date ELSE ` + russiaReleaseDateQuery + ` END)`
 
 	releaseFilterQuery = ` FROM film f
 	WHERE ($1::date IS NULL OR ` + releaseDateQuery + ` >= $1)
@@ -30,7 +33,7 @@ const (
 
 	countReleasesQuery = `SELECT count(*)` + releaseFilterQuery
 
-	listReleasesQuery = `SELECT f.world_premiere_date,f.russia_premiere_date,` + filmColumns + releaseFilterQuery +
+	listReleasesQuery = `SELECT f.world_premiere_date,` + russiaReleaseDateQuery + `,` + filmColumns + releaseFilterQuery +
 		` ORDER BY ` + releaseDateQuery + ` NULLS LAST,f.id LIMIT $7 OFFSET $8`
 
 	updateReleaseDatesQuery = `UPDATE film SET
@@ -41,15 +44,19 @@ const (
 
 	deleteReleaseSubscriptionQuery = `DELETE FROM release_subscription WHERE account_id=$1 AND film_id=$2`
 
-	checkReleaseSubscriptionQuery = `SELECT COALESCE(COALESCE(russia_premiere_date, world_premiere_date) >= (now() AT TIME ZONE 'Europe/Moscow')::date,false) FROM film WHERE id=$1 FOR UPDATE`
+	checkReleaseSubscriptionQuery = `SELECT
+		COALESCE(COALESCE(f.russia_premiere_date, f.world_premiere_date) >= (now() AT TIME ZONE 'Europe/Moscow')::date,false),
+		` + testPushFilmFilter + ` FROM film f WHERE f.id=$1 FOR UPDATE`
 
 	releaseSubscriptionExistsQuery = `SELECT EXISTS (SELECT 1 FROM release_subscription WHERE account_id=$1 AND film_id=$2)`
 
 	insertReleaseSubscriptionQuery = `INSERT INTO release_subscription (account_id,film_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`
 
-	countReleaseNotificationsQuery = `SELECT count(*) FROM notification WHERE account_id=$1`
+	releaseNotificationsFilter     = ` FROM notification WHERE account_id=$1 AND notification_type IS DISTINCT FROM '` + testPushNotificationType + `'`
+	countReleaseNotificationsQuery = `SELECT count(*)` + releaseNotificationsFilter
 
-	listReleaseNotificationsQuery = `SELECT id,message,is_read,created_at,film_id,notification_type,release_revision,remind_before_days,superseded_at,first_shown_at,expires_at,dismissed_at FROM notification WHERE account_id=$1 ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`
+	listReleaseNotificationsQuery = `SELECT id,message,is_read,created_at,film_id,notification_type,release_revision,remind_before_days,superseded_at,first_shown_at,expires_at,dismissed_at` +
+		releaseNotificationsFilter + ` ORDER BY created_at DESC,id DESC LIMIT $2 OFFSET $3`
 
 	markReleaseNotificationReadQuery = `UPDATE notification SET is_read=true WHERE id=$1 AND account_id=$2`
 
@@ -71,8 +78,9 @@ const (
 
 	listReminderCandidatesQuery = `WITH release_subscriptions AS (
 		SELECT account_id, film_ID
-		FROM release_subscription s
-		WHERE EXISTS (SELECT 1 FROM release_subscription_reminder r WHERE r.account_id=s.account_id AND r.film_id=s.film_id)
+		FROM release_subscription s JOIN film f ON f.id=s.film_id
+		WHERE NOT (` + testPushFilmFilter + `)
+		  AND EXISTS (SELECT 1 FROM release_subscription_reminder r WHERE r.account_id=s.account_id AND r.film_id=s.film_id)
 		ORDER BY account_id, film_id
 		LIMIT $1 OFFSET $2)
 	SELECT s.account_id, s.film_id, f.title,
@@ -261,21 +269,20 @@ func (r *ReleaseRepo) Update(ctx context.Context, id int64, in domain.ReleaseInp
 }
 
 func (r *ReleaseRepo) SetSubscription(ctx context.Context, user, id int64, on bool, days []int, replaceReminders bool) error {
-	if !on {
-		_, err := r.db.ExecContext(ctx, deleteReleaseSubscriptionQuery, user, id)
-		return err
-	}
-
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 
 	defer func() { _ = tx.Rollback() }()
-	var available bool
+	var available, testFilm bool
 
-	err = tx.QueryRowContext(ctx, checkReleaseSubscriptionQuery, id).Scan(&available)
+	err = tx.QueryRowContext(ctx, checkReleaseSubscriptionQuery, id).Scan(&available, &testFilm)
 	if errors.Is(err, sql.ErrNoRows) {
+		if !on {
+			return nil
+		}
+
 		return domain.ErrFilmNotFound
 	}
 
@@ -283,17 +290,39 @@ func (r *ReleaseRepo) SetSubscription(ctx context.Context, user, id int64, on bo
 		return err
 	}
 
+	if !on {
+		if testFilm {
+			if err = cancelTestPush(ctx, tx, user, id); err != nil {
+				return err
+			}
+		}
+
+		if _, err = tx.ExecContext(ctx, deleteReleaseSubscriptionQuery, user, id); err != nil {
+			return err
+		}
+
+		return tx.Commit()
+	}
+
 	var subscribed bool
 	if err = tx.QueryRowContext(ctx, releaseSubscriptionExistsQuery, user, id).Scan(&subscribed); err != nil {
 		return err
 	}
 
-	if subscribed && !replaceReminders {
+	if subscribed && (testFilm || !replaceReminders) {
 		return tx.Commit()
 	}
 
-	if !subscribed && !available {
+	if !subscribed && !available && !testFilm {
 		return domain.ErrReleaseUnavailable
+	}
+
+	if testFilm {
+		if err = scheduleTestPush(ctx, tx, user, id); err != nil {
+			return err
+		}
+
+		return tx.Commit()
 	}
 
 	_, err = tx.ExecContext(ctx, insertReleaseSubscriptionQuery, user, id)
