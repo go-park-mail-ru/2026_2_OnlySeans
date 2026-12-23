@@ -140,7 +140,7 @@ func runUpgrade(t *testing.T, db *sql.DB) {
 	query.Set("search_path", schema+",public")
 	parsed.RawQuery = query.Encode()
 	_, file, _, _ := runtime.Caller(0)
-	command := exec.Command("psql", "--no-psqlrc", "--set", "ON_ERROR_STOP=1", "--file", filepath.Join(filepath.Dir(file), "../../../../db/upgrade_calendar.sql"))
+	command := exec.Command("sh", filepath.Join(filepath.Dir(file), "../../../../db/upgrade_calendar.sh"))
 
 	command.Env = psqlEnvironment(parsed)
 	output, err := command.CombinedOutput()
@@ -214,4 +214,36 @@ func TestObjectDeletionDowngradeWithoutJournal(t *testing.T) {
 func psqlEnvironment(address *url.URL) []string {
 	password, _ := address.User.Password()
 	return append(os.Environ(), "PGHOST="+address.Hostname(), "PGPORT="+address.Port(), "PGUSER="+address.User.Username(), "PGPASSWORD="+password, "PGDATABASE="+strings.TrimPrefix(address.Path, "/"), "PGSSLMODE="+address.Query().Get("sslmode"), "PGOPTIONS=-c search_path="+address.Query().Get("search_path"))
+}
+
+func TestDiscussionUpgradePreservesThreadsWithoutJournal(t *testing.T) {
+	db := cleanupDB(t)
+	_, file, _, ok := runtime.Caller(0)
+	require.True(t, ok)
+
+	down, err := os.ReadFile(filepath.Join(filepath.Dir(file), "../../../../db/migrations/000044_discussions.down.sql"))
+	require.NoError(t, err)
+	execCleanup(t, db, string(down))
+	execCleanup(t, db, `DELETE FROM calendar_schema_migrations WHERE version=44;
+ INSERT INTO film_discussion (film_id) VALUES (1);
+ INSERT INTO discussion_message (discussion_id,account_id,message_text) VALUES (1,1,'original')`)
+
+	runUpgrade(t, db)
+	execCleanup(t, db, `INSERT INTO film_discussion (film_id,topic) VALUES (1,'Second');
+ INSERT INTO discussion_message (discussion_id,account_id,message_text,quote_id) VALUES (1,1,'reply',1);
+ INSERT INTO discussion_reaction (message_id,account_id,emoji) VALUES (2,1,'👍');
+ DROP TABLE calendar_schema_migrations`)
+	runUpgrade(t, db)
+	runUpgrade(t, db)
+
+	var count int
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM film_discussion WHERE film_id=1`).Scan(&count))
+	require.Equal(t, 2, count)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM calendar_schema_migrations WHERE version=44`).Scan(&count))
+	require.Equal(t, 1, count)
+	require.NoError(t, db.QueryRow(`SELECT count(*) FROM discussion_message reply
+ JOIN discussion_message original ON original.id=reply.quote_id
+ JOIN discussion_reaction r ON r.message_id=reply.id
+ WHERE original.message_text='original' AND reply.message_text='reply' AND r.emoji='👍'`).Scan(&count))
+	require.Equal(t, 1, count)
 }

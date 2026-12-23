@@ -4,23 +4,30 @@ import (
 	"context"
 	"errors"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/usecase"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type UserHandler struct {
 	pb.UnimplementedUserServiceServer
-	users    usecase.UserUseCase
-	profiles usecase.ProfileUseCase
+	users           usecase.UserUseCase
+	profiles        usecase.ProfileUseCase
+	profileIdentity usecase.GetProfileIdentityUseCase
+	profileSection  usecase.GetProfileSectionUseCase
+	profilePrivacy  usecase.SetProfilePrivacyUseCase
 }
 
-func NewUserHandler(users usecase.UserUseCase, profiles usecase.ProfileUseCase) *UserHandler {
+func NewUserHandler(users usecase.UserUseCase, profiles usecase.ProfileUseCase, identity usecase.GetProfileIdentityUseCase, section usecase.GetProfileSectionUseCase, privacy usecase.SetProfilePrivacyUseCase) *UserHandler {
 	return &UserHandler{
-		users:    users,
-		profiles: profiles,
+		users:           users,
+		profiles:        profiles,
+		profileIdentity: identity,
+		profileSection:  section,
+		profilePrivacy:  privacy,
 	}
 }
 

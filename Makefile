@@ -1,6 +1,6 @@
-INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/persons/tests ./tests/migrations/...
+INTEGRATION_PACKAGES := ./shared/tests/redis/... ./services/auth/tests/redisrepo/... ./api-gateway/tests/integration/... ./services/catalog/tests/integration/... ./services/catalog/tests/releasecalendar/... ./services/user/tests/postgres/... ./services/persons/tests ./tests/migrations/...
 
-.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api mocks api-gen
+.PHONY: lint fmt test test-integration test-integration-compile cover build run check test-api test-film-locations-api mocks api-gen easyjson
 
 # Команды для проверки качества кода
 lint:
@@ -23,7 +23,7 @@ test-integration-compile:
 # Реальный прогон не должен молча пропускаться из-за отсутствующей конфигурации.
 test-integration:
 	@command -v psql >/dev/null || { echo "psql is required"; exit 1; }
-	@for name in AUTH_REDIS_TEST_URL POSTERS_TEST_DATABASE_URL AVATAR_TEST_DATABASE_URL PERSONS_TEST_DATABASE_URL MIGRATIONS_TEST_DATABASE_URL RELEASE_CALENDAR_TEST_DSN INTEGRATION_S3_ENDPOINT INTEGRATION_S3_BUCKET RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do \
+	@for name in AUTH_REDIS_TEST_URL POSTERS_TEST_DATABASE_URL AVATAR_TEST_DATABASE_URL PERSONS_TEST_DATABASE_URL MIGRATIONS_TEST_DATABASE_URL RELEASE_CALENDAR_TEST_DSN PROFILE_PRIVACY_TEST_DSN INTEGRATION_S3_ENDPOINT INTEGRATION_S3_BUCKET RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do \
 		test -n "$$(printenv $$name)" || { echo "Set $$name for integration tests"; exit 1; }; \
 	done
 	go test -race -count=1 -tags=integration $(INTEGRATION_PACKAGES)
@@ -36,6 +36,9 @@ mocks:
 
 api-gen:
 	go tool oapi-codegen -config oapi-codegen.yaml documentation.yaml
+
+easyjson:
+	go generate -run easyjson ./api-gateway/... ./services/...
 
 # Сборка приложения
 build: export GOOS := linux
@@ -52,7 +55,7 @@ build:
 
 # Запуск сервера
 run:
-	docker compose up --build
+	docker compose --profile local up --build
 
 # Полная проверка (одной командой: make check)
 check: lint test build
@@ -71,9 +74,13 @@ test-api:
 	curl -i "http://localhost:8000/api/collections?limit=2"
 	@rm -f cookies.txt
 
+test-film-locations-api:
+	sh scripts/test-film-locations-api.sh
+
 .PHONY: proto-gen
 proto-gen:
-	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/auth/auth.proto
+	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/user/user.proto
+	PATH="$(shell go env GOPATH)/bin:$$PATH" protoc -I . --go_out=paths=source_relative:. --go-grpc_out=paths=source_relative:. shared/proto/catalog/catalog.proto shared/proto/catalog/releases.proto shared/proto/catalog/film_locations.proto shared/proto/auth/auth.proto
 
 .PHONY: update_similar
 update_similar:

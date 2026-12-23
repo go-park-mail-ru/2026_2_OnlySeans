@@ -19,6 +19,20 @@ type analyticsHandler interface {
 	GenreAge(http.ResponseWriter, *http.Request)
 }
 
+type discussionsHandler interface {
+	Socket(func(*http.Request) (int64, error), []string) http.HandlerFunc
+	ListThreads(http.ResponseWriter, *http.Request)
+	GetReactionOptions(http.ResponseWriter, *http.Request)
+	ListMessages(http.ResponseWriter, *http.Request)
+	GetMessagePhotos(http.ResponseWriter, *http.Request)
+	CreateThread(http.ResponseWriter, *http.Request)
+	ReplyToThread(http.ResponseWriter, *http.Request)
+	ToggleThreadLike(http.ResponseWriter, *http.Request)
+	ToggleMessageReaction(http.ResponseWriter, *http.Request)
+	EditMessage(http.ResponseWriter, *http.Request)
+	DeleteMessage(http.ResponseWriter, *http.Request)
+}
+
 type reviewsHandler interface {
 	ListFilmReviews(http.ResponseWriter, *http.Request)
 	CreateReview(http.ResponseWriter, *http.Request)
@@ -57,9 +71,9 @@ type ratingsHandler interface {
 }
 
 type libraryHandler interface {
-	Get(http.ResponseWriter, *http.Request)
-	SetSaved(http.ResponseWriter, *http.Request)
-	Preferences(http.ResponseWriter, *http.Request)
+	GetLibrary(http.ResponseWriter, *http.Request)
+	SetLibraryFilmSaved(http.ResponseWriter, *http.Request)
+	GetPreferences(http.ResponseWriter, *http.Request)
 	SavePreference(http.ResponseWriter, *http.Request)
 }
 
@@ -93,4 +107,12 @@ type releasesHandler interface {
 	DeletePushSubscription(http.ResponseWriter, *http.Request)
 	PushConfiguration(http.ResponseWriter, *http.Request)
 	UnreadNotifications(http.ResponseWriter, *http.Request)
+}
+
+type filmLocationsHandler interface {
+	ListMapAllLocations(http.ResponseWriter, *http.Request)
+	ListFilmLocations(http.ResponseWriter, *http.Request)
+	CreateFilmLocation(http.ResponseWriter, *http.Request)
+	UpdateFilmLocation(http.ResponseWriter, *http.Request)
+	DeleteFilmLocation(http.ResponseWriter, *http.Request)
 }

@@ -1,5 +1,7 @@
 package ratings
 
+//go:generate go run github.com/mailru/easyjson/easyjson personal_rating_handler.go
+
 import (
 	"net/http"
 
@@ -15,9 +17,12 @@ type MyRatingHandler struct {
 	appLogger logger.Logger
 }
 
+//easyjson:json
 type personalScoreDTO struct {
 	Score int32 `json:"score"`
 }
+
+//easyjson:json
 type personalRatingResponse struct {
 	Rating *personalScoreDTO `json:"rating"`
 }

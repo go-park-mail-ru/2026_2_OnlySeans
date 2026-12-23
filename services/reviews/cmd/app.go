@@ -19,13 +19,18 @@ import (
 	reviewspb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/reviews"
 )
 
+const (
+	reviewsServiceName = "reviews"
+	grpcNetwork        = "tcp"
+)
+
 func run(ctx context.Context) error {
 	cfg := config.Load()
 	if err := cfg.Validate(); err != nil {
 		return fmt.Errorf("validate reviews config: %w", err)
 	}
 
-	appLogger, err := logger.NewLogger(os.Stdout, logger.LogLevelType(cfg.Logger.Level), "json")
+	appLogger, err := logger.NewLogger(os.Stdout, logger.LogLevelType(cfg.Logger.Level), logger.FormatJSON)
 	if err != nil {
 		return fmt.Errorf("create logger: %w", err)
 	}
@@ -35,11 +40,17 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("connect to PostgreSQL: %w", err)
 	}
 
-	defer func() { _ = db.Close() }()
+	defer func() {
+		if err := db.Close(); err != nil {
+			appLogger.ErrorContext(ctx, "close reviews database", map[string]any{
+				logger.FieldError: err,
+			})
+		}
+	}()
 
 	reviewsRepo := repository.NewPostgresReviewRepo(db, appLogger)
-	operations, err := usecase.NewOperations(reviewsRepo, reviewsRepo, appLogger)
 
+	operations, err := usecase.NewOperations(reviewsRepo, reviewsRepo, appLogger)
 	if err != nil {
 		return fmt.Errorf("create reviews use cases: %w", err)
 	}
@@ -51,22 +62,34 @@ func run(ctx context.Context) error {
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(
 		grpcutil.UnaryServerRequestID,
-		grpcutil.UnaryServerLogging("reviews", appLogger),
+		grpcutil.UnaryServerLogging(reviewsServiceName, appLogger),
 		reviewsgrpc.AuthenticateBackend(cfg.BackendToken),
 	))
 	reviewspb.RegisterReviewsServiceServer(server, handler)
 
-	listener, err := net.Listen("tcp", cfg.Address())
+	discussionRepo := repository.NewDiscussionRepo(db)
+	discussionOperations := usecase.NewDiscussions(discussionRepo)
+	reviewspb.RegisterDiscussionsServer(server, reviewsgrpc.NewDiscussionHandler(discussionOperations, appLogger))
+
+	listener, err := net.Listen(grpcNetwork, cfg.Address())
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", cfg.Address(), err)
 	}
 
-	defer func() { _ = listener.Close() }()
+	defer func() {
+		if err := listener.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			appLogger.ErrorContext(ctx, "close reviews listener", map[string]any{
+				logger.FieldError: err,
+			})
+		}
+	}()
 
 	stopServer := context.AfterFunc(ctx, server.GracefulStop)
 	defer stopServer()
 
-	appLogger.Info("Reviews gRPC server started", map[string]any{"address": listener.Addr().String()})
+	appLogger.Info("Reviews gRPC server started", map[string]any{
+		logger.FieldAddress: listener.Addr().String(),
+	})
 
 	if err := server.Serve(listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 		return fmt.Errorf("serve Reviews gRPC: %w", err)

@@ -1,11 +1,14 @@
 package films
 
+//go:generate go run github.com/mailru/easyjson/easyjson genres.go
+
 import (
 	"net/http"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
 )
 
+//easyjson:json
 type genreResponse struct {
 	ID     int64   `json:"id"`
 	Name   string  `json:"name"`
@@ -15,6 +18,7 @@ type genreResponse struct {
 	Years  []int32 `json:"years"`
 }
 
+//easyjson:json
 type genresResponse struct {
 	Genres []genreResponse `json:"genres"`
 }

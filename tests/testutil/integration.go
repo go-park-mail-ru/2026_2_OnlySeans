@@ -3,9 +3,7 @@
 package testutil
 
 import (
-	"context"
 	"database/sql"
-	"net"
 	"os"
 	"testing"
 	"time"
@@ -15,9 +13,6 @@ import (
 	shareds3 "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/s3"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/test/bufconn"
 )
 
 // IntegrationDB pins temporary tables to one connection and never modifies application tables.
@@ -61,16 +56,4 @@ func IntegrationS3Client(t *testing.T) (*s3.Client, string) {
 	})
 	require.NoError(t, err)
 	return client, bucket
-}
-
-func IntegrationGRPC(t *testing.T, server *grpc.Server) *grpc.ClientConn {
-	t.Helper()
-	listener := bufconn.Listen(1 << 20)
-	go func() { _ = server.Serve(listener) }()
-	t.Cleanup(func() { server.Stop(); require.NoError(t, listener.Close()) })
-	conn, err := grpc.NewClient("passthrough:///integration", grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) { return listener.Dial() }))
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, conn.Close()) })
-	return conn
 }

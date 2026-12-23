@@ -3,6 +3,8 @@ package grpc_test
 import (
 	"testing"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
+
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc/codes"
@@ -36,7 +38,7 @@ func TestPushConfigurationOnlyExposesEnabledPublicKey(t *testing.T) {
 
 func TestUnreadNotificationCountGRPCMapping(t *testing.T) {
 	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
-	handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo))
+	handler := cataloggrpc.NewReleaseHandler(usecase.NewReleaseUseCase(repo, testutil.DiscardLogger()))
 	repo.EXPECT().UnreadNotifications(gomock.Any(), int64(7), gomock.Any()).Return(int64(3), nil)
 
 	response, err := handler.CountUnreadNotifications(t.Context(), &pb.ReleaseUserRequest{UserId: 7})

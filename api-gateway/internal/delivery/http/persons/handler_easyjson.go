@@ -16,3 +16,95 @@ var (
 	_ *jwriter.Writer
 	_ easyjson.Marshaler
 )
+
+func easyjson888c126aDecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpPersons(in *jlexer.Lexer, out *personRequest) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "first_name":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.FirstName = string(in.String())
+			}
+		case "last_name":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.LastName = string(in.String())
+			}
+		case "birth_date":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.BirthDate = string(in.String())
+			}
+		default:
+			in.AddError(&jlexer.LexerError{
+				Offset: in.GetPos(),
+				Reason: "unknown field",
+				Data:   key,
+			})
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson888c126aEncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpPersons(out *jwriter.Writer, in personRequest) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"first_name\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.FirstName))
+	}
+	{
+		const prefix string = ",\"last_name\":"
+		out.RawString(prefix)
+		out.String(string(in.LastName))
+	}
+	{
+		const prefix string = ",\"birth_date\":"
+		out.RawString(prefix)
+		out.String(string(in.BirthDate))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v personRequest) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson888c126aEncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpPersons(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v personRequest) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson888c126aEncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpPersons(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *personRequest) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson888c126aDecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpPersons(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *personRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson888c126aDecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpPersons(l, v)
+}

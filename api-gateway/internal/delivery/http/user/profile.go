@@ -1,5 +1,7 @@
 package user
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields profile.go
+
 import (
 	"errors"
 	"net/http"
@@ -23,6 +25,9 @@ type updateProfileRequest struct {
 }
 
 func NewProfileHandler(client userclient.UserClient, appLogger logger.Logger) *ProfileHandler {
+	if appLogger == nil {
+		panic("profile handler logger is required")
+	}
 	return &ProfileHandler{
 		userClient: client,
 		appLogger:  appLogger,

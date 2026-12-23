@@ -128,8 +128,16 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create catalog gRPC server: %w", err)
 	}
 
+	locationsRepo, err := catalogpostgres.NewFilmLocationRepo(db, appLogger)
+	if err != nil {
+		return fmt.Errorf("create film location repository: %w", err)
+	}
+
+	locations := usecase.NewFilmLocationUseCase(locationsRepo, appLogger)
+	pbcatalog.RegisterFilmLocationServiceServer(server, cataloggrpc.NewFilmLocationHandler(locations))
+
 	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger, appMetrics)
-	releases := usecase.NewReleaseUseCase(releaseRepo, appMetrics)
+	releases := usecase.NewReleaseUseCase(releaseRepo, appLogger, appMetrics)
 
 	pushSender, err := webpush.New(cfg.WebPush)
 	if err != nil {
@@ -144,7 +152,7 @@ func run(ctx context.Context) error {
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	workerDone := make(chan struct{})
 
-	go func() { defer close(workerDone); releases.RunReminders(workerCtx, appLogger) }()
+	go func() { defer close(workerDone); releases.RunReminders(workerCtx) }()
 
 	cleanupDone := make(chan struct{})
 	go func() { defer close(cleanupDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
@@ -155,7 +163,7 @@ func run(ctx context.Context) error {
 		go func() {
 			defer close(pushDone)
 
-			usecase.NewPushWorker(releaseRepo, pushSender, appMetrics).Run(workerCtx, appLogger)
+			usecase.NewPushWorker(releaseRepo, pushSender, appLogger, appMetrics).Run(workerCtx)
 		}()
 	} else {
 		close(pushDone)

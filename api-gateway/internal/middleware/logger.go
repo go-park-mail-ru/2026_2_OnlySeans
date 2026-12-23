@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"bufio"
+	"net"
 	"net/http"
 	"time"
 
@@ -40,6 +42,16 @@ func (w *responseWriter) Write(data []byte) (int, error) {
 	return w.ResponseWriter.Write(data)
 }
 
+func (w *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	conn, rw, err := http.NewResponseController(w.ResponseWriter).Hijack()
+	if err == nil {
+		w.status = http.StatusSwitchingProtocols
+		w.wroteHeader = true
+	}
+
+	return conn, rw, err
+}
+
 func (w *responseWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
 }
@@ -49,8 +61,9 @@ func WithLogging(next http.Handler, appLogger logger.Logger) http.Handler {
 		start := time.Now()
 		r = requestWithID(w, r)
 		appLogger.DebugContext(r.Context(), "request started", map[string]any{
-			"method": r.Method,
-			"path":   r.URL.Path,
+			"component": "nginx_gateway",
+			"method":    r.Method,
+			"path":      r.URL.Path,
 		})
 
 		wrapped := &responseWriter{
@@ -60,6 +73,7 @@ func WithLogging(next http.Handler, appLogger logger.Logger) http.Handler {
 		next.ServeHTTP(wrapped, r)
 
 		appLogMap := map[string]any{
+			"component":   "nginx_gateway",
 			"method":      r.Method,
 			"path":        r.URL.Path,
 			"status":      wrapped.status,

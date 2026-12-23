@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/tests/testutil"
+
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
@@ -54,7 +56,7 @@ func TestReleaseRejectsInvalidRangeBeforeRepository(t *testing.T) {
 		},
 	} {
 		repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
-		uc := usecase.NewReleaseUseCase(repo)
+		uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
 		_, _, err := uc.List(t.Context(), filter, 0)
 		require.ErrorIs(t, err, domain.ErrInvalidRelease)
 	}
@@ -70,7 +72,7 @@ func TestReleaseListPreservesTotalForEmptyPage(t *testing.T) {
 		Offset:  100,
 	}
 	repo.EXPECT().List(gomock.Any(), filter, int64(0)).Return([]domain.Release{}, int64(23), nil)
-	uc := usecase.NewReleaseUseCase(repo)
+	uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
 	items, total, err := uc.List(t.Context(), filter, 0)
 	require.NoError(t, err)
 	require.Empty(t, items)
@@ -84,14 +86,14 @@ func TestReleaseRepositoryFailureIsPreserved(t *testing.T) {
 		FilmID: 42,
 		Limit:  releaselimits.DefaultLimit,
 	}, int64(0)).Return(nil, int64(0), failure)
-	uc := usecase.NewReleaseUseCase(repo)
+	uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
 	_, _, err := uc.List(t.Context(), domain.ReleaseFilter{FilmID: 42}, 0)
 	require.ErrorIs(t, err, failure)
 }
 
 func TestReleaseUpdateValidatesAndPreservesExplicitNull(t *testing.T) {
 	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
-	uc := usecase.NewReleaseUseCase(repo)
+	uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
 	require.ErrorIs(t, uc.Update(t.Context(), 42, domain.ReleaseInput{}), domain.ErrInvalidRelease)
 
 	date := "2026-02-30"
@@ -108,7 +110,7 @@ func TestReleaseUpdateValidatesAndPreservesExplicitNull(t *testing.T) {
 
 func TestReleasePersonalOperationsRequireUser(t *testing.T) {
 	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
-	uc := usecase.NewReleaseUseCase(repo)
+	uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
 	require.ErrorIs(t, uc.SetSubscription(t.Context(), 0, 42, true, nil), domain.ErrUnauthorized)
 	require.ErrorIs(t, uc.ReadNotification(t.Context(), 0, 42), domain.ErrUnauthorized)
 	_, _, err := uc.Notifications(t.Context(), 0, 10, 0)
@@ -122,7 +124,7 @@ func TestReleasePersonalOperationsRequireUser(t *testing.T) {
 func TestReleaseSubscriptionDaysAreValidatedBeforeRepository(t *testing.T) {
 	repo := mocks.NewMockReleaseRepository(gomock.NewController(t))
 
-	uc := usecase.NewReleaseUseCase(repo)
+	uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
 	for _, days := range [][]int{{}, {-1}, {31}, {7, 3, 7}} {
 		require.ErrorIs(t, uc.SetSubscription(t.Context(), 7, 42, true, days), domain.ErrInvalidRelease)
 	}
@@ -145,8 +147,8 @@ func TestReleaseWorkerStopsAfterCancellation(t *testing.T) {
 		return 1, nil
 	})
 
-	uc := usecase.NewReleaseUseCase(repo)
-	uc.RunReminders(ctx, nil)
+	uc := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger())
+	uc.RunReminders(ctx)
 }
 
 func TestReleaseRegionIsForwarded(t *testing.T) {
@@ -159,7 +161,7 @@ func TestReleaseRegionIsForwarded(t *testing.T) {
 				Limit:  releaselimits.DefaultLimit,
 			}
 			repo.EXPECT().List(gomock.Any(), filter, int64(0)).Return([]domain.Release{}, int64(0), nil)
-			_, _, err := usecase.NewReleaseUseCase(repo).List(t.Context(), filter, 0)
+			_, _, err := usecase.NewReleaseUseCase(repo, testutil.DiscardLogger()).List(t.Context(), filter, 0)
 			require.NoError(t, err)
 		})
 	}

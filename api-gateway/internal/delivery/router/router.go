@@ -3,23 +3,38 @@ package router
 import (
 	"net/http"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
 	"github.com/gorilla/mux"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/discussions"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/httpresponse"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/library"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/user"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
-const MyFilmsPath = "/me/search/films"
+const (
+	MyFilmsPath = "/me/search/films"
+
+	threadsPath          = "/discussions"
+	threadPath           = threadsPath + "/{" + discussions.ThreadPathParam + "}"
+	messagesPath         = threadPath + "/messages"
+	threadLikePath       = threadPath + "/like"
+	reactionOptionsPath  = threadsPath + "/reactions"
+	messagePath          = "/discussion-messages/{" + discussions.MessagePathParam + "}"
+	photosPath           = messagePath + "/photos"
+	messageReactionsPath = messagePath + "/reactions"
+)
 
 type Handlers struct {
 	Auth            *auth.AuthHandler
 	Search          searchHandler
 	Films           filmsHandler
+	FilmLocations   filmLocationsHandler
 	Reviews         reviewsHandler
+	Discussions     discussionsHandler
 	Persons         personsHandler
 	Files           filesHandler
 	Posters         postersHandler
@@ -44,7 +59,10 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 
 	if handlers.Search != nil {
 		wrapper := openapi.ServerInterfaceWrapper{
-			Handler: &openAPIAdapter{next: r, search: handlers.Search},
+			Handler: &openAPIAdapter{
+				next:   r,
+				search: handlers.Search,
+			},
 			ErrorHandlerFunc: func(w http.ResponseWriter, req *http.Request, err error) {
 				httpresponse.WriteErrorContext(req.Context(), w, http.StatusBadRequest, err.Error(), appLogger)
 			},
@@ -80,6 +98,14 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 		r.HandleFunc("/collections/{id}", filmsHandler.GetCollection).Methods(http.MethodGet)
 	}
 
+	if h := handlers.FilmLocations; h != nil {
+		r.HandleFunc("/film-locations", h.ListMapAllLocations).Methods(http.MethodGet)
+		r.HandleFunc("/films/{id}/locations", h.ListFilmLocations).Methods(http.MethodGet)
+		r.HandleFunc("/films/{id}/locations", middleware.WrapMiddlewares(h.CreateFilmLocation, adminMiddlewares)).Methods(http.MethodPost)
+		r.HandleFunc("/films/{id}/locations/{locationId}", middleware.WrapMiddlewares(h.UpdateFilmLocation, adminMiddlewares)).Methods(http.MethodPatch)
+		r.HandleFunc("/films/{id}/locations/{locationId}", middleware.WrapMiddlewares(h.DeleteFilmLocation, adminMiddlewares)).Methods(http.MethodDelete)
+	}
+
 	if h := handlers.Releases; h != nil {
 		r.HandleFunc("/push/config", h.PushConfiguration).Methods(http.MethodGet)
 		r.HandleFunc("/releases", h.List).Methods(http.MethodGet)
@@ -102,6 +128,19 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if analyticsHandler := handlers.Analytics; analyticsHandler != nil {
 		r.HandleFunc("/admin/analytics/genres", middleware.WrapMiddlewares(analyticsHandler.TopGenres, adminMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/admin/analytics/genres/{slug}/age", middleware.WrapMiddlewares(analyticsHandler.GenreAge, adminMiddlewares)).Methods(http.MethodGet)
+	}
+
+	if h := handlers.Discussions; h != nil {
+		r.HandleFunc(threadsPath, h.ListThreads).Methods(http.MethodGet)
+		r.HandleFunc(reactionOptionsPath, h.GetReactionOptions).Methods(http.MethodGet)
+		r.HandleFunc(messagesPath, h.ListMessages).Methods(http.MethodGet)
+		r.HandleFunc(photosPath, h.GetMessagePhotos).Methods(http.MethodGet)
+		r.HandleFunc(threadsPath, middleware.WrapMiddlewares(h.CreateThread, authenticatedMiddlewares)).Methods(http.MethodPost)
+		r.HandleFunc(messagesPath, middleware.WrapMiddlewares(h.ReplyToThread, authenticatedMiddlewares)).Methods(http.MethodPost)
+		r.HandleFunc(threadLikePath, middleware.WrapMiddlewares(h.ToggleThreadLike, authenticatedMiddlewares)).Methods(http.MethodPost)
+		r.HandleFunc(messageReactionsPath, middleware.WrapMiddlewares(h.ToggleMessageReaction, authenticatedMiddlewares)).Methods(http.MethodPost)
+		r.HandleFunc(messagePath, middleware.WrapMiddlewares(h.EditMessage, authenticatedMiddlewares)).Methods(http.MethodPatch)
+		r.HandleFunc(messagePath, middleware.WrapMiddlewares(h.DeleteMessage, authenticatedMiddlewares)).Methods(http.MethodDelete)
 	}
 
 	if reviewsHandler := handlers.Reviews; reviewsHandler != nil {
@@ -129,13 +168,16 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	}
 
 	if h := handlers.Library; h != nil {
-		r.HandleFunc("/me/library", middleware.WrapMiddlewares(h.Get, authenticatedMiddlewares)).Methods(http.MethodGet)
-		r.HandleFunc("/me/library/lists/{list}/{film}", middleware.WrapMiddlewares(h.SetSaved, authenticatedMiddlewares)).Methods(http.MethodPut)
-		r.HandleFunc("/me/preferences", middleware.WrapMiddlewares(h.Preferences, authenticatedMiddlewares)).Methods(http.MethodGet)
-		r.HandleFunc("/me/preferences", middleware.WrapMiddlewares(h.SavePreference, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc(library.LibraryPath, middleware.WrapMiddlewares(h.GetLibrary, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc(library.LibraryFilmPath, middleware.WrapMiddlewares(h.SetLibraryFilmSaved, authenticatedMiddlewares)).Methods(http.MethodPut)
+		r.HandleFunc(library.PreferencesPath, middleware.WrapMiddlewares(h.GetPreferences, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc(library.PreferencesPath, middleware.WrapMiddlewares(h.SavePreference, authenticatedMiddlewares)).Methods(http.MethodPut)
 	}
 
 	if h := handlers.Profile; h != nil {
+		r.HandleFunc("/users/{id}/profile", middleware.WrapMiddlewares(h.GetVisibleProfile, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/users/{id}/profile/{section}", middleware.WrapMiddlewares(h.GetProfileSection, authenticatedMiddlewares)).Methods(http.MethodGet)
+		r.HandleFunc("/me/profile/privacy", middleware.WrapMiddlewares(h.ProfilePrivacy, authenticatedMiddlewares)).Methods(http.MethodGet, http.MethodPut)
 		r.HandleFunc("/me/password", middleware.WrapMiddlewares(h.ChangePassword, authenticatedMiddlewares)).Methods(http.MethodPut)
 		r.HandleFunc("/me/profile", middleware.WrapMiddlewares(h.GetProfile, authenticatedMiddlewares)).Methods(http.MethodGet)
 		r.HandleFunc("/me/profile", middleware.WrapMiddlewares(h.UpdateProfile, authenticatedMiddlewares)).Methods(http.MethodPut)
@@ -161,6 +203,9 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	r.Use(middleware.CaptureMetricsRoute)
 
 	authRoutes := mux.NewRouter()
+	if h := handlers.Discussions; h != nil {
+		authRoutes.HandleFunc(threadsPath+"/ws", h.Socket(authMiddleware.SocketUserID, allowedOrigins)).Methods(http.MethodGet)
+	}
 	authRoutes.HandleFunc("/register", authHandler.Register).Methods(http.MethodPost)
 	authRoutes.HandleFunc("/login", authHandler.Login).Methods(http.MethodPost)
 	authRoutes.HandleFunc("/logout", authMiddleware.AuthenticateWithoutRefresh(authHandler.Logout)).Methods(http.MethodPost)

@@ -15,7 +15,9 @@ import (
 	analyticshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/analytics"
 	assetshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/assets"
 	authhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/discussions"
 	fileshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/files"
+	locationshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/filmlocations"
 	filmshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/films"
 	libraryhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/library"
 	personshttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/persons"
@@ -27,6 +29,7 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/router"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/filmlocationsclient"
 	personsclient "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/personscleint"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/reviewsclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
@@ -45,13 +48,21 @@ import (
 
 const catalogResponseMaxBytes = 16 * 1024 * 1024
 
+const (
+	authServiceName    = "auth"
+	userServiceName    = "user"
+	personsServiceName = "persons"
+	catalogServiceName = "catalog"
+	reviewsServiceName = "reviews"
+)
+
 func run(ctx context.Context) error {
 	cfg := config.Load()
 	if cfg.HTTP.Addr == "" || cfg.AuthServiceAddr == "" || cfg.UserServiceAddr == "" || cfg.PersonsServiceAddr == "" || cfg.CatalogServiceAddr == "" || cfg.ReviewsServiceAddr == "" || cfg.ReviewsToken == "" {
 		return errors.New("http and all service addresses and reviews token are required")
 	}
 
-	appLogger, err := logger.NewLogger(os.Stdout, logger.LogLevelType(cfg.Logger.Level), "json")
+	appLogger, err := logger.NewLogger(os.Stdout, logger.LogLevelType(cfg.Logger.Level), logger.FormatJSON)
 	if err != nil {
 		return fmt.Errorf("create logger: %w", err)
 	}
@@ -72,6 +83,14 @@ func run(ctx context.Context) error {
 
 	assetsHandler := assetshttp.NewHandler(s3Client, cfg.S3.Bucket, appLogger)
 
+	closeClient := func(name string, conn *grpc.ClientConn) {
+		if err := conn.Close(); err != nil {
+			appLogger.ErrorContext(ctx, "close gRPC connection", map[string]any{
+				logger.FieldService: name,
+				logger.FieldError:   err,
+			})
+		}
+	}
 	transport := grpc.WithTransportCredentials(insecure.NewCredentials())
 	requestIDs := grpc.WithChainUnaryInterceptor(grpcutil.UnaryClientRequestID)
 
@@ -80,21 +99,21 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create Auth gRPC client: %w", err)
 	}
 
-	defer func() { _ = authConn.Close() }()
+	defer closeClient(authServiceName, authConn)
 
 	userConn, err := grpc.NewClient(cfg.UserServiceAddr, transport, requestIDs)
 	if err != nil {
 		return fmt.Errorf("create User gRPC client: %w", err)
 	}
 
-	defer func() { _ = userConn.Close() }()
+	defer closeClient(userServiceName, userConn)
 
 	personsConn, err := grpc.NewClient(cfg.PersonsServiceAddr, transport, requestIDs)
 	if err != nil {
 		return fmt.Errorf("create Persons gRPC client: %w", err)
 	}
 
-	defer func() { _ = personsConn.Close() }()
+	defer closeClient(personsServiceName, personsConn)
 
 	if cfg.HTTP.MaxPosterSize <= 0 || cfg.HTTP.MaxPosterSize > int64(int(^uint(0)>>1))-(1<<20) {
 		return errors.New("http.max_poster_size must be positive and leave room for message overhead")
@@ -110,7 +129,7 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create Catalog gRPC client: %w", err)
 	}
 
-	defer func() { _ = catalogConn.Close() }()
+	defer closeClient(catalogServiceName, catalogConn)
 
 	reviewsConn, err := grpc.NewClient(
 		cfg.ReviewsServiceAddr,
@@ -121,7 +140,8 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create Reviews gRPC client: %w", err)
 	}
 
-	defer func() { _ = reviewsConn.Close() }()
+	defer closeClient(reviewsServiceName, reviewsConn)
+
 	authConn.Connect()
 	userConn.Connect()
 	personsConn.Connect()
@@ -180,6 +200,7 @@ func run(ctx context.Context) error {
 
 	appMetrics := metrics.New()
 
+	discussionHandler := discussions.NewHandler(reviewspb.NewDiscussionsClient(reviewsConn), appLogger)
 	handler, err := router.NewRouter(router.Handlers{
 		Metrics:         appMetrics.Handler(),
 		MetricsObserver: appMetrics,
@@ -187,6 +208,7 @@ func run(ctx context.Context) error {
 		Releases:        releasesHandler,
 		Analytics:       analyticsHandler,
 		Reviews:         reviewsHandler,
+		Discussions:     discussionHandler,
 		Search:          searchHandler,
 		Assets:          assetsHandler,
 		Files:           avatarHandler,
@@ -194,6 +216,7 @@ func run(ctx context.Context) error {
 		Persons:         personsHandler,
 		PersonCatalog:   personCatalogHandler,
 		Films:           filmsHandler,
+		FilmLocations:   locationshttp.NewHandler(filmlocationsclient.New(pbcatalog.NewFilmLocationServiceClient(catalogConn), appLogger), appLogger),
 		Ratings:         ratingsHandler,
 		PersonalRating:  personalRatingHandler,
 		Library:         libraryHandler,
@@ -216,8 +239,9 @@ func run(ctx context.Context) error {
 
 	go func() {
 		appLogger.Info("Gateway HTTP server starting", map[string]any{
-			"address": server.Addr,
+			logger.FieldAddress: server.Addr,
 		})
+
 		serverErr <- server.ListenAndServe()
 	}()
 
@@ -232,6 +256,7 @@ func run(ctx context.Context) error {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 
+		discussionHandler.Shutdown(shutdownCtx)
 		return server.Shutdown(shutdownCtx)
 	}
 }

@@ -307,7 +307,116 @@ func (v *profileUpdateResponse) UnmarshalJSON(data []byte) error {
 func (v *profileUpdateResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser2(l, v)
 }
-func easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(in *jlexer.Lexer, out *profileResponse) {
+func easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(in *jlexer.Lexer, out *profileReviewResponse) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "film_id":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.FilmID = int64(in.Int64())
+			}
+		case "film_title":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.FilmTitle = string(in.String())
+			}
+		case "title":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Title = string(in.String())
+			}
+		case "content":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Content = string(in.String())
+			}
+		case "score":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Score = int32(in.Int32())
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(out *jwriter.Writer, in profileReviewResponse) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"film_id\":"
+		out.RawString(prefix[1:])
+		out.Int64(int64(in.FilmID))
+	}
+	{
+		const prefix string = ",\"film_title\":"
+		out.RawString(prefix)
+		out.String(string(in.FilmTitle))
+	}
+	{
+		const prefix string = ",\"title\":"
+		out.RawString(prefix)
+		out.String(string(in.Title))
+	}
+	{
+		const prefix string = ",\"content\":"
+		out.RawString(prefix)
+		out.String(string(in.Content))
+	}
+	{
+		const prefix string = ",\"score\":"
+		out.RawString(prefix)
+		out.Int32(int32(in.Score))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v profileReviewResponse) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v profileReviewResponse) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *profileReviewResponse) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *profileReviewResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(l, v)
+}
+func easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(in *jlexer.Lexer, out *profileResponse) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -329,7 +438,11 @@ func easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 				if out.LatestReview == nil {
 					out.LatestReview = new(profileReviewResponse)
 				}
-				easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(in, out.LatestReview)
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					(*out.LatestReview).UnmarshalEasyJSON(in)
+				}
 			}
 		case "user":
 			if in.IsNull() {
@@ -407,7 +520,7 @@ func easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		in.Consumed()
 	}
 }
-func easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(out *jwriter.Writer, in profileResponse) {
+func easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(out *jwriter.Writer, in profileResponse) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -415,7 +528,7 @@ func easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		const prefix string = ",\"latest_review\":"
 		first = false
 		out.RawString(prefix[1:])
-		easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(out, *in.LatestReview)
+		(*in.LatestReview).MarshalEasyJSON(out)
 	}
 	{
 		const prefix string = ",\"user\":"
@@ -470,110 +583,25 @@ func easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 // MarshalJSON supports json.Marshaler interface
 func (v profileResponse) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(&w, v)
+	easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v profileResponse) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(w, v)
+	easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *profileResponse) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(&r, v)
+	easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *profileResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser3(l, v)
-}
-func easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(in *jlexer.Lexer, out *profileReviewResponse) {
-	isTopLevel := in.IsStart()
-	if in.IsNull() {
-		if isTopLevel {
-			in.Consumed()
-		}
-		in.Skip()
-		return
-	}
-	in.Delim('{')
-	for !in.IsDelim('}') {
-		key := in.UnsafeFieldName(false)
-		in.WantColon()
-		switch key {
-		case "film_id":
-			if in.IsNull() {
-				in.Skip()
-			} else {
-				out.FilmID = int64(in.Int64())
-			}
-		case "film_title":
-			if in.IsNull() {
-				in.Skip()
-			} else {
-				out.FilmTitle = string(in.String())
-			}
-		case "title":
-			if in.IsNull() {
-				in.Skip()
-			} else {
-				out.Title = string(in.String())
-			}
-		case "content":
-			if in.IsNull() {
-				in.Skip()
-			} else {
-				out.Content = string(in.String())
-			}
-		case "score":
-			if in.IsNull() {
-				in.Skip()
-			} else {
-				out.Score = int32(in.Int32())
-			}
-		default:
-			in.SkipRecursive()
-		}
-		in.WantComma()
-	}
-	in.Delim('}')
-	if isTopLevel {
-		in.Consumed()
-	}
-}
-func easyjson18f97b57EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(out *jwriter.Writer, in profileReviewResponse) {
-	out.RawByte('{')
-	first := true
-	_ = first
-	{
-		const prefix string = ",\"film_id\":"
-		out.RawString(prefix[1:])
-		out.Int64(int64(in.FilmID))
-	}
-	{
-		const prefix string = ",\"film_title\":"
-		out.RawString(prefix)
-		out.String(string(in.FilmTitle))
-	}
-	{
-		const prefix string = ",\"title\":"
-		out.RawString(prefix)
-		out.String(string(in.Title))
-	}
-	{
-		const prefix string = ",\"content\":"
-		out.RawString(prefix)
-		out.String(string(in.Content))
-	}
-	{
-		const prefix string = ",\"score\":"
-		out.RawString(prefix)
-		out.Int32(int32(in.Score))
-	}
-	out.RawByte('}')
+	easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser4(l, v)
 }
 func easyjson18f97b57DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpUser5(in *jlexer.Lexer, out *profileFilmResponse) {
 	isTopLevel := in.IsStart()
