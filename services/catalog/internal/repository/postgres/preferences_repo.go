@@ -44,6 +44,7 @@ func (r *PreferencesRepo) Preferences(ctx context.Context, user domain.UserID) (
 	operationLog := r.operations.Start(ctx, "postgres", "preferences.preferences", map[string]any{
 		"user_id": user,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var data []byte
@@ -69,6 +70,7 @@ func (r *PreferencesRepo) SavePreference(ctx context.Context, user domain.UserID
 	operationLog := r.operations.Start(ctx, "postgres", "preferences.save_preference", map[string]any{
 		"user_id": user,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	if err := update.Validate(); err != nil {

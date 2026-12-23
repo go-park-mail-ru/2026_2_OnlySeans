@@ -105,5 +105,6 @@ func (l *SlogLogger) logContext(ctx context.Context, level slog.Level, msg strin
 		attrs = slices.DeleteFunc(attrs, func(attr slog.Attr) bool { return attr.Key == "request_id" })
 		attrs = append(attrs, slog.String("request_id", id))
 	}
+
 	l.appLogger.LogAttrs(ctx, level, msg, attrs...)
 }

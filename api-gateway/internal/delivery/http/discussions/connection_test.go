@@ -107,6 +107,7 @@ func TestIdleConnection(t *testing.T) {
 		}
 
 		readDone := make(chan error, 1)
+
 		go func() {
 			readDone <- readCommands(ctx, c, make(chan []byte), 250*time.Millisecond)
 
@@ -127,6 +128,7 @@ func TestIdleConnection(t *testing.T) {
 	c, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), nil)
 
 	require.NoError(t, err)
+
 	defer func() { require.NoError(t, c.Close()) }()
 
 	require.NoError(t, c.SetReadDeadline(time.Now().Add(3*time.Second)))

@@ -195,6 +195,7 @@ type blockingCleanupStorage struct{ started, proceed chan struct{} }
 
 func (s blockingCleanupStorage) DeleteFile(ctx context.Context, _ string) error {
 	close(s.started)
+
 	select {
 	case <-s.proceed:
 		return nil
@@ -220,6 +221,7 @@ func TestCleanupLocksOutConcurrentAttachment(t *testing.T) {
 	cleanDone := make(chan error, 1)
 
 	go func() { _, err := filecleanup.New(db, storage).ProcessOne(ctx); cleanDone <- err }()
+
 	select {
 	case <-storage.started:
 	case <-ctx.Done():
@@ -271,6 +273,7 @@ func TestObjectDeletionSurvivesCancellationAndCannotBeReattached(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
+
 	storage := &bucketCleanupStorage{cancel: cancel}
 	_, err := filecleanup.New(db, storage).ProcessOne(ctx)
 	require.Error(t, err)
@@ -397,6 +400,7 @@ func TestFailingObjectsDoNotBlockOtherDeletions(t *testing.T) {
 	done := make(chan struct{})
 
 	go func() { defer close(done); filecleanup.New(db, storage).Run(ctx, nil) }()
+
 	select {
 	case <-storage.good:
 	case <-time.After(3 * time.Second):
@@ -404,6 +408,7 @@ func TestFailingObjectsDoNotBlockOtherDeletions(t *testing.T) {
 		<-done
 		t.Fatal("poison jobs blocked the healthy deletion")
 	}
+
 	cancel()
 	<-done
 }
@@ -437,12 +442,15 @@ func TestBackfillPreservesKnownLocation(t *testing.T) {
 				for _, bucket := range []string{"catalog", "avatars"} {
 					locations = append(locations, filecleanup.Location{Endpoint: endpoint, Bucket: bucket, Exists: func(_ context.Context, key string) (bool, error) {
 						require.Equal(t, "same-key.png", key)
+
 						if tc.bucket != nil {
 							require.Equal(t, tc.bucket, bucket)
 						}
+
 						if tc.endpoint != nil {
 							require.Equal(t, tc.endpoint, endpoint)
 						}
+
 						return bucket == tc.foundBucket && endpoint == tc.foundEndpoint, nil
 					}})
 				}

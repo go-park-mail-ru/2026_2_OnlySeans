@@ -37,6 +37,7 @@ func MustLoad(cfg interface{}) {
 		if _, err := os.Stat(configPath); os.IsNotExist(err) {
 			log.Fatalf("config file does not exist: %s", configPath)
 		}
+
 		if err := cleanenv.ReadConfig(configPath, cfg); err != nil {
 			log.Fatalf("cannot read config: %v", err)
 		}

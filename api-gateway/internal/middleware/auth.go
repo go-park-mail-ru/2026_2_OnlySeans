@@ -53,15 +53,18 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, al
 	}
 
 	sessionID := candidates[0].Value
+
 	session, err := m.authClient.CheckSession(r.Context(), sessionID)
 	if err != nil {
 		if errors.Is(err, authclient.ErrSessionNotFound) {
 			sessioncookie.ClearScoped(w, candidates, m.CookieSecure)
 		}
+
 		return authclient.SessionInfo{}, err
 	}
 
 	canSetCookie := allowRefresh && session.RefreshSupported
+
 	renew := canSetCookie && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now())
 	if renew {
 		refreshed, refreshErr := m.authClient.RefreshSession(r.Context(), sessionID)

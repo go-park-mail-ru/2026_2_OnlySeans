@@ -61,6 +61,7 @@ func TestGetAvatarURLByFilename(t *testing.T) {
 			ctrl := gomock.NewController(t)
 			storage := mocks.NewMockFileStorage(ctrl)
 			hasher := mocks.NewMockPasswordHasher(ctrl)
+
 			if tt.key != "" {
 				storage.EXPECT().CheckObject(t.Context(), tt.key).Return(tt.storageErr)
 			}

@@ -28,6 +28,7 @@ func NewProfileHandler(client userclient.UserClient, appLogger logger.Logger) *P
 	if appLogger == nil {
 		panic("profile handler logger is required")
 	}
+
 	return &ProfileHandler{
 		userClient: client,
 		appLogger:  appLogger,

@@ -72,9 +72,11 @@ func TestS3StorageUpload(t *testing.T) {
 				RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
 				HTTPClient: httpClientFunc(func(request *http.Request) (*http.Response, error) {
 					calls++
+
 					require.Equal(t, http.MethodPut, request.Method)
 					require.Equal(t, "/posters/poster.png", request.URL.Path)
 					require.Equal(t, "image/png", request.Header.Get("Content-Type"))
+
 					var body io.Reader = bytes.NewReader(nil)
 					if request.Body != nil {
 						body = request.Body
@@ -83,9 +85,11 @@ func TestS3StorageUpload(t *testing.T) {
 					data, err := io.ReadAll(body)
 					require.NoError(t, err)
 					require.Equal(t, string(tc.data[tc.offset:]), string(data))
+
 					if tc.transportErr != nil {
 						return nil, tc.transportErr
 					}
+
 					return &http.Response{
 						StatusCode: http.StatusOK,
 						Header:     make(http.Header),

@@ -170,14 +170,18 @@ func TestRegisterStages(t *testing.T) {
 			users := userClientStub{
 				create: func(_ context.Context, email, name, password string) (int64, error) {
 					calls = append(calls, "create")
+
 					require.Equal(t, "Mixed@example.test", email)
 					require.Equal(t, "Anna", name)
 					require.Equal(t, "Password1", password)
+
 					return 7, tt.createErr
 				},
 				get: func(_ context.Context, id int64) (*pbuser.User, error) {
 					calls = append(calls, "get")
+
 					require.EqualValues(t, 7, id)
+
 					return &pbuser.User{
 						Id:       7,
 						Email:    "Mixed@example.test",
@@ -188,8 +192,10 @@ func TestRegisterStages(t *testing.T) {
 			auth := authClientStub{
 				issue: func(_ context.Context, id int64, role accountrole.Role) (*pbauth.Session, error) {
 					calls = append(calls, "session")
+
 					require.EqualValues(t, 7, id)
 					require.Equal(t, accountrole.Reader, role)
+
 					return &pbauth.Session{
 						Id:        "session",
 						UserId:    id,
@@ -264,8 +270,10 @@ func TestLoginStages(t *testing.T) {
 			auth := authClientStub{
 				login: func(_ context.Context, email, password string) (*pbauth.Session, error) {
 					logins++
+
 					require.Equal(t, "Mixed@example.test", email)
 					require.Equal(t, "Password1", password)
+
 					return &pbauth.Session{
 						Id:        "session",
 						UserId:    7,
@@ -276,7 +284,9 @@ func TestLoginStages(t *testing.T) {
 			users := userClientStub{
 				get: func(_ context.Context, id int64) (*pbuser.User, error) {
 					lookups++
+
 					require.EqualValues(t, 7, id)
+
 					return &pbuser.User{
 						Id:    7,
 						Email: "Mixed@example.test",
@@ -313,6 +323,7 @@ func TestLogoutRouteChecksAndRevokesSessionWithoutRefreshing(t *testing.T) {
 	client := authClientStub{
 		check: func(_ context.Context, id string) (authclient.SessionInfo, error) {
 			require.Equal(t, "session", id)
+
 			calls = append(calls, "check")
 
 			return authclient.SessionInfo{
@@ -324,6 +335,7 @@ func TestLogoutRouteChecksAndRevokesSessionWithoutRefreshing(t *testing.T) {
 		},
 		logout: func(_ context.Context, id string) error {
 			require.Equal(t, "session", id)
+
 			calls = append(calls, "logout")
 
 			return nil
@@ -336,13 +348,16 @@ func TestLogoutRouteChecksAndRevokesSessionWithoutRefreshing(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "/logout", nil)
 	req.AddCookie(&http.Cookie{Name: authhttp.SessionCookieName, Value: "session"})
+
 	w := httptest.NewRecorder()
 	routes.ServeHTTP(w, req)
 
 	require.Equal(t, http.StatusNoContent, w.Code)
 	require.Equal(t, []string{"check", "logout"}, calls)
+
 	cookies := w.Result().Cookies()
 	require.NotEmpty(t, cookies)
+
 	for _, cookie := range cookies {
 		require.Negative(t, cookie.MaxAge)
 	}
@@ -377,7 +392,9 @@ func TestLogout(t *testing.T) {
 			auth := authClientStub{
 				logout: func(_ context.Context, id string) error {
 					calls++
+
 					require.Equal(t, "session", id)
+
 					return tt.err
 				},
 			}

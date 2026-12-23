@@ -40,6 +40,7 @@ func run(ctx context.Context) error {
 	}
 
 	appMetrics := metrics.New()
+
 	closeMetrics, err := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
 	if err != nil {
 		return err
@@ -155,6 +156,7 @@ func run(ctx context.Context) error {
 	go func() { defer close(workerDone); releases.RunReminders(workerCtx) }()
 
 	cleanupDone := make(chan struct{})
+
 	go func() { defer close(cleanupDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
 
 	pushDone := make(chan struct{})
@@ -177,6 +179,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("create persons gRPC client: %w", err)
 	}
+
 	defer func() { _ = personsConn.Close() }()
 
 	personsConn.Connect()

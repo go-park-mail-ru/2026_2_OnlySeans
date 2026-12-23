@@ -155,6 +155,7 @@ func (h *AvatarHandler) saveAvatar(w http.ResponseWriter, r *http.Request, statu
 		httpresponse.WriteErrorContext(ctx, w, http.StatusBadRequest, "avatar file is required", h.appLogger)
 		return
 	}
+
 	defer func() {
 		if closeErr := file.Close(); closeErr != nil {
 			h.appLogger.ErrorContext(ctx, avatarCleanupFailure, map[string]any{

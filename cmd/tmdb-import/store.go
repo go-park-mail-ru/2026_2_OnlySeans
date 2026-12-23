@@ -25,6 +25,7 @@ func loadFilms(ctx context.Context, db *sql.DB, filmID int64, linked bool) ([]ca
 	if err != nil {
 		return nil, fmt.Errorf("load catalog films: %w", err)
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	var films []catalogFilm
@@ -72,6 +73,7 @@ func saveKeywords(ctx context.Context, db *sql.DB, film catalogFilm, keywords []
 	if err != nil {
 		return fmt.Errorf("begin keyword update: %w", err)
 	}
+
 	defer func() { _ = tx.Rollback() }()
 
 	var id int64

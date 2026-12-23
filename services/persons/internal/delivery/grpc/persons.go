@@ -4,10 +4,11 @@ import (
 	"context"
 	"time"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/usecase"
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type PersonHandler struct {
@@ -110,6 +111,7 @@ func parseProtoBirthDate(date *timestamppb.Timestamp) (*time.Time, error) {
 	}
 
 	value := date.AsTime()
+
 	return &value, nil
 }
 
@@ -139,5 +141,6 @@ func toProtoPersons(persons []domain.Person) []*pb.Person {
 	for i := range persons {
 		result[i] = toProtoPerson(&persons[i])
 	}
+
 	return result
 }

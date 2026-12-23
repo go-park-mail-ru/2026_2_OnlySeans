@@ -114,6 +114,7 @@ func (r *FilmLocationRepo) ListFilmLocations(ctx context.Context, filmID domain.
 	operation := r.operations.Start(ctx, filmLocationBackend, filmLocationListForFilmOperation, map[string]any{
 		"film_id": filmID,
 	})
+
 	defer func() { operation.Finish(operationErr) }()
 
 	operation.Stage = filmLocationStageList
@@ -150,6 +151,7 @@ func (r *FilmLocationRepo) ListMapAllLocations(ctx context.Context, limit int32,
 		"limit":  limit,
 		"offset": offset,
 	})
+
 	defer func() { operation.Finish(operationErr) }()
 
 	operation.Stage = filmLocationStageList
@@ -173,6 +175,7 @@ func (r *FilmLocationRepo) queryFilmLocations(ctx context.Context, operation *st
 	if err != nil {
 		return nil, err
 	}
+
 	defer func() {
 		if err := rows.Close(); err != nil {
 			fields := map[string]any{
@@ -217,6 +220,7 @@ func (r *FilmLocationRepo) CreateFilmLocation(ctx context.Context, location doma
 	operation := r.operations.Start(ctx, filmLocationBackend, filmLocationCreateOperation, map[string]any{
 		"film_id": location.FilmID,
 	})
+
 	defer func() { operation.Finish(operationErr) }()
 
 	operation.Stage = filmLocationStageBegin
@@ -275,6 +279,7 @@ func (r *FilmLocationRepo) UpdateFilmLocation(ctx context.Context, filmID domain
 		"film_id":     filmID,
 		"location_id": locationID,
 	})
+
 	defer func() { operation.Finish(operationErr) }()
 
 	operation.Stage = filmLocationStageBegin
@@ -391,6 +396,7 @@ func (r *FilmLocationRepo) DeleteFilmLocation(ctx context.Context, filmID domain
 		"film_id":     filmID,
 		"location_id": locationID,
 	})
+
 	defer func() { operation.Finish(operationErr) }()
 
 	operation.Stage = filmLocationStageDelete

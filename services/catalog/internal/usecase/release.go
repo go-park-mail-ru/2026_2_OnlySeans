@@ -47,6 +47,7 @@ func NewReleaseUseCase(repo repository.ReleaseRepository, appLogger logger.Logge
 	if appLogger == nil {
 		panic("release usecase logger is required")
 	}
+
 	usecase := &ReleaseUseCase{
 		repo:      repo,
 		now:       time.Now,
@@ -123,7 +124,9 @@ func (u *ReleaseUseCase) Update(ctx context.Context, id int64, input domain.Rele
 
 func (u *ReleaseUseCase) SetSubscription(ctx context.Context, user, id int64, subscribed bool, requestedDays []int) (err error) {
 	done := u.traceNotification(ctx, "subscription.set", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return domain.ErrUnauthorized
 	}
@@ -150,7 +153,9 @@ func (u *ReleaseUseCase) SetSubscription(ctx context.Context, user, id int64, su
 
 func (u *ReleaseUseCase) Notifications(ctx context.Context, user int64, limit, offset int) (_ []domain.Notification, _ int64, err error) {
 	done := u.traceNotification(ctx, "notification.list", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return nil, 0, domain.ErrUnauthorized
 	}
@@ -165,7 +170,9 @@ func (u *ReleaseUseCase) Notifications(ctx context.Context, user int64, limit, o
 
 func (u *ReleaseUseCase) ReadNotification(ctx context.Context, user, id int64) (err error) {
 	done := u.traceNotification(ctx, "notification.read", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return domain.ErrUnauthorized
 	}
@@ -179,7 +186,9 @@ func (u *ReleaseUseCase) ReadNotification(ctx context.Context, user, id int64) (
 
 func (u *ReleaseUseCase) ActiveNotifications(ctx context.Context, user int64, limit, offset int) (_ []domain.Notification, _ int64, err error) {
 	done := u.traceNotification(ctx, "notification.active", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return nil, 0, domain.ErrUnauthorized
 	}
@@ -194,7 +203,9 @@ func (u *ReleaseUseCase) ActiveNotifications(ctx context.Context, user int64, li
 
 func (u *ReleaseUseCase) UnreadNotifications(ctx context.Context, user int64) (_ int64, err error) {
 	done := u.traceNotification(ctx, "notification.unread", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return 0, domain.ErrUnauthorized
 	}
@@ -204,7 +215,9 @@ func (u *ReleaseUseCase) UnreadNotifications(ctx context.Context, user int64) (_
 
 func (u *ReleaseUseCase) ShowNotification(ctx context.Context, user, id int64) (err error) {
 	done := u.traceNotification(ctx, "notification.show", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return domain.ErrUnauthorized
 	}
@@ -218,7 +231,9 @@ func (u *ReleaseUseCase) ShowNotification(ctx context.Context, user, id int64) (
 
 func (u *ReleaseUseCase) DismissNotification(ctx context.Context, user, id int64) (err error) {
 	done := u.traceNotification(ctx, "notification.dismiss", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return domain.ErrUnauthorized
 	}
@@ -232,7 +247,9 @@ func (u *ReleaseUseCase) DismissNotification(ctx context.Context, user, id int64
 
 func (u *ReleaseUseCase) SavePushSubscription(ctx context.Context, user int64, subscription domain.PushSubscription) (err error) {
 	done := u.traceNotification(ctx, "push_subscription.save", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return domain.ErrUnauthorized
 	}
@@ -246,7 +263,9 @@ func (u *ReleaseUseCase) SavePushSubscription(ctx context.Context, user int64, s
 
 func (u *ReleaseUseCase) DeletePushSubscription(ctx context.Context, user int64, endpoint string) (err error) {
 	done := u.traceNotification(ctx, "push_subscription.delete", user)
+
 	defer func() { done(err) }()
+
 	if user <= 0 {
 		return domain.ErrUnauthorized
 	}

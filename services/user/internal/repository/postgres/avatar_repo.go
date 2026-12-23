@@ -72,6 +72,7 @@ func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file 
 	})
 
 	operation.Stage = storage.StageBegin
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound)
 		operation.Finish(operationErr)
@@ -132,6 +133,7 @@ func (r *PostgresAvatarRepo) GetAvatar(ctx context.Context, userID int64) (_ *do
 	})
 
 	operation.Stage = storage.StageQuery
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound) || errors.Is(operationErr, domain.ErrAvatarNotFound)
 		operation.Finish(operationErr)
@@ -167,6 +169,7 @@ func (r *PostgresAvatarRepo) DeleteAvatar(ctx context.Context, userID int64) (op
 	})
 
 	operation.Stage = storage.StageQuery
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound)
 		operation.Finish(operationErr)

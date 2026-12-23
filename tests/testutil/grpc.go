@@ -15,6 +15,7 @@ func IntegrationGRPC(t *testing.T, server *grpc.Server) *grpc.ClientConn {
 	t.Helper()
 
 	listener := bufconn.Listen(1 << 20)
+
 	go func() { _ = server.Serve(listener) }()
 
 	t.Cleanup(func() { server.Stop(); require.NoError(t, listener.Close()) })

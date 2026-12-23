@@ -33,6 +33,7 @@ func run(ctx context.Context) error {
 	}
 
 	appMetrics := metrics.New()
+
 	closeMetrics, err := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
 	if err != nil {
 		return err

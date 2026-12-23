@@ -72,6 +72,7 @@ func toProfileResponse(profile *pbUser.GetProfileResponse) profileResponse {
 	if r := profile.GetLatestReview(); r != nil {
 		latest = &profileReviewResponse{FilmID: r.FilmId, FilmTitle: r.FilmTitle, Title: r.Title, Content: r.Content, Score: r.Score}
 	}
+
 	return profileResponse{LatestReview: latest,
 		User: profileUserResponse{
 			userResponse: toUserResponse(profile.GetUser()),
@@ -98,5 +99,6 @@ func toProfileFilms(films []*pbUser.ProfileFilm) []profileFilmResponse {
 			Score:    film.Score,
 		}
 	}
+
 	return result
 }

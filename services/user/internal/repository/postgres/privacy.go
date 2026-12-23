@@ -20,6 +20,7 @@ const (
 
 func (r *ProfileRepo) ProfileIdentity(ctx context.Context, id int64) (_ domain.ProfileIdentity, err error) {
 	op := r.operations.Start(ctx, "postgres", "profile.identity", nil)
+
 	defer func() { op.Finish(err) }()
 	var result domain.ProfileIdentity
 
@@ -33,6 +34,7 @@ func (r *ProfileRepo) ProfileIdentity(ctx context.Context, id int64) (_ domain.P
 
 func (r *ProfileRepo) SetProfilePrivacy(ctx context.Context, id int64, private bool) (err error) {
 	op := r.operations.Start(ctx, "postgres", "profile.set_privacy", nil)
+
 	defer func() { op.Finish(err) }()
 
 	result, err := r.db.ExecContext(ctx, setProfilePrivacyQuery, id, private)
@@ -57,6 +59,7 @@ func (r *ProfileRepo) ProfileSection(ctx context.Context, request domain.Profile
 	section, limit, offset := request.Section, request.Limit, request.Offset
 
 	op := r.operations.Start(ctx, "postgres", "profile.section", nil)
+
 	defer func() { op.Finish(err) }()
 
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})

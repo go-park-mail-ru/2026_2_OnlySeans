@@ -74,12 +74,15 @@ func TestGatewayStaticAssets(t *testing.T) {
 				RetryMaxAttempts: 1,
 				HTTPClient: assetTransport(func(r *http.Request) (*http.Response, error) {
 					calls++
+
 					require.Equal(t, http.MethodGet, r.Method)
 					require.Equal(t, "/avatars"+strings.TrimPrefix(tt.path, "/static"), r.URL.Path)
+
 					body := "image-data"
 					if tt.s3Status != http.StatusOK {
 						body = `<Error><Code>NoSuchKey</Code><Message>Not found</Message></Error>`
 					}
+
 					return &http.Response{
 						StatusCode: tt.s3Status,
 						Header: http.Header{

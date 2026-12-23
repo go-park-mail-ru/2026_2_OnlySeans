@@ -71,9 +71,11 @@ func (c *Config) Validate() error {
 	if err := c.WebPush.Validate(); err != nil {
 		return err
 	}
+
 	if strings.TrimSpace(c.PersonsServiceAddr) == "" {
 		return errors.New("persons_service_addr is required")
 	}
+
 	if strings.TrimSpace(c.GRPC.Host) == "" {
 		return errors.New("grpc.host is required")
 	}

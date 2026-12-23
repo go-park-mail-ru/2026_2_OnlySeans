@@ -5,8 +5,9 @@ import (
 	"testing"
 
 	"github.com/DATA-DOG/go-sqlmock"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/stretchr/testify/require"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 )
 
 func TestUpdatePasswordChecksPreviousHash(t *testing.T) {

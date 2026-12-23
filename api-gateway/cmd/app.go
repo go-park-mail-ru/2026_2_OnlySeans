@@ -201,6 +201,7 @@ func run(ctx context.Context) error {
 	appMetrics := metrics.New()
 
 	discussionHandler := discussions.NewHandler(reviewspb.NewDiscussionsClient(reviewsConn), appLogger)
+
 	handler, err := router.NewRouter(router.Handlers{
 		Metrics:         appMetrics.Handler(),
 		MetricsObserver: appMetrics,
@@ -257,6 +258,7 @@ func run(ctx context.Context) error {
 		defer cancel()
 
 		discussionHandler.Shutdown(shutdownCtx)
+
 		return server.Shutdown(shutdownCtx)
 	}
 }

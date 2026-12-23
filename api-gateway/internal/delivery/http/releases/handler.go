@@ -337,6 +337,7 @@ func (h *Handler) setSubscription(w http.ResponseWriter, r *http.Request, on boo
 			"account_id": user, "film_id": id, "subscribed": on,
 		})
 	}
+
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -377,6 +378,7 @@ func (h *Handler) notifications(w http.ResponseWriter, r *http.Request, active b
 	} else {
 		data, err = h.client.ListNotifications(r.Context(), req)
 	}
+
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -463,6 +465,7 @@ func (h *Handler) notificationAction(w http.ResponseWriter, r *http.Request, act
 	default:
 		_, err = h.client.ReadNotification(r.Context(), req)
 	}
+
 	if err != nil {
 		h.fail(w, r, err)
 		return

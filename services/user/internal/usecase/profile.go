@@ -33,6 +33,7 @@ func (u *profileUseCase) GetProfile(ctx context.Context, userID int64) (_ *domai
 	if err != nil {
 		return nil, fmt.Errorf("read profile: %w", err)
 	}
+
 	if profile == nil {
 		return nil, domain.ErrUserNotFound
 	}
