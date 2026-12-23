@@ -316,4 +316,8 @@ SELECT pg_temp.apply_calendar_migration(
           AND conname = 'film_discussion_film_id_key'
     )
 );
+SELECT pg_temp.apply_calendar_migration(
+    45, 'services/catalog/db/migrations/000045_recommendation_keyword_exclusion.up.sql',
+    to_regclass(format('%I.recommendation_keyword_exclusion', current_schema())) IS NOT NULL
+);
 SELECT pg_advisory_unlock(2026020019);

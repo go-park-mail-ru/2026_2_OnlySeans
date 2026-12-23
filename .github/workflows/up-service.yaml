@@ -25,7 +25,6 @@ jobs:
 
   build:
 
-    if: ${{ false }}
     
     needs: test
     runs-on: ubuntu-latest
@@ -100,13 +99,13 @@ jobs:
           fi
           git checkout --detach "$IMAGE_TAG"
 
-          compose=(docker compose --env-file .env -f docker-compose.yaml)
+          compose=(sudo -n env "IMAGE_TAG=$IMAGE_TAG" docker compose --env-file .env -f docker-compose.yaml)
           trap '"${compose[@]}" ps; "${compose[@]}" logs --tail=60' ERR
 
-          "${compose[@]}" pull
+          "${compose[@]}" pull --include-deps api-gateway
           "${compose[@]}" up -d --wait --wait-timeout 120 db
           "${compose[@]}" run --rm --no-deps calendar-migrate
-          "${compose[@]}" up -d --no-build --wait --wait-timeout 180
+          "${compose[@]}" up -d --no-build --wait --wait-timeout 180 api-gateway
 
           gateway_address="$("${compose[@]}" port api-gateway 8080)"
           curl --fail --silent --show-error \

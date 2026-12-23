@@ -1,14 +1,4 @@
 services:
-  frontend:
-    profiles: [local]
-    build:
-      context: ../frontend
-    depends_on:
-      - api-gateway
-    ports:
-      - "127.0.0.1:8000:80"
-    restart: unless-stopped
-
   prometheus:
     image: prom/prometheus:latest
     ports:
@@ -128,8 +118,8 @@ services:
   rustfs:
     image: rustfs/rustfs:1.0.4
     ports:
-      - "8050:9000"
-      - "8051:9001"
+      - "127.0.0.1:18050:9000"
+      - "127.0.0.1:18051:9001"
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
@@ -392,10 +382,10 @@ configs:
       http:
         addr: "0.0.0.0:8080"
         allowed_origins:
-          - "http://localhost:8000"
+          - "${FRONTEND_ORIGIN:-http://localhost:8000}"
           - "http://localhost:3000"
           - "http://127.0.0.1:3000"
-        cookie_secure: false
+        cookie_secure: ${COOKIE_SECURE:-false}
         max_poster_size: 5242880
       auth_service_addr: "auth:50052"
       user_service_addr: "user:50051"

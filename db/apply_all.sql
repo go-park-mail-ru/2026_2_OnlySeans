@@ -40,3 +40,5 @@
 INSERT INTO calendar_schema_migrations(version) VALUES(43);
 \ir migrations/000044_discussions.up.sql
 INSERT INTO calendar_schema_migrations(version) VALUES(44);
+\ir ../services/catalog/db/migrations/000045_recommendation_keyword_exclusion.up.sql
+INSERT INTO calendar_schema_migrations(version) VALUES(45);
