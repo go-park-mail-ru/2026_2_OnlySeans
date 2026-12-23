@@ -54,6 +54,7 @@ func (h *CatalogHandler) SavePreference(ctx context.Context, req *pb.SavePrefere
 		if value == nil {
 			return nil, toGRPCError(domain.ErrInvalidPreferences)
 		}
+
 		hide := value.HideAdultSearch
 		update.HideAdultSearch = &hide
 	case *pb.SavePreferenceRequest_CatalogView:

@@ -3,9 +3,10 @@ package grpc
 import (
 	"errors"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/domain"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/domain"
 )
 
 func toGRPCError(err error) error {

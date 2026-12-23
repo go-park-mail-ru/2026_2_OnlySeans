@@ -44,7 +44,11 @@ func easyjson521a5691DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 				out.Username = string(in.String())
 			}
 		default:
-			in.SkipRecursive()
+			in.AddError(&jlexer.LexerError{
+				Offset: in.GetPos(),
+				Reason: "unknown field",
+				Data:   key,
+			})
 		}
 		in.WantComma()
 	}

@@ -36,6 +36,7 @@ func main() {
 }
 func run() error {
 	path := flag.String("config", "", "storage configuration JSON file")
+
 	flag.Parse()
 
 	data, err := os.ReadFile(*path)

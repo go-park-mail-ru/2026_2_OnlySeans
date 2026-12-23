@@ -31,6 +31,7 @@ service CatalogService {
     rpc TopGenres(TopGenresRequest) returns (TopGenresResponse);
     rpc GenreAge(GenreAgeRequest) returns (GenreAgeResponse);
     rpc RecordFilmOpen(RecordFilmOpenRequest) returns (google.protobuf.Empty);
+    rpc ListSimilarFilms(ListSimilarFilmsRequest) returns (ListFilmSimilarFilmResponse);
 }
 
 message Pagination {
@@ -300,4 +301,12 @@ message RecordFilmOpenRequest {
     string visitor_public_id = 1;
     optional int64 account_id = 2;
     int64 film_id = 3;
+}
+
+message ListSimilarFilmsRequest {
+    int64 film_id = 1;
+}
+
+message ListFilmSimilarFilmResponse {
+    repeated Film films = 1;
 }

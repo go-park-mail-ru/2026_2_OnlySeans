@@ -37,6 +37,7 @@ func run(ctx context.Context) error {
 	}
 
 	appMetrics := metrics.New()
+
 	closeMetrics, err := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
 	if err != nil {
 		return err
@@ -85,6 +86,7 @@ func run(ctx context.Context) error {
 	go func() { defer close(workerDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
 
 	defer func() { stopWorker(); <-workerDone }()
+
 	userRepo := userpostgres.NewPostgresUserRepo(db, appLogger, appMetrics)
 	avatarRepo := userpostgres.NewPostgresAvatarRepo(db, appLogger, cfg.S3.Bucket, cfg.S3.Endpoint, appMetrics)
 	profileRepo := userpostgres.NewProfileRepo(db, appLogger, appMetrics)
@@ -94,13 +96,16 @@ func run(ctx context.Context) error {
 
 	users := usecase.NewUserUseCase(userRepo, avatarRepo, files, hasher, appLogger, appMetrics)
 	profiles := usecase.NewProfileUseCase(profileRepo, appMetrics)
+	identity := usecase.NewGetProfileIdentityUseCase(profileRepo, appLogger, appMetrics)
+	section := usecase.NewGetProfileSectionUseCase(profileRepo, appLogger, appMetrics)
+	privacy := usecase.NewSetProfilePrivacyUseCase(profileRepo, appLogger, appMetrics)
 
 	server := grpc.NewServer(grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("user", appLogger)), grpc.MaxRecvMsgSize(imageutil.MaxAvatarSize+(1<<20)))
-	pb.RegisterUserServiceServer(server, usergrpc.NewUserHandler(users, profiles))
+	pb.RegisterUserServiceServer(server, usergrpc.NewUserHandler(users, profiles, identity, section, privacy))
 
 	addr := net.JoinHostPort(cfg.GRPC.Host, cfg.GRPC.Port)
-	listener, err := net.Listen("tcp", addr)
 
+	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}

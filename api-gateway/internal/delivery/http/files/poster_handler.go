@@ -1,5 +1,7 @@
 package files
 
+//go:generate go run github.com/mailru/easyjson/easyjson poster_handler.go
+
 import (
 	"context"
 	"io"
@@ -20,8 +22,14 @@ import (
 const posterFieldName = "poster"
 const multipartOverhead = 1 << 20
 
+//easyjson:json
 type uploadPosterResponse struct {
 	Filename string `json:"filename"`
+}
+
+//easyjson:json
+type posterURLResponse struct {
+	URL string `json:"url"`
 }
 
 type PosterHandler struct {
@@ -189,9 +197,7 @@ func (h *PosterHandler) GetPoster(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, struct {
-		URL string `json:"url"`
-	}{
+	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, posterURLResponse{
 		URL: result.GetUrl(),
 	}, h.appLogger)
 }

@@ -1,5 +1,7 @@
 package auth
 
+//go:generate go run github.com/mailru/easyjson/easyjson dto.go
+
 import (
 	pbUser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )

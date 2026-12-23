@@ -1,5 +1,7 @@
 package persons
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields handler.go
+
 import (
 	"context"
 	"errors"
@@ -104,6 +106,7 @@ func (h *Handler) GetPerson(w http.ResponseWriter, r *http.Request) {
 	httpresponse.WriteJSONContext(r.Context(), w, http.StatusOK, response, h.appLogger)
 }
 
+//easyjson:json
 type personRequest struct {
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`

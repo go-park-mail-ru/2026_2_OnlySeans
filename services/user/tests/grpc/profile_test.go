@@ -70,7 +70,7 @@ func TestGetProfile(t *testing.T) {
 				profiles.EXPECT().GetProfile(t.Context(), tt.id).Return(profile, tt.err)
 			}
 
-			handler := usergrpc.NewUserHandler(nil, profiles)
+			handler := usergrpc.NewUserHandler(nil, profiles, nil, nil, nil)
 			response, err := handler.GetProfile(t.Context(), &pb.GetProfileRequest{
 				UserId: tt.id,
 			})

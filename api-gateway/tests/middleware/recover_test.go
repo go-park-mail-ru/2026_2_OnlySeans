@@ -34,6 +34,7 @@ type recoverSpyLogger struct {
 func (s *recoverSpyLogger) add(level, msg string, f map[string]any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
 	s.entries = append(s.entries, recoverLogEntry{
 		level,
 		msg,
@@ -84,7 +85,7 @@ func TestWithRecover(t *testing.T) {
 			spy := newRecoverSpyLogger(t)
 			handler := router.WithRecover(tt.handler, spy)
 
-			req := httptest.NewRequest(http.MethodGet, "/api/films", nil)
+			req := httptest.NewRequest(http.MethodGet, "/films", nil)
 			rec := httptest.NewRecorder()
 
 			require.NotPanics(t, func() { handler.ServeHTTP(rec, req) })
@@ -108,7 +109,7 @@ func TestWithRecover(t *testing.T) {
 			assert.Equal(t, "panic recovered", entry.msg)
 			assert.Equal(t, tt.wantPanic, entry.fields["panic"])
 			assert.Equal(t, http.MethodGet, entry.fields["method"])
-			assert.Equal(t, "/api/films", entry.fields["path"])
+			assert.Equal(t, "/films", entry.fields["path"])
 		})
 	}
 }
@@ -237,6 +238,7 @@ func TestRecoveryAfterResponseStarted(t *testing.T) {
 			name: "implicit status before panic",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte("partial"))
+
 				panic("boom")
 			},
 			wantStatus: http.StatusOK,

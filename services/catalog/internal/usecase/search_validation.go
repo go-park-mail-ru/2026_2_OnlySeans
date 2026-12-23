@@ -57,6 +57,7 @@ func (criteria FilmSearchCriteria) Validate() error {
 	if err := criteria.validateLibrary(); err != nil {
 		return err
 	}
+
 	if err := criteria.Match.validate(); err != nil {
 		return err
 	}
@@ -98,6 +99,7 @@ func (criteria FilmSearchCriteria) Validate() error {
 
 func (criteria FilmSearchCriteria) validateLibrary() error {
 	lists := criteria.LibraryLists
+
 	hasFilters := len(lists.Include) > 0 || len(lists.Exclude) > 0
 	if criteria.LibraryAccountID < 0 || (criteria.LibraryAccountID == 0 && hasFilters) {
 		return fmt.Errorf("library filter requires an account")
@@ -108,6 +110,7 @@ func (criteria FilmSearchCriteria) validateLibrary() error {
 	}); err != nil {
 		return fmt.Errorf("library filter: %w", err)
 	}
+
 	return nil
 }
 

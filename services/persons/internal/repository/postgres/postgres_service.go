@@ -8,7 +8,16 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	pgutil "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
+)
+
+const (
+	opPersonCreate  = "person.create"
+	opPersonDelete  = "person.delete"
+	opPersonGetByID = "person.get_by_id"
+	opPersonList    = "person.list"
+	opPersonUpdate  = "person.update"
 )
 
 const (
@@ -54,8 +63,9 @@ type PersonRepo struct {
 }
 
 func NewPersonRepo(db *sql.DB, appLogger logger.Logger, observers ...storage.ExternalObserver) domain.PersonRepository {
-	return &PersonRepo{operations: storage.NewOperationRecorder(appLogger, observers...),
-		db: db,
+	return &PersonRepo{
+		operations: storage.NewOperationRecorder(appLogger, observers...),
+		db:         db,
 	}
 }
 
@@ -83,10 +93,13 @@ func (r *PersonRepo) GetByID(
 	ctx context.Context,
 	id domain.PersonID,
 ) (_ *domain.Person, operationErr error) {
-	operationLog := r.operations.Start(ctx, "postgres", "person.get_by_id", map[string]any{"person_id": id})
+	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonGetByID, map[string]any{
+		logger.FieldPersonID: id,
+	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
 	person, err := scanPerson(
 		r.db.QueryRowContext(ctx, getPersonQuery, id),
 	)
@@ -104,22 +117,28 @@ func (r *PersonRepo) GetByID(
 }
 
 func (s *PersonRepo) List(ctx context.Context, limit, offset int) (_ []domain.Person, _ int, operationErr error) {
-	operationLog := s.operations.Start(ctx, "postgres", "person.list", map[string]any{"limit": limit, "offset": offset})
+	operationLog := s.operations.Start(ctx, storage.BackendPostgres, opPersonList, map[string]any{
+		logger.FieldLimit:  limit,
+		logger.FieldOffset: offset,
+	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var total int
 
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
+
 	if err := s.db.QueryRowContext(ctx, countPersonsQuery).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count persons: %w", err)
 	}
 
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
+
 	rows, err := s.db.QueryContext(ctx, listPersonsQuery, limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list persons: %w", err)
 	}
-	defer rows.Close()
+	defer pgutil.CloseRows(rows, &operationErr)
 
 	list := make([]domain.Person, 0)
 
@@ -143,12 +162,14 @@ func (r *PersonRepo) Create(
 	ctx context.Context,
 	input domain.PersonInput,
 ) (_ domain.PersonID, operationErr error) {
-	operationLog := r.operations.Start(ctx, "postgres", "person.create", map[string]any{})
+	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonCreate, map[string]any{})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var id domain.PersonID
 
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
+
 	err := r.db.QueryRowContext(
 		ctx,
 		createPersonQuery,
@@ -168,10 +189,13 @@ func (r *PersonRepo) Update(
 	id domain.PersonID,
 	input domain.PersonInput,
 ) (_ *domain.Person, operationErr error) {
-	operationLog := r.operations.Start(ctx, "postgres", "person.update", map[string]any{"person_id": id})
+	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonUpdate, map[string]any{
+		logger.FieldPersonID: id,
+	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
 	person, err := scanPerson(
 		r.db.QueryRowContext(
 			ctx,
@@ -189,7 +213,6 @@ func (r *PersonRepo) Update(
 	}
 
 	if err != nil {
-
 		return nil, fmt.Errorf("update person %d: %w", id, err)
 	}
 
@@ -200,19 +223,21 @@ func (r *PersonRepo) Delete(
 	ctx context.Context,
 	id domain.PersonID,
 ) (operationErr error) {
-	operationLog := r.operations.Start(ctx, "postgres", "person.delete", map[string]any{"person_id": id})
+	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonDelete, map[string]any{
+		logger.FieldPersonID: id,
+	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
+
 	result, err := r.db.ExecContext(ctx, deletePersonQuery, id)
 	if err != nil {
-
 		return fmt.Errorf("delete person %d: %w", id, err)
 	}
 
 	affected, err := result.RowsAffected()
 	if err != nil {
-
 		return fmt.Errorf("delete person %d: %w", id, err)
 	}
 

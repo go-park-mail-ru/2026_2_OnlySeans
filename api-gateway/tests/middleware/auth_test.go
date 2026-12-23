@@ -112,7 +112,9 @@ func TestAuthenticate(t *testing.T) {
 			auth := sessionClient{
 				check: func(_ context.Context, id string) (authclient.SessionInfo, error) {
 					calls++
+
 					require.Equal(t, "session", id)
+
 					return authclient.SessionInfo{RefreshSupported: true, LastRefreshedAt: time.Now(),
 						UserID: 7,
 						Role:   accountrole.Reader,
@@ -133,7 +135,7 @@ func TestAuthenticate(t *testing.T) {
 				w.WriteHeader(http.StatusNoContent)
 			})
 
-			request := httptest.NewRequest(http.MethodGet, "/api/authorised", nil)
+			request := httptest.NewRequest(http.MethodGet, "/authorised", nil)
 			if tt.cookie != nil {
 				request.AddCookie(tt.cookie)
 			}
@@ -224,7 +226,7 @@ func TestPermissions(t *testing.T) {
 					want = tt.editorStatus
 				}
 
-				request := httptest.NewRequest(http.MethodPost, "/api/persons", nil)
+				request := httptest.NewRequest(http.MethodPost, "/persons", nil)
 				if tt.authenticated {
 					request = request.WithContext(middleware.ContextWithUserID(request.Context(), 7))
 				}
@@ -276,11 +278,11 @@ func TestRequestLogging(t *testing.T) {
 				w.WriteHeader(tt.status)
 			}), appLogger))
 			response := httptest.NewRecorder()
-			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/films?token=private", nil))
+			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/films?token=private", nil))
 			var entry map[string]any
 			require.NoError(t, json.Unmarshal(logs.Bytes(), &entry))
 			require.Equal(t, tt.level, entry["level"])
-			require.Equal(t, "/api/films", entry["path"])
+			require.Equal(t, "/films", entry["path"])
 			require.Equal(t, "GET", entry["method"])
 			require.EqualValues(t, tt.status, entry["status"])
 			require.Equal(t, response.Header().Get("X-Request-ID"), entry["request_id"])
@@ -343,7 +345,7 @@ func TestCORSAndCSRF(t *testing.T) {
 			handler, err := middleware.WithCORSAndCSRF(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }), []string{origin})
 			require.NoError(t, err)
 
-			request := httptest.NewRequest(tt.method, "/api/films", nil)
+			request := httptest.NewRequest(tt.method, "/films", nil)
 			request.Header.Set("Origin", tt.origin)
 
 			response := httptest.NewRecorder()
@@ -376,6 +378,7 @@ func TestAuthenticateRefreshesOnlyOnNewDay(t *testing.T) {
 			},
 			refresh: func(context.Context, string) (*authpb.Session, error) {
 				calls++
+
 				return &authpb.Session{
 					Id:        "session",
 					UserId:    7,
@@ -386,7 +389,7 @@ func TestAuthenticateRefreshesOnlyOnNewDay(t *testing.T) {
 		}
 		guard := middleware.NewAuthMiddleware(client, nil, nil)
 		guard.CookieSecure = true
-		req := httptest.NewRequest(http.MethodGet, "/api/authorised", nil)
+		req := httptest.NewRequest(http.MethodGet, "/authorised", nil)
 		req.AddCookie(&http.Cookie{
 			Name:  sessioncookie.Name,
 			Value: "session",
@@ -415,6 +418,7 @@ func TestOptionalAuthenticationSharesSessionCheck(t *testing.T) {
 	client := sessionClient{
 		check: func(context.Context, string) (authclient.SessionInfo, error) {
 			checks++
+
 			return authclient.SessionInfo{
 				RefreshSupported: true,
 				UserID:           7,
@@ -427,7 +431,7 @@ func TestOptionalAuthenticationSharesSessionCheck(t *testing.T) {
 	next := http.HandlerFunc(guard.Authenticate(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
-	req := httptest.NewRequest(http.MethodGet, "/api/authorised", nil)
+	req := httptest.NewRequest(http.MethodGet, "/authorised", nil)
 	req.AddCookie(&http.Cookie{
 		Name:  sessioncookie.Name,
 		Value: "session",
@@ -445,6 +449,7 @@ func TestOptionalAuthenticationAllowsGuestAndRefreshesPublicRequest(t *testing.T
 	client := sessionClient{
 		check: func(context.Context, string) (authclient.SessionInfo, error) {
 			checks++
+
 			return authclient.SessionInfo{
 				RefreshSupported: true,
 				UserID:           7,
@@ -453,6 +458,7 @@ func TestOptionalAuthenticationAllowsGuestAndRefreshesPublicRequest(t *testing.T
 		},
 		refresh: func(context.Context, string) (*authpb.Session, error) {
 			refreshes++
+
 			return &authpb.Session{
 				Id:        "session",
 				UserId:    7,
@@ -465,11 +471,11 @@ func TestOptionalAuthenticationAllowsGuestAndRefreshesPublicRequest(t *testing.T
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	guest := httptest.NewRecorder()
-	handler.ServeHTTP(guest, httptest.NewRequest(http.MethodGet, "/api/films", nil))
+	handler.ServeHTTP(guest, httptest.NewRequest(http.MethodGet, "/films", nil))
 	require.Equal(t, http.StatusNoContent, guest.Code)
 	require.Zero(t, checks)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/films", nil)
+	req := httptest.NewRequest(http.MethodGet, "/films", nil)
 	req.AddCookie(&http.Cookie{
 		Name:  sessioncookie.Name,
 		Value: "session",
@@ -488,11 +494,12 @@ func TestAuthenticateUsesRouteRefreshPolicy(t *testing.T) {
 		path         string
 		allowRefresh bool
 	}{
-		{path: "/api/authorised", allowRefresh: true},
-		{path: "/api/v2/sign-out"},
+		{path: "/authorised", allowRefresh: true},
+		{path: "/v2/sign-out"},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
 			expiry := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Second)
+
 			lastRefreshed := time.Now()
 			if !tc.allowRefresh {
 				lastRefreshed = lastRefreshed.AddDate(0, 0, -1)
@@ -519,6 +526,7 @@ func TestAuthenticateUsesRouteRefreshPolicy(t *testing.T) {
 			})
 
 			guard := middleware.NewAuthMiddleware(client, nil, nil)
+
 			authenticate := guard.Authenticate
 			if !tc.allowRefresh {
 				authenticate = guard.AuthenticateWithoutRefresh
@@ -554,7 +562,7 @@ func TestOldAuthResponseDoesNotRefresh(t *testing.T) {
 			Role:   accountrole.Reader,
 		}, nil
 	}}
-	req := httptest.NewRequest(http.MethodGet, "/api/authorised", nil)
+	req := httptest.NewRequest(http.MethodGet, "/authorised", nil)
 	req.AddCookie(&http.Cookie{
 		Name:  sessioncookie.Name,
 		Value: "session",
@@ -589,6 +597,7 @@ func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 			refreshes++
 			last = time.Now()
 			storedExpiry = expiry
+
 			return &authpb.Session{
 				Id:              id,
 				UserId:          7,
@@ -601,7 +610,7 @@ func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 	handler := guard.Authenticate(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) })
 	jar, err := cookiejar.New(nil)
 	require.NoError(t, err)
-	address, err := url.Parse("http://example.test/api/authorised")
+	address, err := url.Parse("http://example.test/authorised")
 	require.NoError(t, err)
 	jar.SetCookies(address, []*http.Cookie{{
 		Name:    sessioncookie.Name,
@@ -620,6 +629,7 @@ func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 
 			if dropCookie {
 				response.Header.Del("Set-Cookie")
+
 				dropCookie = false
 			}
 
@@ -645,11 +655,13 @@ func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 
 	timer := time.NewTimer(time.Until(initialExpiry) + 20*time.Millisecond)
 	defer timer.Stop()
+
 	select {
 	case <-timer.C:
 	case <-t.Context().Done():
 		t.Fatal(t.Context().Err())
 	}
+
 	require.True(t, time.Now().After(initialExpiry))
 
 	response, err = browser.Get(address.String())
@@ -664,6 +676,7 @@ func TestAuthenticateRecoversLostRenewalCookie(t *testing.T) {
 func TestMigrateSessionCookies(t *testing.T) {
 	expires := time.Now().Add(24 * time.Hour).UTC().Truncate(time.Second)
 	const id = "old-session"
+
 	for _, tc := range []struct {
 		name    string
 		primary bool
@@ -678,22 +691,27 @@ func TestMigrateSessionCookies(t *testing.T) {
 				require.Equal(t, id, got)
 				return authclient.SessionInfo{UserID: 7, RefreshSupported: true, LastRefreshedAt: time.Now(), ExpiresAt: expires}, nil
 			}}
-			req := httptest.NewRequest(http.MethodGet, "/api/me/profile", nil)
+
+			req := httptest.NewRequest(http.MethodGet, "/me/profile", nil)
 			if tc.primary {
 				req.AddCookie(&http.Cookie{Name: sessioncookie.Name, Value: id})
 			}
+
 			if tc.scoped {
 				req.AddCookie(&http.Cookie{Name: sessioncookie.ScopedName(id), Value: id})
 			}
+
 			w := httptest.NewRecorder()
 			guard := middleware.NewAuthMiddleware(client, nil, nil)
 			guard.Authenticate(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })(w, req)
 			require.Equal(t, http.StatusNoContent, w.Code)
+
 			cookies := w.Result().Cookies()
 			if !tc.scoped {
 				require.Empty(t, cookies)
 				return
 			}
+
 			require.Len(t, cookies, 2)
 			require.Equal(t, sessioncookie.ScopedName(id), cookies[0].Name)
 			require.Negative(t, cookies[0].MaxAge)

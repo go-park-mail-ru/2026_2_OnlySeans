@@ -124,6 +124,7 @@ func NewAnalyticsRepo(db *sql.DB, appLogger logger.Logger) *AnalyticsRepo {
 
 func (r *AnalyticsRepo) TopGenresByFilmOpens(ctx context.Context, from, to time.Time, limit int) (_ []domain.GenreOpenStat, operationErr error) {
 	operationLog := storage.StartOperation(ctx, r.appLogger, "postgres", "analytics.top_genres", map[string]any{"from": from, "to": to, "limit": limit})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	rows, err := r.db.QueryContext(ctx, topGenresByFilmOpensQuery, from, to, limit)
@@ -153,6 +154,7 @@ func (r *AnalyticsRepo) TopGenresByFilmOpens(ctx context.Context, from, to time.
 
 func (r *AnalyticsRepo) GenreOpensByAge(ctx context.Context, genreSlug string, from, to time.Time) (_ []domain.AgeGroupOpenStat, operationErr error) {
 	operationLog := storage.StartOperation(ctx, r.appLogger, "postgres", "analytics.genre_age", map[string]any{"genre_slug": genreSlug, "from": from, "to": to})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	rows, err := r.db.QueryContext(ctx, genreOpensByAgeQuery, from, to, genreSlug)
@@ -182,6 +184,7 @@ func (r *AnalyticsRepo) GenreOpensByAge(ctx context.Context, genreSlug string, f
 
 func (r *AnalyticsRepo) RecordFilmOpen(ctx context.Context, event domain.FilmOpenEvent) (operationErr error) {
 	operationLog := storage.StartOperation(ctx, r.appLogger, "postgres", "analytics.record_film_open", map[string]any{"film_id": event.FilmID, "account_id": event.AccountID})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var eventID int64

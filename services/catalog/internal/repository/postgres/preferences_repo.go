@@ -1,5 +1,7 @@
 package postgres
 
+//go:generate go run github.com/mailru/easyjson/easyjson preferences_repo.go
+
 import (
 	"context"
 	"database/sql"
@@ -7,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/jsoncodec"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
 )
@@ -23,6 +26,7 @@ type PreferencesRepo struct {
 	operations storage.OperationRecorder
 }
 
+//easyjson:json
 type preferencesRow struct {
 	HideAdultSearch  *bool               `json:"frame:hide-adult-search"`
 	SidebarCollapsed *bool               `json:"frame:sidebar-collapsed"`
@@ -40,6 +44,7 @@ func (r *PreferencesRepo) Preferences(ctx context.Context, user domain.UserID) (
 	operationLog := r.operations.Start(ctx, "postgres", "preferences.preferences", map[string]any{
 		"user_id": user,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var data []byte
@@ -50,7 +55,7 @@ func (r *PreferencesRepo) Preferences(ctx context.Context, user domain.UserID) (
 	}
 
 	var row preferencesRow
-	if err := json.Unmarshal(data, &row); err != nil {
+	if err := jsoncodec.Unmarshal(data, &row); err != nil {
 		return domain.Preferences{}, fmt.Errorf("decode preferences: %w", err)
 	}
 
@@ -65,6 +70,7 @@ func (r *PreferencesRepo) SavePreference(ctx context.Context, user domain.UserID
 	operationLog := r.operations.Start(ctx, "postgres", "preferences.save_preference", map[string]any{
 		"user_id": user,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	if err := update.Validate(); err != nil {

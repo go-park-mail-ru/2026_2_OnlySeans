@@ -70,6 +70,7 @@ func NewAuthUseCase(uc UserClient, suc SessionUseCase, verifier domain.PasswordV
 func (u *authUseCase) IssueSession(ctx context.Context, userID int64, role accountrole.Role) (*domain.Session, error) {
 	createdSession, err := u.sessionUC.Create(ctx, domain.UserID(userID), role)
 	u.metrics.RecordBusinessOutcome("auth.issueSession", err == nil)
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to issue session: %w", err)
 	}
@@ -121,6 +122,7 @@ func (u *authUseCase) Login(ctx context.Context, email, password string) (_ *dom
 func (u *authUseCase) Logout(ctx context.Context, sessionID uuid.UUID) error {
 	err := u.sessionUC.Delete(ctx, sessionID)
 	u.metrics.RecordBusinessOutcome("auth.logout", err == nil)
+
 	if err != nil {
 		return fmt.Errorf("failed to destroy session: %w", err)
 	}
@@ -131,6 +133,7 @@ func (u *authUseCase) Logout(ctx context.Context, sessionID uuid.UUID) error {
 func (u *authUseCase) CheckSession(ctx context.Context, sessionID uuid.UUID) (UserInfo, error) {
 	session, err := u.sessionUC.Check(ctx, sessionID)
 	u.metrics.RecordBusinessOutcome("auth.checkSession", err == nil)
+
 	if err != nil {
 		return UserInfo{}, err
 	}

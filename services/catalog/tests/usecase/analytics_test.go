@@ -31,12 +31,14 @@ func (s *analyticsStub) TopGenresByFilmOpens(context.Context, time.Time, time.Ti
 func (s *analyticsStub) GenreOpensByAge(_ context.Context, genreSlug string, _, _ time.Time) ([]domain.AgeGroupOpenStat, error) {
 	s.ageCalls++
 	s.genreSlug = genreSlug
+
 	return s.ageStats, s.err
 }
 
 func (s *analyticsStub) RecordFilmOpen(_ context.Context, event domain.FilmOpenEvent) error {
 	s.eventCalls++
 	s.event = event
+
 	return s.err
 }
 

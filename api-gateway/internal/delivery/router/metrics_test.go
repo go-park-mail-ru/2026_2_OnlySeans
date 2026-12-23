@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
-	"github.com/stretchr/testify/require"
 )
 
 type httpMetricObservation struct {
@@ -51,6 +52,7 @@ func (metricsTestSearch) SearchPersons(w http.ResponseWriter, _ *http.Request, _
 func TestMetricsRouteTemplates(t *testing.T) {
 	appLogger, err := logger.NewLogger(io.Discard, logger.LogLevelInfo, "json")
 	require.NoError(t, err)
+
 	authMiddleware := middleware.NewAuthMiddleware(nil, nil, appLogger)
 	metrics := &routeMetricsRecorder{}
 	handler, err := NewRouter(Handlers{
@@ -70,14 +72,16 @@ func TestMetricsRouteTemplates(t *testing.T) {
 		route  string
 		status int
 	}{
-		{http.MethodGet, "/api/persons/1", "/api/persons/{id}", http.StatusOK},
-		{http.MethodGet, "/api/persons/2", "/api/persons/{id}", http.StatusOK},
-		{http.MethodGet, "/api/search/films?q=matrix", "/api/search/films", http.StatusOK},
-		{http.MethodGet, "/api/search/persons?q=reeves", "/api/search/persons", http.StatusOK},
-		{http.MethodGet, "/api/search/suggest?q=matrix", "/api/search/suggest", http.StatusOK},
-		{http.MethodGet, "/api/search/films", "/api/search/films", http.StatusBadRequest},
+		{http.MethodGet, "/persons/1", "/persons/{id}", http.StatusOK},
+		{http.MethodGet, "/persons/2", "/persons/{id}", http.StatusOK},
+		{http.MethodGet, "/search/films?q=matrix", "/search/films", http.StatusOK},
+		{http.MethodGet, "/search/persons?q=reeves", "/search/persons", http.StatusOK},
+		{http.MethodGet, "/search/suggest?q=matrix", "/search/suggest", http.StatusOK},
+		{http.MethodGet, "/search/films", "/search/films", http.StatusBadRequest},
 		{http.MethodGet, "/missing", "unmatched", http.StatusNotFound},
-		{http.MethodPatch, "/api/persons/1", "unmatched", http.StatusMethodNotAllowed},
+		{http.MethodGet, "/api/persons/1", "unmatched", http.StatusNotFound},
+		{http.MethodGet, "/api/search/films?q=matrix", "unmatched", http.StatusNotFound},
+		{http.MethodPatch, "/persons/1", "unmatched", http.StatusMethodNotAllowed},
 	}
 
 	for _, tc := range cases {

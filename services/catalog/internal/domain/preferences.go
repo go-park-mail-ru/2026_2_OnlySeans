@@ -28,12 +28,15 @@ func (update PreferenceUpdate) Validate() error {
 	if update.SidebarCollapsed != nil {
 		count++
 	}
+
 	if update.CatalogView != nil {
 		count++
 	}
+
 	if update.HideAdultSearch != nil {
 		count++
 	}
+
 	if count != 1 {
 		return ErrInvalidPreferences
 	}

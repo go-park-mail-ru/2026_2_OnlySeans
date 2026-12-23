@@ -39,6 +39,7 @@ func TestCurrentAvatarAbsence(t *testing.T) {
 			if tt.avatar.file != nil {
 				storage.EXPECT().CheckObject(t.Context(), tt.avatar.file.Filename).Return(domain.ErrFileNotFound)
 			}
+
 			users := usecase.NewUserUseCase(nil, tt.avatar, storage, nil, nil, metrics.New())
 			url, err := users.GetAvatarURL(t.Context(), 1)
 			require.ErrorIs(t, err, tt.wantErr)

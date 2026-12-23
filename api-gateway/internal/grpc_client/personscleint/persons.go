@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	pbPersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	pbPersons "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/persons"
 )
 
 var (

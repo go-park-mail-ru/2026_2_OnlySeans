@@ -18,10 +18,47 @@ import (
 type ReleaseHandler struct {
 	pb.UnimplementedReleaseServiceServer
 	releases *usecase.ReleaseUseCase
+	push     PushOptions
 }
 
-func NewReleaseHandler(releases *usecase.ReleaseUseCase) *ReleaseHandler {
-	return &ReleaseHandler{releases: releases}
+type PushOptions struct {
+	Enabled   bool
+	PublicKey string
+}
+
+func NewReleaseHandler(releases *usecase.ReleaseUseCase, push ...PushOptions) *ReleaseHandler {
+	handler := &ReleaseHandler{releases: releases}
+	if len(push) > 0 {
+		handler.push = push[0]
+	}
+
+	return handler
+}
+
+func (h *ReleaseHandler) GetPushConfiguration(_ context.Context, req *emptypb.Empty) (*pb.PushConfiguration, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	result := &pb.PushConfiguration{Enabled: h.push.Enabled}
+	if h.push.Enabled {
+		result.PublicKey = h.push.PublicKey
+	}
+
+	return result, nil
+}
+
+func (h *ReleaseHandler) CountUnreadNotifications(ctx context.Context, req *pb.ReleaseUserRequest) (*pb.UnreadNotificationCount, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	count, err := h.releases.UnreadNotifications(ctx, req.UserId)
+	if err != nil {
+		return nil, releaseError(err)
+	}
+
+	return &pb.UnreadNotificationCount{UnreadCount: count}, nil
 }
 
 func releaseError(err error) error {
@@ -91,7 +128,17 @@ func (h *ReleaseHandler) SetReleaseSubscription(ctx context.Context, req *pb.Set
 		return nil, missingRequest()
 	}
 
-	if err := h.releases.SetSubscription(ctx, req.UserId, req.FilmId, req.Subscribed); err != nil {
+	var requestedDays []int
+
+	options := req.GetReminders()
+	if options != nil {
+		requestedDays = make([]int, len(options.RemindBeforeDays))
+		for i, day := range options.GetRemindBeforeDays() {
+			requestedDays[i] = int(day)
+		}
+	}
+
+	if err := h.releases.SetSubscription(ctx, req.UserId, req.FilmId, req.Subscribed, requestedDays); err != nil {
 		return nil, releaseError(err)
 	}
 
@@ -128,6 +175,10 @@ func (h *ReleaseHandler) ListNotifications(ctx context.Context, req *pb.ReleaseU
 		return nil, releaseError(err)
 	}
 
+	return protoNotifications(items, total), nil
+}
+
+func protoNotifications(items []domain.Notification, total int64) *pb.NotificationList {
 	result := &pb.NotificationList{
 		Total: total,
 		Items: make([]*pb.Notification, len(items)),
@@ -140,10 +191,88 @@ func (h *ReleaseHandler) ListNotifications(ctx context.Context, req *pb.ReleaseU
 			CreatedAt:        timestamppb.New(n.CreatedAt),
 			FilmId:           n.FilmID,
 			NotificationType: n.Type,
+			ReleaseRevision:  n.ReleaseRevision,
+			SupersededAt:     optionalNotificationTime(n.SupersededAt),
+			FirstShownAt:     optionalNotificationTime(n.FirstShownAt),
+			ExpiresAt:        optionalNotificationTime(n.ExpiresAt),
+			DismissedAt:      optionalNotificationTime(n.DismissedAt),
+		}
+		if n.RemindBeforeDays != nil {
+			day := int32(*n.RemindBeforeDays)
+			result.Items[i].RemindBeforeDays = &day
 		}
 	}
 
-	return result, nil
+	return result
+}
+
+func optionalNotificationTime(value *time.Time) *timestamppb.Timestamp {
+	if value == nil {
+		return nil
+	}
+
+	return timestamppb.New(*value)
+}
+
+func (h *ReleaseHandler) SavePushSubscription(ctx context.Context, req *pb.PushSubscriptionRequest) (*emptypb.Empty, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	if err := h.releases.SavePushSubscription(ctx, req.UserId, domain.PushSubscription{Endpoint: req.Endpoint, P256DH: req.P256Dh, Auth: req.Auth}); err != nil {
+		return nil, releaseError(err)
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+func (h *ReleaseHandler) DeletePushSubscription(ctx context.Context, req *pb.PushSubscriptionRequest) (*emptypb.Empty, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	if err := h.releases.DeletePushSubscription(ctx, req.UserId, req.Endpoint); err != nil {
+		return nil, releaseError(err)
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+func (h *ReleaseHandler) ListActiveNotifications(ctx context.Context, req *pb.ReleaseUserRequest) (*pb.NotificationList, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	items, total, err := h.releases.ActiveNotifications(ctx, req.UserId, int(req.Limit), int(req.Offset))
+	if err != nil {
+		return nil, releaseError(err)
+	}
+
+	return protoNotifications(items, total), nil
+}
+
+func (h *ReleaseHandler) ShowNotification(ctx context.Context, req *pb.ReadNotificationRequest) (*emptypb.Empty, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	if err := h.releases.ShowNotification(ctx, req.UserId, req.NotificationId); err != nil {
+		return nil, releaseError(err)
+	}
+
+	return &emptypb.Empty{}, nil
+}
+
+func (h *ReleaseHandler) DismissNotification(ctx context.Context, req *pb.ReadNotificationRequest) (*emptypb.Empty, error) {
+	if req == nil {
+		return nil, missingRequest()
+	}
+
+	if err := h.releases.DismissNotification(ctx, req.UserId, req.NotificationId); err != nil {
+		return nil, releaseError(err)
+	}
+
+	return &emptypb.Empty{}, nil
 }
 
 func (h *ReleaseHandler) ReadNotification(ctx context.Context, req *pb.ReadNotificationRequest) (*emptypb.Empty, error) {

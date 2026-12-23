@@ -14,6 +14,7 @@ import (
 	cataloggrpc "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/delivery/grpc"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/config"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/grpcserver"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/infrastructure/webpush"
 	catalogpostgres "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/postgres"
 	catalogs3 "github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/repository/s3"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/catalog/internal/usecase"
@@ -39,6 +40,7 @@ func run(ctx context.Context) error {
 	}
 
 	appMetrics := metrics.New()
+
 	closeMetrics, err := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
 	if err != nil {
 		return err
@@ -119,6 +121,7 @@ func run(ctx context.Context) error {
 		usecase.NewPreferencesUseCase(preferencesRepo, appMetrics),
 		posters,
 		usecase.NewAnalyticsUseCase(analyticsRepo),
+		usecase.NewListSimilarFilmsUseCase(filmsRepo, appMetrics, appLogger),
 	)
 
 	server, err := cataloggrpc.NewServer(handler, cfg.S3.MaxPosterSize, grpc.ChainUnaryInterceptor(grpcutil.UnaryServerRequestID, grpcutil.UnaryServerLogging("catalog", appLogger)))
@@ -126,19 +129,49 @@ func run(ctx context.Context) error {
 		return fmt.Errorf("create catalog gRPC server: %w", err)
 	}
 
-	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger)
-	releases := usecase.NewReleaseUseCase(releaseRepo)
-	pbcatalog.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases))
+	locationsRepo, err := catalogpostgres.NewFilmLocationRepo(db, appLogger)
+	if err != nil {
+		return fmt.Errorf("create film location repository: %w", err)
+	}
+
+	locations := usecase.NewFilmLocationUseCase(locationsRepo, appLogger)
+	pbcatalog.RegisterFilmLocationServiceServer(server, cataloggrpc.NewFilmLocationHandler(locations))
+
+	releaseRepo := catalogpostgres.NewReleaseRepo(db, appLogger, appMetrics)
+	releases := usecase.NewReleaseUseCase(releaseRepo, appLogger, appMetrics)
+
+	pushSender, err := webpush.New(cfg.WebPush)
+	if err != nil {
+		return fmt.Errorf("configure web push: %w", err)
+	}
+
+	pbcatalog.RegisterReleaseServiceServer(server, cataloggrpc.NewReleaseHandler(releases, cataloggrpc.PushOptions{
+		Enabled:   cfg.WebPush.Enabled,
+		PublicKey: cfg.WebPush.PublicKey,
+	}))
 
 	workerCtx, stopWorker := context.WithCancel(ctx)
 	workerDone := make(chan struct{})
 
-	go func() { defer close(workerDone); releases.RunReminders(workerCtx, appLogger) }()
+	go func() { defer close(workerDone); releases.RunReminders(workerCtx) }()
 
 	cleanupDone := make(chan struct{})
+
 	go func() { defer close(cleanupDone); filecleanup.New(db, storage).Run(workerCtx, appLogger) }()
 
-	defer func() { stopWorker(); <-workerDone; <-cleanupDone }()
+	pushDone := make(chan struct{})
+
+	if cfg.WebPush.Enabled {
+		go func() {
+			defer close(pushDone)
+
+			usecase.NewPushWorker(releaseRepo, pushSender, appLogger, appMetrics).Run(workerCtx)
+		}()
+	} else {
+		close(pushDone)
+	}
+
+	defer func() { stopWorker(); <-workerDone; <-cleanupDone; <-pushDone }()
 	defer server.Stop()
 
 	personsConn, err := grpc.NewClient(cfg.PersonsServiceAddr, grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -146,6 +179,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("create persons gRPC client: %w", err)
 	}
+
 	defer func() { _ = personsConn.Close() }()
 
 	personsConn.Connect()

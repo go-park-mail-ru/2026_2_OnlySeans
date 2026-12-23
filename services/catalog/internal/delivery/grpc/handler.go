@@ -14,9 +14,10 @@ type CatalogHandler struct {
 	preferences usecase.PreferencesUseCase
 	posters     usecase.PosterUseCase
 	analytics   usecase.AnalyticsUseCase
+	similar     usecase.ListSimilarFilmsUseCase
 }
 
-func NewCatalogHandler(films usecase.FilmUseCase, collections usecase.CollectionUseCase, ratings usecase.RatingUseCase, library usecase.LibraryUseCase, preferences usecase.PreferencesUseCase, posters usecase.PosterUseCase, analytics ...usecase.AnalyticsUseCase) *CatalogHandler {
+func NewCatalogHandler(films usecase.FilmUseCase, collections usecase.CollectionUseCase, ratings usecase.RatingUseCase, library usecase.LibraryUseCase, preferences usecase.PreferencesUseCase, posters usecase.PosterUseCase, analytics usecase.AnalyticsUseCase, similar ...usecase.ListSimilarFilmsUseCase) *CatalogHandler {
 	handler := &CatalogHandler{
 		films:       films,
 		collections: collections,
@@ -24,9 +25,10 @@ func NewCatalogHandler(films usecase.FilmUseCase, collections usecase.Collection
 		library:     library,
 		preferences: preferences,
 		posters:     posters,
+		analytics:   analytics,
 	}
-	if len(analytics) > 0 {
-		handler.analytics = analytics[0]
+	if len(similar) > 0 {
+		handler.similar = similar[0]
 	}
 
 	return handler

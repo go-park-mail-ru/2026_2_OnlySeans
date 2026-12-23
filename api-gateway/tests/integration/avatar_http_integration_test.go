@@ -97,8 +97,8 @@ func TestRustFSAvatarHTTP(t *testing.T) {
 		require.NoError(t, json.NewDecoder(response.Body).Decode(&link))
 		return link.URL
 	}
-	require.Equal(t, "/static/"+previousKey, avatarURL("/api/me/avatar", true))
-	require.Equal(t, "/static/"+previousKey, avatarURL("/api/avatars/"+previousFilename, false))
+	require.Equal(t, "/static/"+previousKey, avatarURL("/me/avatar", true))
+	require.Equal(t, "/static/"+previousKey, avatarURL("/avatars/"+previousFilename, false))
 	legacyDownload, err := httpClient.Get(server.URL + "/static/" + previousKey)
 	require.NoError(t, err)
 	defer legacyDownload.Body.Close()
@@ -118,7 +118,7 @@ func TestRustFSAvatarHTTP(t *testing.T) {
 	require.NoError(t, writer.Close())
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/api/avatars", &body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, server.URL+"/avatars", &body)
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	req.AddCookie(&http.Cookie{
@@ -141,9 +141,9 @@ func TestRustFSAvatarHTTP(t *testing.T) {
 		require.NoError(t, err, "remove test object")
 	})
 
-	link := avatarURL("/api/avatars/"+created.Filename, false)
+	link := avatarURL("/avatars/"+created.Filename, false)
 	require.Equal(t, "/static/"+created.Filename, link)
-	require.Equal(t, link, avatarURL("/api/me/avatar", true))
+	require.Equal(t, link, avatarURL("/me/avatar", true))
 	download, err := httpClient.Get(server.URL + link)
 	require.NoError(t, err)
 	defer download.Body.Close()
@@ -152,7 +152,7 @@ func TestRustFSAvatarHTTP(t *testing.T) {
 	actual, err := io.ReadAll(download.Body)
 	require.NoError(t, err)
 	require.Equal(t, imageData.Bytes(), actual)
-	profileRequest, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/authorised", nil)
+	profileRequest, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/authorised", nil)
 	require.NoError(t, err)
 	profileRequest.AddCookie(&http.Cookie{
 		Name:  authdelivery.SessionCookieName,
@@ -180,5 +180,5 @@ func TestRustFSAvatarHTTP(t *testing.T) {
 	const externalURL = "https://images.example.org/avatar.png"
 	_, err = db.ExecContext(ctx, `WITH avatar AS (INSERT INTO file (external_url, mime_type) VALUES ($1, 'image/png') RETURNING id) UPDATE account SET avatar_file_id = (SELECT id FROM avatar) WHERE id = 1`, externalURL)
 	require.NoError(t, err)
-	require.Equal(t, externalURL, avatarURL("/api/me/avatar", true))
+	require.Equal(t, externalURL, avatarURL("/me/avatar", true))
 }

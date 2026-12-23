@@ -1,5 +1,7 @@
 package films
 
+//go:generate go run github.com/mailru/easyjson/easyjson -disallow_unknown_fields create_request.go
+
 import (
 	"errors"
 	"fmt"
@@ -10,6 +12,7 @@ import (
 	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/catalog"
 )
 
+//easyjson:json
 type createFilmRequest struct {
 	Title         string  `json:"title"`
 	OriginalTitle *string `json:"original_title"`

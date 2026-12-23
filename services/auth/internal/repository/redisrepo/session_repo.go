@@ -1,19 +1,22 @@
 package redisrepo
 
+//go:generate go run github.com/mailru/easyjson/easyjson session_repo.go
+
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
 	"time"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
 	"github.com/google/uuid"
 	"github.com/redis/rueidis"
 
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/auth/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/jsoncodec"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/sessionpolicy"
 )
@@ -32,6 +35,7 @@ const (
 	sessionOutcomeOK      = "ok"
 )
 
+//easyjson:json
 type sessionDTO struct {
 	ID              uuid.UUID        `json:"id"`
 	UserID          domain.UserID    `json:"user_id"`
@@ -40,7 +44,6 @@ type sessionDTO struct {
 	LastRefreshedAt time.Time        `json:"last_refreshed_at"`
 }
 
-// effectiveExpiry also bounds sessions created before a reduction in the configured TTL.
 func (session sessionDTO) effectiveExpiry(ttl time.Duration) time.Time {
 	if !session.LastRefreshedAt.IsZero() {
 		limit := session.LastRefreshedAt.Add(ttl)
@@ -48,6 +51,7 @@ func (session sessionDTO) effectiveExpiry(ttl time.Duration) time.Time {
 			return limit
 		}
 	}
+
 	return session.ExpiresAt
 }
 
@@ -78,6 +82,7 @@ func sessionKey(id uuid.UUID) string {
 
 func (s *RedisSessionStore) Create(ctx context.Context, session domain.Session) (operationErr error) {
 	started := time.Now()
+
 	defer func() {
 		s.logOperation(ctx, "session.create", started, operationErr)
 	}()
@@ -87,7 +92,7 @@ func (s *RedisSessionStore) Create(ctx context.Context, session domain.Session) 
 		return domain.ErrSessionNotFound
 	}
 
-	data, err := json.Marshal(sessionDTO{
+	data, err := jsoncodec.Marshal(sessionDTO{
 		ID:              session.ID,
 		UserID:          session.UserID,
 		Role:            session.Role,
@@ -106,10 +111,12 @@ func (s *RedisSessionStore) Create(ctx context.Context, session domain.Session) 
 		Build()
 
 	operation := s.operations.Start(ctx, "redis", "session.create", nil)
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrSessionNotFound)
 		operation.Finish(operationErr)
 	}()
+
 	res := s.client.Do(ctx, cmd)
 	if res.Error() != nil {
 		return fmt.Errorf("create session: %w", res.Error())
@@ -120,6 +127,7 @@ func (s *RedisSessionStore) Create(ctx context.Context, session domain.Session) 
 
 func (s *RedisSessionStore) Get(ctx context.Context, sessionID uuid.UUID) (_ *domain.Session, operationErr error) {
 	started := time.Now()
+
 	defer func() {
 		s.logOperation(ctx, "session.get", started, operationErr)
 	}()
@@ -130,10 +138,12 @@ func (s *RedisSessionStore) Get(ctx context.Context, sessionID uuid.UUID) (_ *do
 		Build()
 
 	operation := s.operations.Start(ctx, "redis", "session.get", nil)
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrSessionNotFound)
 		operation.Finish(operationErr)
 	}()
+
 	rawSession, err := s.client.Do(ctx, cmd).ToString()
 	if err != nil {
 		if rueidis.IsRedisNil(err) {
@@ -144,7 +154,7 @@ func (s *RedisSessionStore) Get(ctx context.Context, sessionID uuid.UUID) (_ *do
 	}
 
 	var session sessionDTO
-	if err := json.Unmarshal([]byte(rawSession), &session); err != nil {
+	if err := jsoncodec.Unmarshal([]byte(rawSession), &session); err != nil {
 		return nil, fmt.Errorf("decode session: %w", err)
 	}
 
@@ -164,6 +174,7 @@ func (s *RedisSessionStore) Get(ctx context.Context, sessionID uuid.UUID) (_ *do
 
 func (s *RedisSessionStore) Delete(ctx context.Context, sessionID uuid.UUID) (operationErr error) {
 	started := time.Now()
+
 	defer func() {
 		s.logOperation(ctx, "session.delete", started, operationErr)
 	}()
@@ -174,10 +185,12 @@ func (s *RedisSessionStore) Delete(ctx context.Context, sessionID uuid.UUID) (op
 		Build()
 
 	operation := s.operations.Start(ctx, "redis", "session.delete", nil)
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrSessionNotFound)
 		operation.Finish(operationErr)
 	}()
+
 	err := s.client.Do(ctx, cmd).Error()
 	if err != nil {
 		return fmt.Errorf("delete session: %w", err)
@@ -216,10 +229,9 @@ func (s *RedisSessionStore) logOperation(ctx context.Context, operation string, 
 	s.appLogger.InfoContext(ctx, "session operation completed", fields)
 }
 
-// Refresh продлевает сессию, если с последнего обновления наступил новый день (по Москве).
-// Иначе возвращает текущую сессию без изменений.
 func (s *RedisSessionStore) Refresh(ctx context.Context, sessionID uuid.UUID, expiresAt time.Time) (_ *domain.Session, operationErr error) {
 	started := time.Now()
+
 	defer func() { s.logOperation(ctx, "session.refresh", started, operationErr) }()
 
 	key := sessionKey(sessionID)
@@ -244,11 +256,12 @@ func (s *RedisSessionStore) Refresh(ctx context.Context, sessionID uuid.UUID, ex
 			}
 
 			var current sessionDTO
-			if err = json.Unmarshal([]byte(raw), &current); err != nil {
+			if err = jsoncodec.Unmarshal([]byte(raw), &current); err != nil {
 				return err
 			}
 
 			now := time.Now()
+
 			current.ExpiresAt = current.effectiveExpiry(s.ttl)
 			if !current.ExpiresAt.After(now) {
 				return domain.ErrSessionNotFound
@@ -262,7 +275,7 @@ func (s *RedisSessionStore) Refresh(ctx context.Context, sessionID uuid.UUID, ex
 				current.ExpiresAt = expiresAt.UTC().Truncate(time.Millisecond)
 				current.LastRefreshedAt = now.UTC().Truncate(time.Millisecond)
 
-				data, encodeErr := json.Marshal(current)
+				data, encodeErr := jsoncodec.Marshal(current)
 				if encodeErr != nil {
 					return encodeErr
 				}

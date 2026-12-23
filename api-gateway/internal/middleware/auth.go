@@ -53,15 +53,18 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, al
 	}
 
 	sessionID := candidates[0].Value
+
 	session, err := m.authClient.CheckSession(r.Context(), sessionID)
 	if err != nil {
 		if errors.Is(err, authclient.ErrSessionNotFound) {
 			sessioncookie.ClearScoped(w, candidates, m.CookieSecure)
 		}
+
 		return authclient.SessionInfo{}, err
 	}
 
 	canSetCookie := allowRefresh && session.RefreshSupported
+
 	renew := canSetCookie && sessionpolicy.NeedsRefresh(session.LastRefreshedAt, time.Now())
 	if renew {
 		refreshed, refreshErr := m.authClient.RefreshSession(r.Context(), sessionID)
@@ -83,7 +86,7 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, al
 	// Resend the confirmed expiry on a session check to recover a lost renewal response.
 	// Ordinary same-day requests do not write the browser cookie.
 	migrate := candidates[0].Name != sessioncookie.Name || len(candidates) > 1
-	if canSetCookie && (renew || migrate || r.URL.Path == "/api/authorised") && session.ExpiresAt.After(time.Now()) {
+	if canSetCookie && (renew || migrate || r.URL.Path == "/authorised") && session.ExpiresAt.After(time.Now()) {
 		sessioncookie.ClearScoped(w, candidates, m.CookieSecure)
 		sessioncookie.Set(w, sessionID, session.ExpiresAt, m.CookieSecure)
 	}
@@ -93,9 +96,24 @@ func (m *AuthMiddleware) checkSession(w http.ResponseWriter, r *http.Request, al
 	return session, nil
 }
 
+// SocketUserID rechecks the original cookie on every command, including after logout.
+func (m *AuthMiddleware) SocketUserID(r *http.Request) (int64, error) {
+	cookies := sessioncookie.Candidates(r)
+	if len(cookies) == 0 {
+		return 0, nil
+	}
+
+	session, err := m.authClient.CheckSession(r.Context(), cookies[0].Value)
+	if errors.Is(err, authclient.ErrSessionNotFound) {
+		return 0, nil
+	}
+
+	return session.UserID, err
+}
+
 func (m *AuthMiddleware) OptionalAuthenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasPrefix(r.URL.Path, "/api/") || r.Method == http.MethodOptions {
+		if r.URL.Path == "/metrics" || strings.HasPrefix(r.URL.Path, "/static/") || r.Method == http.MethodOptions {
 			next.ServeHTTP(w, r)
 			return
 		}

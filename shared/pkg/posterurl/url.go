@@ -13,5 +13,6 @@ func ForFilm(externalURL, storageKey *string) *string {
 
 	asset := url.URL{Path: "/static/" + *storageKey}
 	path := asset.String()
+
 	return &path
 }

@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"strings"
 
-	pbUser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	pbUser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
 var (
@@ -29,6 +30,9 @@ var (
 )
 
 type UserClient interface {
+	ReadProfileIdentity(context.Context, *pbUser.ReadProfileIdentityRequest) (*pbUser.ReadProfileIdentityResponse, error)
+	ReadProfileSection(context.Context, *pbUser.ReadProfileSectionRequest) (*pbUser.ReadProfileSectionResponse, error)
+	SetProfilePrivacy(context.Context, *pbUser.SetProfilePrivacyRequest) (*pbUser.SetProfilePrivacyResponse, error)
 	CreateUser(ctx context.Context, email, username, password string) (int64, error)
 	GetByID(ctx context.Context, userID int64) (*pbUser.User, error)
 	GetProfile(ctx context.Context, userID int64) (*pbUser.GetProfileResponse, error)
@@ -57,6 +61,7 @@ func (c *userClient) CreateUser(ctx context.Context, email, username, password s
 	if err != nil {
 		return 0, mapRegistrationError(err)
 	}
+
 	return resp.UserId, nil
 }
 
@@ -73,6 +78,7 @@ func mapRegistrationError(err error) error {
 	case codes.InvalidArgument:
 		field, reason, _ := strings.Cut(st.Message(), ": ")
 		var fieldErr error
+
 		switch field {
 		case "invalid email":
 			fieldErr = ErrInvalidEmail
@@ -83,9 +89,11 @@ func mapRegistrationError(err error) error {
 		default:
 			return fmt.Errorf("%w: %w", ErrInternal, err)
 		}
+
 		if reason == "" {
 			return fieldErr
 		}
+
 		return fmt.Errorf("%w: %s", fieldErr, reason)
 	}
 
@@ -99,6 +107,7 @@ func (c *userClient) GetByID(ctx context.Context, userID int64) (*pbUser.User, e
 		if ok && st.Code() == codes.NotFound {
 			return nil, ErrUserNotFound
 		}
+
 		return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 	}
 
@@ -115,11 +124,14 @@ func (c *userClient) GetProfile(ctx context.Context, userID int64) (*pbUser.GetP
 		if status.Code(err) == codes.NotFound {
 			return nil, ErrUserNotFound
 		}
+
 		return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 	}
+
 	if resp.GetUser() == nil || resp.GetCreatedAt() == nil {
 		return nil, ErrInternal
 	}
+
 	return resp, nil
 }
 
@@ -150,13 +162,17 @@ func (c *userClient) UpdateProfile(ctx context.Context, userID int64, email, use
 			case "invalid username":
 				return nil, ErrInvalidUsername
 			}
+
 			return nil, ErrInvalidArgument
 		}
+
 		return nil, fmt.Errorf("%w: %w", ErrInternal, err)
 	}
+
 	if resp.GetUser() == nil {
 		return nil, ErrInternal
 	}
+
 	return resp.User, nil
 }
 
@@ -220,6 +236,7 @@ func mapAvatarError(err error) error {
 		if st.Message() == "invalid avatar filename" {
 			return ErrInvalidAvatarName
 		}
+
 		return ErrInvalidArgument
 	case codes.ResourceExhausted:
 		return ErrAvatarTooLarge

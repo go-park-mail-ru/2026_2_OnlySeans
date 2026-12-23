@@ -1,3 +1,5 @@
+//go:build !windows
+
 package metrics
 
 import (
@@ -15,6 +17,7 @@ func registerPSSCollector(registry *prometheus.Registry) {
 	if err != nil {
 		return
 	}
+
 	registry.MustRegister(&pssCollector{
 		process: process,
 		desc: prometheus.NewDesc(
@@ -35,5 +38,6 @@ func (c *pssCollector) Collect(ch chan<- prometheus.Metric) {
 	if err != nil {
 		return
 	}
+
 	ch <- prometheus.MustNewConstMetric(c.desc, prometheus.GaugeValue, float64(smaps.Pss))
 }

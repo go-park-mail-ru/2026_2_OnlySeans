@@ -48,10 +48,12 @@ func (h *CatalogHandler) GetPosterURL(ctx context.Context, req *pb.GetPosterURLR
 	if url == nil {
 		return nil, toGRPCError(domain.ErrFileNotFound)
 	}
+
 	result := &pb.GetPosterURLResponse{Url: *url}
 	if poster.ExternalURL == nil || *poster.ExternalURL == "" {
 		result.StorageKey = poster.Filename
 	}
+
 	return result, nil
 }
 

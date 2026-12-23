@@ -33,7 +33,7 @@ func New(t *testing.T, db *sql.DB, storage *shareds3.S3Storage) *grpc.ClientConn
 		CleanupTimeout: 5 * time.Second,
 	}, log, appMetrics)
 	require.NoError(t, err)
-	handler := delivery.NewCatalogHandler(usecase.NewFilmUseCase(films, films, films, appMetrics), usecase.NewCollectionUseCase(films, appMetrics), nil, nil, nil, posters)
+	handler := delivery.NewCatalogHandler(usecase.NewFilmUseCase(films, films, films, appMetrics), usecase.NewCollectionUseCase(films, appMetrics), nil, nil, nil, posters, nil, usecase.NewListSimilarFilmsUseCase(films, appMetrics, log))
 	server, err := delivery.NewServer(handler, 5<<20)
 	require.NoError(t, err)
 	return testutil.IntegrationGRPC(t, server)

@@ -22,3 +22,9 @@ s3:
   poster_cleanup_timeout: 5s
 
 shutdown_timeout: 10s
+
+web_push:
+  enabled: false
+  public_key: ""
+  private_key: ""
+  subject: ""

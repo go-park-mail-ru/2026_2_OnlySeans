@@ -1,5 +1,7 @@
 package persons
 
+//go:generate go run github.com/mailru/easyjson/easyjson catalog_dto.go
+
 import (
 	"encoding/json"
 	"time"

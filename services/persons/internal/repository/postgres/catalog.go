@@ -7,7 +7,13 @@ import (
 
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/persons/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
+	pgutil "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/postgres"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
+)
+
+const (
+	opPersonCatalogFilmPersons = "person_catalog.film_persons"
+	opPersonCatalogGet         = "person_catalog.get"
 )
 
 type CatalogRepo struct {
@@ -16,7 +22,10 @@ type CatalogRepo struct {
 }
 
 func NewCatalogRepo(db *sql.DB, appLogger logger.Logger, observers ...storage.ExternalObserver) *CatalogRepo {
-	return &CatalogRepo{operations: storage.NewOperationRecorder(appLogger, observers...), db: db}
+	return &CatalogRepo{
+		operations: storage.NewOperationRecorder(appLogger, observers...),
+		db:         db,
+	}
 }
 
 const (
@@ -48,55 +57,74 @@ type catalogScanner interface{ Scan(...any) error }
 func scanCatalogPerson(row catalogScanner) (domain.CatalogPerson, error) {
 	var p domain.CatalogPerson
 	err := row.Scan(&p.ID, &p.Name, &p.OriginalName, &p.PhotoURL, &p.PhotoSource, &p.PhotoCredit, &p.BirthDate, &p.DeathDate, &p.BirthPlace, &p.Biography, &p.SourceURL)
+
 	return p, err
 }
 func (r *CatalogRepo) FilmPersons(ctx context.Context, id int64) (_ []domain.PersonCredit, operationErr error) {
-	operationLog := r.operations.Start(ctx, "postgres", "person_catalog.film_persons", map[string]any{"film_id": id})
+	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonCatalogFilmPersons, map[string]any{
+		logger.FieldFilmID: id,
+	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	persons := []domain.PersonCredit{}
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
+
 	rows, err := r.db.QueryContext(ctx, filmPersonsQuery, id)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer pgutil.CloseRows(rows, &operationErr)
+
 	for rows.Next() {
 		var item domain.PersonCredit
+
 		p := &item.Person
 		if err = rows.Scan(&p.ID, &p.Name, &p.OriginalName, &p.PhotoURL, &p.PhotoSource, &p.PhotoCredit, &p.BirthDate, &p.DeathDate, &p.BirthPlace, &p.Biography, &p.SourceURL, &item.Role, &item.Character); err != nil {
 			return nil, err
 		}
+
 		persons = append(persons, item)
 	}
+
 	return persons, rows.Err()
 }
 func (r *CatalogRepo) Get(ctx context.Context, id int64) (_ domain.CatalogPerson, _ []domain.FilmCredit, operationErr error) {
-	operationLog := r.operations.Start(ctx, "postgres", "person_catalog.get", map[string]any{"person_id": id})
+	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonCatalogGet, map[string]any{
+		logger.FieldPersonID: id,
+	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
+
 	person, err := scanCatalogPerson(r.db.QueryRowContext(ctx, personQuery, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		operationLog.NotFound = true
 		return person, nil, domain.ErrPersonNotFound
 	}
+
 	if err != nil {
 		return person, nil, err
 	}
+
 	credits := []domain.FilmCredit{}
-	operationLog.Stage = "query"
+	operationLog.Stage = storage.StageQuery
+
 	rows, err := r.db.QueryContext(ctx, personFilmsQuery, id)
 	if err != nil {
 		return person, nil, err
 	}
-	defer rows.Close()
+	defer pgutil.CloseRows(rows, &operationErr)
+
 	for rows.Next() {
 		var credit domain.FilmCredit
 		if err = rows.Scan(&credit.FilmID, &credit.Role, &credit.Character); err != nil {
 			return person, nil, err
 		}
+
 		credits = append(credits, credit)
 	}
+
 	return person, credits, rows.Err()
 }

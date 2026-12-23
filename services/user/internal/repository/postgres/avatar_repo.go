@@ -14,6 +14,12 @@ import (
 )
 
 const (
+	opAvatarDeleteAvatar = "avatar.delete_avatar"
+	opAvatarGetAvatar    = "avatar.get_avatar"
+	opAvatarSaveAvatar   = "avatar.save_avatar"
+)
+
+const (
 	lockAvatarAccountQuery = `
 		SELECT id FROM account WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 	`
@@ -53,13 +59,20 @@ var _ repository.AvatarRepository = (*PostgresAvatarRepo)(nil)
 
 func NewPostgresAvatarRepo(db pgutil.DB, appLogger logger.Logger, bucket, endpoint string, observers ...storage.ExternalObserver) *PostgresAvatarRepo {
 	return &PostgresAvatarRepo{
-		db: db, bucket: bucket, endpoint: endpoint, operations: storage.NewOperationRecorder(appLogger, observers...),
+		db:         db,
+		bucket:     bucket,
+		endpoint:   endpoint,
+		operations: storage.NewOperationRecorder(appLogger, observers...),
 	}
 }
 
 func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file domain.AvatarFile) (operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "avatar.save_avatar", map[string]any{"user_id": userID})
-	operation.Stage = "begin"
+	operation := r.operations.Start(ctx, storage.BackendPostgres, opAvatarSaveAvatar, map[string]any{
+		logger.FieldUserID: userID,
+	})
+
+	operation.Stage = storage.StageBegin
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound)
 		operation.Finish(operationErr)
@@ -69,7 +82,7 @@ func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file 
 	if err != nil {
 		return fmt.Errorf("begin avatar transaction: %w", err)
 	}
-	defer tx.Rollback()
+	defer pgutil.Rollback(tx, &operationErr)
 
 	var accountID int64
 
@@ -115,8 +128,12 @@ func (r *PostgresAvatarRepo) SaveAvatar(ctx context.Context, userID int64, file 
 }
 
 func (r *PostgresAvatarRepo) GetAvatar(ctx context.Context, userID int64) (_ *domain.AvatarFile, operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "avatar.get_avatar", map[string]any{"user_id": userID})
-	operation.Stage = "query"
+	operation := r.operations.Start(ctx, storage.BackendPostgres, opAvatarGetAvatar, map[string]any{
+		logger.FieldUserID: userID,
+	})
+
+	operation.Stage = storage.StageQuery
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound) || errors.Is(operationErr, domain.ErrAvatarNotFound)
 		operation.Finish(operationErr)
@@ -147,8 +164,12 @@ func (r *PostgresAvatarRepo) GetAvatar(ctx context.Context, userID int64) (_ *do
 }
 
 func (r *PostgresAvatarRepo) DeleteAvatar(ctx context.Context, userID int64) (operationErr error) {
-	operation := r.operations.Start(ctx, "postgres", "avatar.delete_avatar", map[string]any{"user_id": userID})
-	operation.Stage = "query"
+	operation := r.operations.Start(ctx, storage.BackendPostgres, opAvatarDeleteAvatar, map[string]any{
+		logger.FieldUserID: userID,
+	})
+
+	operation.Stage = storage.StageQuery
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound)
 		operation.Finish(operationErr)

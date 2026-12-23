@@ -39,6 +39,7 @@ type catalogStub struct {
 func (s *catalogStub) check(method string, valid bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
 	s.calls = append(s.calls, method)
 
 	if !valid {
@@ -230,7 +231,7 @@ func (s *catalogStub) DeletePoster(_ context.Context, film domain.FilmID) error 
 func testClient(t *testing.T, stub *catalogStub) pb.CatalogServiceClient {
 	t.Helper()
 
-	handler := cataloggrpc.NewCatalogHandler(stub, stub, stub, stub, stub, stub)
+	handler := cataloggrpc.NewCatalogHandler(stub, stub, stub, stub, stub, stub, nil)
 	server, err := cataloggrpc.NewServer(handler, 5<<20)
 	require.NoError(t, err)
 
@@ -577,7 +578,7 @@ func TestCatalogRPCs(t *testing.T) {
 }
 
 func TestNilRequests(t *testing.T) {
-	handler := cataloggrpc.NewCatalogHandler(nil, nil, nil, nil, nil, nil)
+	handler := cataloggrpc.NewCatalogHandler(nil, nil, nil, nil, nil, nil, nil)
 
 	cases := []struct {
 		name string
@@ -818,7 +819,7 @@ func TestPreferenceUpdates(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &catalogStub{}
-			handler := cataloggrpc.NewCatalogHandler(stub, stub, stub, stub, stub, stub)
+			handler := cataloggrpc.NewCatalogHandler(stub, stub, stub, stub, stub, stub, nil)
 			_, err := handler.SavePreference(t.Context(), tc.request)
 			require.Equal(t, tc.code, status.Code(err))
 

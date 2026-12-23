@@ -86,7 +86,7 @@ func TestParsePagination(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &conversionFilms{}
-			handler := cataloggrpc.NewCatalogHandler(stub, nil, nil, nil, nil, nil)
+			handler := cataloggrpc.NewCatalogHandler(stub, nil, nil, nil, nil, nil, nil)
 			_, err := handler.ListFilms(t.Context(), &pb.ListFilmsRequest{
 				Pagination: tc.input,
 			})
@@ -185,7 +185,7 @@ func TestParseFilmInput(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &conversionFilms{}
-			handler := cataloggrpc.NewCatalogHandler(stub, nil, nil, nil, nil, nil)
+			handler := cataloggrpc.NewCatalogHandler(stub, nil, nil, nil, nil, nil, nil)
 			_, err := handler.CreateFilm(t.Context(), &pb.CreateFilmRequest{
 				Film: tc.input,
 			})

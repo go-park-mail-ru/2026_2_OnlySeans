@@ -100,7 +100,6 @@ func (c *authClient) Logout(ctx context.Context, sessionID string) error {
 	_, err := c.client.Logout(ctx, &pbAuth.LogoutRequest{
 		SessionId: sessionID,
 	})
-
 	if err != nil {
 		switch status.Code(err) {
 		case codes.NotFound, codes.Unauthenticated, codes.InvalidArgument:
@@ -122,7 +121,7 @@ func (c *authClient) CheckSession(ctx context.Context, sessionId string) (Sessio
 		case codes.NotFound, codes.Unauthenticated, codes.InvalidArgument:
 			return SessionInfo{}, ErrSessionNotFound
 		default:
-			return SessionInfo{}, ErrInternal
+			return SessionInfo{}, fmt.Errorf("%w: %w", ErrInternal, err)
 		}
 	}
 

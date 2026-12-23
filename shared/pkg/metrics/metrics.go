@@ -11,12 +11,13 @@ import (
 )
 
 type Metrics struct {
-	registry         *prometheus.Registry
-	requestsTotal    *prometheus.CounterVec
-	requestsDuration *prometheus.HistogramVec
-	externalDuration *prometheus.HistogramVec
-	externalTotal    *prometheus.CounterVec
-	businessTotal    *prometheus.CounterVec
+	registry           *prometheus.Registry
+	requestsTotal      *prometheus.CounterVec
+	requestsDuration   *prometheus.HistogramVec
+	externalDuration   *prometheus.HistogramVec
+	externalTotal      *prometheus.CounterVec
+	businessTotal      *prometheus.CounterVec
+	pushPendingRetries prometheus.Gauge
 }
 
 func New() *Metrics {
@@ -74,7 +75,11 @@ func New() *Metrics {
 		[]string{"operation", "outcome"},
 	)
 
-	m.registry.MustRegister(m.externalDuration, m.externalTotal, m.businessTotal)
+	m.pushPendingRetries = prometheus.NewGauge(prometheus.GaugeOpts{
+		Name: "release_push_pending_retries",
+		Help: "Push jobs awaiting another delivery attempt.",
+	})
+	m.registry.MustRegister(m.externalDuration, m.externalTotal, m.businessTotal, m.pushPendingRetries)
 
 	return m
 }
@@ -120,4 +125,12 @@ func (m *Metrics) RecordBusinessOutcome(operation string, success bool) {
 	}
 
 	m.businessTotal.WithLabelValues(operation, outcome).Inc()
+}
+
+func (m *Metrics) SetPushPendingRetries(count int64) {
+	m.pushPendingRetries.Set(float64(count))
+}
+
+func (m *Metrics) RecordPushSubscriptionDeleted() {
+	m.RecordBusinessOutcome("catalog.pushSubscriptionDeleted", true)
 }

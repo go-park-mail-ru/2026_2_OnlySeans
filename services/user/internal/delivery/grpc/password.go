@@ -4,16 +4,18 @@ import (
 	"context"
 	"errors"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
 func (h *UserHandler) ChangePassword(ctx context.Context, req *pb.ChangePasswordRequest) (*pb.ChangePasswordResponse, error) {
 	if req.GetUserId() <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
+
 	err := h.users.ChangePassword(ctx, req.GetUserId(), req.GetCurrentPassword(), req.GetNewPassword())
 	switch {
 	case errors.Is(err, domain.ErrWrongPassword):
@@ -27,5 +29,6 @@ func (h *UserHandler) ChangePassword(ctx context.Context, req *pb.ChangePassword
 	case err != nil:
 		return nil, status.Error(codes.Internal, "could not change password")
 	}
+
 	return &pb.ChangePasswordResponse{}, nil
 }

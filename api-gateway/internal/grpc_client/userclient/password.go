@@ -10,5 +10,6 @@ func (c *userClient) ChangePassword(ctx context.Context, userID int64, current, 
 	_, err := c.client.ChangePassword(ctx, &pb.ChangePasswordRequest{
 		UserId: userID, CurrentPassword: current, NewPassword: next,
 	})
+
 	return err
 }

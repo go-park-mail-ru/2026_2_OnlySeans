@@ -123,7 +123,94 @@ func (v *userResponse) UnmarshalJSON(data []byte) error {
 func (v *userResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth(l, v)
 }
-func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(in *jlexer.Lexer, out *registerRequest) {
+func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(in *jlexer.Lexer, out *registrationRequiresLoginResponse) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "user_id":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.UserID = int64(in.Int64())
+			}
+		case "login_required":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.LoginRequired = bool(in.Bool())
+			}
+		case "message":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Message = string(in.String())
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(out *jwriter.Writer, in registrationRequiresLoginResponse) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"user_id\":"
+		out.RawString(prefix[1:])
+		out.Int64(int64(in.UserID))
+	}
+	{
+		const prefix string = ",\"login_required\":"
+		out.RawString(prefix)
+		out.Bool(bool(in.LoginRequired))
+	}
+	{
+		const prefix string = ",\"message\":"
+		out.RawString(prefix)
+		out.String(string(in.Message))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v registrationRequiresLoginResponse) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v registrationRequiresLoginResponse) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *registrationRequiresLoginResponse) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *registrationRequiresLoginResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(l, v)
+}
+func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(in *jlexer.Lexer, out *registerRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -165,7 +252,7 @@ func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		in.Consumed()
 	}
 }
-func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(out *jwriter.Writer, in registerRequest) {
+func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(out *jwriter.Writer, in registerRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -190,27 +277,27 @@ func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 // MarshalJSON supports json.Marshaler interface
 func (v registerRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(&w, v)
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v registerRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(w, v)
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *registerRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(&r, v)
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *registerRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth1(l, v)
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(l, v)
 }
-func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(in *jlexer.Lexer, out *loginRequest) {
+func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(in *jlexer.Lexer, out *loginRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -246,7 +333,7 @@ func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		in.Consumed()
 	}
 }
-func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(out *jwriter.Writer, in loginRequest) {
+func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(out *jwriter.Writer, in loginRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -266,27 +353,27 @@ func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 // MarshalJSON supports json.Marshaler interface
 func (v loginRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(&w, v)
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v loginRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(w, v)
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *loginRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(&r, v)
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *loginRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth2(l, v)
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(l, v)
 }
-func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(in *jlexer.Lexer, out *authResponse) {
+func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth4(in *jlexer.Lexer, out *authResponse) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -316,7 +403,7 @@ func easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 		in.Consumed()
 	}
 }
-func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(out *jwriter.Writer, in authResponse) {
+func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth4(out *jwriter.Writer, in authResponse) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -331,23 +418,23 @@ func easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternal
 // MarshalJSON supports json.Marshaler interface
 func (v authResponse) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(&w, v)
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth4(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v authResponse) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(w, v)
+	easyjson56de76c1EncodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth4(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *authResponse) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(&r, v)
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth4(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *authResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth3(l, v)
+	easyjson56de76c1DecodeGithubComGoParkMailRu20262OnlySeansApiGatewayInternalDeliveryHttpAuth4(l, v)
 }

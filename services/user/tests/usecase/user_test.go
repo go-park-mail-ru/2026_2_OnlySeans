@@ -147,11 +147,14 @@ func TestCreateUser(t *testing.T) {
 			repo := userRepoStub{
 				create: func(_ context.Context, user domain.User) (int64, error) {
 					calls++
+
 					require.Equal(t, "stored hash", user.PasswordHash)
+
 					if tt.wantErr == nil {
 						require.Equal(t, "Mixed@example.test", user.Email)
 						require.Equal(t, "Anna", user.Username)
 					}
+
 					return 7, tt.repoErr
 				},
 			}
@@ -248,7 +251,9 @@ func TestAvatarUploadLifecycle(t *testing.T) {
 			users := userRepoStub{
 				get: func(_ context.Context, id int64) (domain.User, error) {
 					calls = append(calls, "user")
+
 					require.EqualValues(t, 7, id)
+
 					return domain.User{}, tt.getErr
 				},
 			}
@@ -256,23 +261,29 @@ func TestAvatarUploadLifecycle(t *testing.T) {
 				upload: func(_ context.Context, key, mime string, data []byte) error {
 					calls = append(calls, "upload")
 					uploadedKey = key
+
 					require.Equal(t, "image/png", mime)
 					require.Equal(t, tt.data, data)
+
 					return tt.uploadErr
 				},
 				delete: func(_ context.Context, key string) error {
 					calls = append(calls, "delete")
+
 					require.Equal(t, uploadedKey, key)
+
 					return tt.cleanupErr
 				},
 			}
 			avatars := avatarRepoStub{
 				save: func(_ context.Context, id int64, file domain.AvatarFile) error {
 					calls = append(calls, "save")
+
 					require.EqualValues(t, 7, id)
 					require.Equal(t, uploadedKey, file.Filename)
 					require.Equal(t, "image/png", file.ContentType)
 					require.EqualValues(t, len(tt.data), file.Size)
+
 					return tt.saveErr
 				},
 			}

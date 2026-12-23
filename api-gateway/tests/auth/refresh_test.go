@@ -117,7 +117,7 @@ func TestRefreshHTTPRouteRemoved(t *testing.T) {
 
 	for _, method := range []string{http.MethodGet, http.MethodPost} {
 		result := httptest.NewRecorder()
-		routes.ServeHTTP(result, httptest.NewRequest(method, "/api/refresh", nil))
+		routes.ServeHTTP(result, httptest.NewRequest(method, "/refresh", nil))
 		require.Equal(t, http.StatusNotFound, result.Code)
 		require.Empty(t, result.Header().Get("Set-Cookie"))
 	}

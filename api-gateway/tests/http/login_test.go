@@ -126,7 +126,7 @@ func TestGatewayLoginErrors(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 
-			request := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/login", strings.NewReader(`{"email":"`+tt.email+`","password":"`+tt.password+`"}`))
+			request := httptest.NewRequestWithContext(ctx, http.MethodPost, "/login", strings.NewReader(`{"email":"`+tt.email+`","password":"`+tt.password+`"}`))
 			request.AddCookie(&http.Cookie{Name: "browser_id", Value: "12345678-1234-4234-8234-123456789abc"})
 			request.Header.Set("Content-Type", "application/json")
 			request.Header.Set("Origin", "http://localhost:8000")

@@ -170,6 +170,7 @@ func (w *Worker) Run(ctx context.Context, log logger.Logger) {
 				break
 			}
 		}
+
 		select {
 		case <-ctx.Done():
 			return

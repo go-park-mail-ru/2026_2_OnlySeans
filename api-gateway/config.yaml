@@ -5,6 +5,8 @@ http:
   addr: "127.0.0.1:8080"
   allowed_origins:
     - "http://localhost:8000"
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
   cookie_secure: false
   max_poster_size: 5242880
 
