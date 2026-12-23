@@ -31,7 +31,9 @@ func TestRegisterThenRepeatThenLogin(t *testing.T) {
 			if created {
 				return 0, userclient.ErrUserExists
 			}
+
 			created = true
+
 			return 8, nil
 		},
 		get: func(context.Context, int64) (*userpb.User, error) {
@@ -45,7 +47,9 @@ func TestRegisterThenRepeatThenLogin(t *testing.T) {
 		},
 		login: func(context.Context, string, string) (*authpb.Session, error) {
 			require.True(t, created)
+
 			sessions["new"] = true
+
 			return session, nil
 		},
 		logout: func(_ context.Context, id string) error {

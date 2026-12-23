@@ -56,6 +56,7 @@ func (r *ReleaseRepo) ActiveNotifications(ctx context.Context, user int64, limit
 	if err != nil {
 		return nil, 0, err
 	}
+
 	defer func() { _ = tx.Rollback() }()
 
 	var total int64

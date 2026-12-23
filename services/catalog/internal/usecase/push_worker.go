@@ -50,6 +50,7 @@ func NewPushWorker(repo PushJobRepository, sender PushSender, appLogger logger.L
 
 func (w *PushWorker) ProcessOne(ctx context.Context) (bool, error) {
 	w.appLogger.DebugContext(ctx, "push queue poll started", nil)
+
 	job, found, err := w.repo.ClaimPushJob(ctx, w.now())
 	if err != nil || !found {
 		return false, err
@@ -86,10 +87,12 @@ func (w *PushWorker) ProcessOne(ctx context.Context) (bool, error) {
 	cancel()
 
 	now = w.now()
+
 	delivered := sendErr == nil && status >= 200 && status < 300
 	if sendErr != nil {
 		w.appLogger.ErrorContext(ctx, "push transport failed", map[string]any{"job_id": job.ID, "attempt": job.Attempts})
 	}
+
 	invalid := sendErr == nil && (status == 404 || status == 410)
 	retry := sendErr != nil || status == 429 || status == 408 || status >= 500
 	terminal := !delivered && (!retry || job.Attempts >= domain.MaxPushAttempts)

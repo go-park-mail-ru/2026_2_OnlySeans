@@ -250,6 +250,7 @@ func TestPostgresService_ListGenres(t *testing.T) {
 	drama, crime := dramaGenre, crimeGenre
 	drama.Movies, drama.Series, drama.Years = 2, 1, []int32{2023, 2018}
 	crime.Years = []int32{}
+
 	mock.ExpectQuery(`FROM genre g LEFT JOIN film_genre.*GROUP BY g.id ORDER BY g.name`).
 		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "slug", "movies", "series", "years"}).
 			AddRow(dramaGenre.ID, dramaGenre.Name, dramaGenre.Slug, 2, 1, "[2023,2018]").

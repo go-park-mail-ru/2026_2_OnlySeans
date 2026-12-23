@@ -28,6 +28,7 @@ func NewSetProfilePrivacyUseCase(repo repository.PrivacyRepository, appLogger lo
 
 func (u *setProfilePrivacyUseCase) SetProfilePrivacy(ctx context.Context, viewer int64, private bool) (err error) {
 	done := traceProfile(ctx, u.appLogger, "profile.privacy", map[string]any{"viewer_id": viewer, "is_private": private})
+
 	defer func() { done(err) }()
 	defer func() { u.metrics.RecordBusinessOutcome("user.setProfilePrivacy", err == nil) }()
 

@@ -140,6 +140,7 @@ func TestReleaseWorkerStopsAfterCancellation(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
+
 	repo.EXPECT().DeliverReminders(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, now time.Time) (int64, error) {
 		require.WithinDuration(t, time.Now(), now, time.Second)
 		cancel()

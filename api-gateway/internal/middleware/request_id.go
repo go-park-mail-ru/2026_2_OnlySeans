@@ -23,5 +23,6 @@ func requestWithID(w http.ResponseWriter, r *http.Request) *http.Request {
 	}
 
 	w.Header().Set("X-Request-ID", id)
+
 	return r
 }

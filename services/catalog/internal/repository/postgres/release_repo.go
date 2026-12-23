@@ -445,6 +445,7 @@ func (r *ReleaseRepo) deliverReminder(ctx context.Context, candidate domain.Rele
 	if err != nil {
 		return false, err
 	}
+
 	defer func() { _ = tx.Rollback() }()
 
 	current, selectedDay, ready, err := r.prepareReminder(ctx, tx, candidate, now)
@@ -580,6 +581,7 @@ func (r *ReleaseRepo) refreshReminderSubscription(ctx context.Context, tx *sql.T
 	if err != nil {
 		return candidate, false, err
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	candidate.RemindBeforeDays = make([]int, 0)

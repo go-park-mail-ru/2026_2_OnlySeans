@@ -96,11 +96,13 @@ func (h *CatalogHandler) GetPersonCatalog(w http.ResponseWriter, r *http.Request
 		film, ok := cache[credit.GetFilmId()]
 		if !ok {
 			var err error
+
 			film, err = h.films.GetFilmJSON(r.Context(), credit.GetFilmId())
 			if err != nil {
 				writePersonError(r.Context(), w, err, h.appLogger)
 				return
 			}
+
 			cache[credit.GetFilmId()] = film
 		}
 

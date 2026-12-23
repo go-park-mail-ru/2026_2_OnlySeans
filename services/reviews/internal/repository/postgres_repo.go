@@ -123,6 +123,7 @@ func (r *PostgresReviewRepo) GetByID(ctx context.Context, id domain.ReviewID) (_
 	operationLog := storage.StartOperation(ctx, r.appLogger, storage.BackendPostgres, opReviewGetByID, map[string]any{
 		logger.FieldReviewID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageQuery
@@ -143,6 +144,7 @@ func (r *PostgresReviewRepo) Update(ctx context.Context, id domain.ReviewID, cha
 	operationLog := storage.StartOperation(ctx, r.appLogger, storage.BackendPostgres, opReviewUpdate, map[string]any{
 		logger.FieldReviewID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageBegin
@@ -192,6 +194,7 @@ func (r *PostgresReviewRepo) Delete(ctx context.Context, id domain.ReviewID, del
 	operationLog := storage.StartOperation(ctx, r.appLogger, storage.BackendPostgres, opReviewDelete, map[string]any{
 		logger.FieldReviewID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageQuery
@@ -218,6 +221,7 @@ func (r *PostgresReviewRepo) Create(ctx context.Context, authorID domain.UserID,
 		logger.FieldUserID: authorID,
 		logger.FieldFilmID: filmID,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageQuery
@@ -247,6 +251,7 @@ func (r *PostgresReviewRepo) ListByFilm(ctx context.Context, filmID domain.FilmI
 		logger.FieldLimit:  limit,
 		logger.FieldOffset: offset,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageBegin

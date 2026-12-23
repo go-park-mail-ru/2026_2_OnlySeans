@@ -30,5 +30,6 @@ type Config struct {
 func Load() *Config {
 	var cfg Config
 	config.MustLoad(&cfg)
+
 	return &cfg
 }

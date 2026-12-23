@@ -42,6 +42,7 @@ func NewClientWithPing(ctx context.Context, cfg config.RedisConfig) (rueidis.Cli
 	}
 
 	var success bool
+
 	defer func() {
 		if !success {
 			client.Close()

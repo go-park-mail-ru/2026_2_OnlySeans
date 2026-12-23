@@ -62,6 +62,7 @@ func TestAuthBusinessMetrics(t *testing.T) {
 	recorder.Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/metrics", nil))
 	require.Equal(t, http.StatusOK, response.Code)
 	lines := strings.Split(response.Body.String(), "\n")
+
 	for _, operation := range []string{"auth.login", "auth.issueSession", "auth.checkSession", "auth.logout"} {
 		for _, outcome := range []string{"success", "failure"} {
 			line := `business_operations_total{operation="` + operation + `",outcome="` + outcome + `"} 1`

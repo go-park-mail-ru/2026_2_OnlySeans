@@ -9,13 +9,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/repository"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/avatarurl"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/imageutil"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/utils"
-	"github.com/google/uuid"
 )
 
 type UserUseCase interface {
@@ -167,6 +168,7 @@ func (u *userUseCase) UpdateProfile(ctx context.Context, userID int64, name, ema
 		if errors.Is(err, domain.ErrUserNotFound) || errors.Is(err, domain.ErrEmailAlreadyExists) {
 			return domain.User{}, err
 		}
+
 		return domain.User{}, fmt.Errorf("failed to update user profile: %w", err)
 	}
 
@@ -182,6 +184,7 @@ func (u *userUseCase) GetAvatarURL(ctx context.Context, userID int64) (_ string,
 	if errors.Is(err, domain.ErrAvatarNotFound) {
 		return "", nil
 	}
+
 	if err != nil {
 		return "", err
 	}
@@ -189,6 +192,7 @@ func (u *userUseCase) GetAvatarURL(ctx context.Context, userID int64) (_ string,
 	if avatar.ExternalURL != "" {
 		return avatar.ExternalURL, nil
 	}
+
 	return u.getAvatarURL(ctx, avatar.Filename)
 }
 
@@ -218,7 +222,9 @@ func (u *userUseCase) getAvatarURL(ctx context.Context, key string) (string, err
 	if err != nil {
 		return "", err
 	}
+
 	path := url.URL{Path: "/static/" + key}
+
 	return path.String(), nil
 }
 
@@ -242,10 +248,12 @@ func (u *userUseCase) UpdateAvatar(ctx context.Context, userID int64, imageData 
 	}
 
 	contentType := "image/" + format
+
 	extension := ".png"
 	if format == "jpeg" {
 		extension = ".jpg"
 	}
+
 	filename := strings.ReplaceAll(uuid.NewString(), "-", "") + extension
 
 	if err := u.fileStorage.UploadFile(ctx, filename, contentType, imageData); err != nil {
@@ -262,6 +270,7 @@ func (u *userUseCase) UpdateAvatar(ctx context.Context, userID int64, imageData 
 		if errors.Is(err, domain.ErrCommitUnknown) {
 			return "", saveErr
 		}
+
 		return "", errors.Join(saveErr, u.deleteAvatarFile(ctx, filename))
 	}
 
@@ -276,6 +285,7 @@ func (u *userUseCase) DeleteAvatar(ctx context.Context, userID int64) (operation
 	if err := u.avatarRepo.DeleteAvatar(ctx, userID); err != nil {
 		return fmt.Errorf("detach avatar: %w", err)
 	}
+
 	return nil
 }
 
@@ -286,5 +296,6 @@ func (u *userUseCase) deleteAvatarFile(ctx context.Context, filename string) err
 	if err := u.fileStorage.DeleteFile(cleanupCtx, filename); err != nil {
 		return fmt.Errorf("delete avatar object: %w", err)
 	}
+
 	return nil
 }

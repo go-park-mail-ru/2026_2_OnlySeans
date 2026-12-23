@@ -38,9 +38,11 @@ func ValidateAvatar(data []byte) (string, error) {
 	if err != nil || (format != "jpeg" && format != "png") || cfg.Width <= 0 || cfg.Height <= 0 {
 		return "", ErrInvalidImage
 	}
+
 	if cfg.Width > maxAvatarDimension || cfg.Height > maxAvatarDimension {
 		return "", ErrImageTooLarge
 	}
+
 	if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
 		return "", ErrInvalidImage
 	}

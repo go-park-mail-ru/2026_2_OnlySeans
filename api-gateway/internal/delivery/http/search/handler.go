@@ -96,19 +96,23 @@ func (h *Handler) SearchFilms(w http.ResponseWriter, r *http.Request, params ope
 		yearFrom:  params.YearFrom, yearTo: params.YearTo, releaseFrom: params.ReleaseFrom, releaseTo: params.ReleaseTo,
 		ratingFrom: params.RatingFrom, ratingTo: params.RatingTo, age: params.AgeRating,
 	})
+
 	if r.URL.Path == router.MyFilmsPath {
 		w.Header().Set("Cache-Control", "private, no-store")
+
 		account, ok := middleware.UserIDFromContext(r.Context())
 		if !ok || account <= 0 {
 			httpresponse.WriteErrorContext(r.Context(), w, http.StatusUnauthorized, "unauthorized", h.appLogger)
 			return
 		}
+
 		criteria.Library, err = libraryFilter(r.URL.Query(), account)
 		if err != nil {
 			h.badRequest(w, r, err.Error())
 			return
 		}
 	}
+
 	roles := roleFilter(params.RoleInclude, params.RoleExclude, params.RoleMode)
 
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
@@ -131,6 +135,7 @@ func (h *Handler) SearchFilms(w http.ResponseWriter, r *http.Request, params ope
 		if strings.TrimSpace(params.Q) == "" {
 			return nil
 		}
+
 		count, err := h.persons.CountPersons(ctx, &persons.CountPersonsRequest{Query: params.Q, Roles: roles})
 		people = count
 

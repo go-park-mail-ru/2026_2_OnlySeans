@@ -62,7 +62,9 @@ func TestCreateReviewUsesAuthenticatedUser(t *testing.T) {
 
 func testLogger(t *testing.T) logger.Logger {
 	t.Helper()
+
 	appLogger, err := logger.NewLogger(&strings.Builder{}, logger.LogLevelDebug, "json")
 	require.NoError(t, err)
+
 	return appLogger
 }

@@ -25,6 +25,7 @@ func NewPersonSearchRepo(db *sql.DB, appLogger logger.Logger) *PersonSearchRepo 
 
 func (r *PersonSearchRepo) SearchPersons(ctx context.Context, input usecase.SearchPersonsInput) (_ usecase.SearchPersonsOutput, operationErr error) {
 	operation := storage.StartOperation(ctx, r.appLogger, "postgres", "person_catalog.search_filtered", nil)
+
 	defer func() { operation.Finish(operationErr) }()
 
 	args := append(personSearchArgs(input.Criteria), input.Limit, input.Offset, input.IncludeWorksCount)
@@ -34,6 +35,7 @@ func (r *PersonSearchRepo) SearchPersons(ctx context.Context, input usecase.Sear
 	if err != nil {
 		return usecase.SearchPersonsOutput{}, fmt.Errorf("query person search page: %w", err)
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	output := usecase.SearchPersonsOutput{Persons: make([]usecase.PersonSuggestion, 0)}
@@ -75,6 +77,7 @@ func (r *PersonSearchRepo) SearchPersons(ctx context.Context, input usecase.Sear
 
 func (r *PersonSearchRepo) CountPersons(ctx context.Context, criteria usecase.PersonSearchCriteria) (_ int64, operationErr error) {
 	operation := storage.StartOperation(ctx, r.appLogger, "postgres", "person_catalog.count_matches", nil)
+
 	defer func() { operation.Finish(operationErr) }()
 
 	var total int64

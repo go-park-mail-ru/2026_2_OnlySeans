@@ -30,6 +30,7 @@ func TestReconnectHistory(t *testing.T) {
 	cfg.RuntimeParams["search_path"] = schema
 
 	db := stdlib.OpenDB(*cfg)
+
 	defer func() { require.NoError(t, db.Close()) }()
 
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
@@ -38,6 +39,7 @@ func TestReconnectHistory(t *testing.T) {
 	_, err = db.ExecContext(ctx, "CREATE SCHEMA "+schema)
 
 	require.NoError(t, err)
+
 	defer func() { _, err := db.Exec("DROP SCHEMA " + schema + " CASCADE"); require.NoError(t, err) }()
 
 	_, err = db.ExecContext(ctx, `

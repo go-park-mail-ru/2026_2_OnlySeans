@@ -11,5 +11,6 @@ func DiscardLogger() logger.Logger {
 	if err != nil {
 		panic(err)
 	}
+
 	return appLogger
 }

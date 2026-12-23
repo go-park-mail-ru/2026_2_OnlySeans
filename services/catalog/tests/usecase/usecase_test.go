@@ -201,6 +201,7 @@ func TestFilmPaginationPreservesTotalBeyondLastPage(t *testing.T) {
 					if limit != tc.limit || offset != tc.offset {
 						t.Fatalf("unexpected pagination: %d, %d", limit, offset)
 					}
+
 					return tc.films, tc.total, nil
 				},
 			}
@@ -247,9 +248,11 @@ func TestCreateFilmNormalizesAndValidatesBeforeWrite(t *testing.T) {
 			repo := filmStub{
 				create: func(_ context.Context, input domain.CreateFilmInput) (domain.FilmID, error) {
 					calls++
+
 					if input.Title != tc.wantTitle {
 						t.Fatalf("title = %q", input.Title)
 					}
+
 					return 7, nil
 				},
 			}
@@ -310,9 +313,11 @@ func TestCollectionKeepsMetadataForEmptyPage(t *testing.T) {
 					if tc.lookupErr != nil {
 						t.Fatal("page requested after failed lookup")
 					}
+
 					if id != 5 || limit != 20 || offset != 100 {
 						t.Fatalf("unexpected collection page: %d, %d, %d", id, limit, offset)
 					}
+
 					return []domain.Film{}, 3, tc.pageErr
 				},
 			}
@@ -710,20 +715,25 @@ func TestPosterUploadCleanup(t *testing.T) {
 			storage := storageStub{
 				upload: func(_ context.Context, filename, contentType string, body io.ReadSeeker) error {
 					key = filename
+
 					actual, err := io.ReadAll(body)
 					if err != nil || !bytes.Equal(actual, data) || contentType != "image/png" || !strings.HasSuffix(filename, ".png") {
 						t.Fatalf("unexpected upload: %s, %s, %v", filename, contentType, err)
 					}
+
 					return nil
 				},
 				delete: func(cleanupCtx context.Context, filename string) error {
 					deleted = true
+
 					if cleanupCtx.Err() != nil || filename != key {
 						t.Fatalf("invalid cleanup: %s, %v", filename, cleanupCtx.Err())
 					}
+
 					if _, ok := cleanupCtx.Deadline(); !ok {
 						t.Fatal("cleanup has no deadline")
 					}
+
 					return tc.cleanupErr
 				},
 			}
@@ -732,7 +742,9 @@ func TestPosterUploadCleanup(t *testing.T) {
 					if filmID != 2 || userID != 1 || file.Filename != key || file.Size != int64(len(data)) {
 						t.Fatalf("unexpected metadata: %+v", file)
 					}
+
 					cancel()
+
 					return tc.saveErr
 				},
 			}

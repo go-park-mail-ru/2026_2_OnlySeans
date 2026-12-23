@@ -5,29 +5,34 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/posterurl"
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/posterurl"
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
 func (h *UserHandler) GetProfile(ctx context.Context, req *pb.GetProfileRequest) (*pb.GetProfileResponse, error) {
 	if req.GetUserId() <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
+
 	profile, err := h.profiles.GetProfile(ctx, req.GetUserId())
 	if errors.Is(err, domain.ErrUserNotFound) {
 		return nil, status.Error(codes.NotFound, "user not found")
 	}
+
 	if err != nil {
 		return nil, status.Error(codes.Internal, "could not get profile")
 	}
+
 	var latest *pb.ProfileReview
 	if r := profile.LatestReview; r.FilmID != 0 {
 		latest = &pb.ProfileReview{FilmId: r.FilmID, FilmTitle: r.FilmTitle, Title: r.Title, Content: r.Content, Score: r.Score}
 	}
+
 	return &pb.GetProfileResponse{LatestReview: latest,
 		User:      toProtoUser(profile.User),
 		CreatedAt: timestamppb.New(profile.User.CreatedAt),
@@ -41,6 +46,7 @@ func (h *UserHandler) UpdateProfile(ctx context.Context, req *pb.UpdateProfileRe
 	if req.GetUserId() <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
+
 	if req.Username == nil && req.Email == nil {
 		return nil, status.Error(codes.InvalidArgument, "email or username is required")
 	}
@@ -60,6 +66,7 @@ func (h *UserHandler) UpdateProfile(ctx context.Context, req *pb.UpdateProfileRe
 	case err != nil:
 		return nil, status.Error(codes.Internal, "could not update profile")
 	}
+
 	return &pb.UpdateProfileResponse{User: toProtoUser(user)}, nil
 }
 
@@ -94,5 +101,6 @@ func toProtoProfileFilms(films []domain.ProfileFilm) []*pb.ProfileFilm {
 			Score:    film.Score,
 		}
 	}
+
 	return result
 }

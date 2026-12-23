@@ -200,12 +200,14 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 	if handlers.Metrics != nil {
 		r.Handle("/metrics", handlers.Metrics).Methods(http.MethodGet)
 	}
+
 	r.Use(middleware.CaptureMetricsRoute)
 
 	authRoutes := mux.NewRouter()
 	if h := handlers.Discussions; h != nil {
 		authRoutes.HandleFunc(threadsPath+"/ws", h.Socket(authMiddleware.SocketUserID, allowedOrigins)).Methods(http.MethodGet)
 	}
+
 	authRoutes.HandleFunc("/register", authHandler.Register).Methods(http.MethodPost)
 	authRoutes.HandleFunc("/login", authHandler.Login).Methods(http.MethodPost)
 	authRoutes.HandleFunc("/logout", authMiddleware.AuthenticateWithoutRefresh(authHandler.Logout)).Methods(http.MethodPost)
@@ -219,9 +221,11 @@ func NewRouter(handlers Handlers, authMiddleware *middleware.AuthMiddleware, all
 
 	handler = middleware.WithSecurityHeaders(handler)
 	handler = middleware.WithRecover(handler, appLogger)
+
 	handler = middleware.WithLogging(handler, appLogger)
 	if handlers.MetricsObserver != nil {
 		handler = middleware.WithMetrics(handler, handlers.MetricsObserver)
 	}
+
 	return middleware.WithRequestID(handler), nil
 }

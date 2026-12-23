@@ -17,5 +17,6 @@ type Config struct {
 func Load() *Config {
 	var cfg Config
 	sharedconfig.MustLoad(&cfg)
+
 	return &cfg
 }

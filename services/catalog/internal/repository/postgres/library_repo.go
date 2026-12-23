@@ -75,6 +75,7 @@ func (r *LibraryRepo) Get(ctx context.Context, user domain.UserID) (_ domain.Lib
 	operationLog := r.operations.Start(ctx, "postgres", "library.get", map[string]any{
 		"user_id": user,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	data := domain.Library{
@@ -119,6 +120,7 @@ func (r *LibraryRepo) SetSaved(ctx context.Context, user domain.UserID, list dom
 		"film_id": film,
 		"saved":   saved,
 	})
+
 	defer func() { operationLog.Finish(err) }()
 
 	defer func() {

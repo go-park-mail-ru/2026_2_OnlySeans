@@ -18,7 +18,7 @@ jobs:
       - name: Run tests
         run: make test
       - name: Run linter
-        if: github.ref_name == 'main'
+        if: github.ref_name == 'dev'
         uses: golangci/golangci-lint-action@v8
         with:
           version: v2.9.0

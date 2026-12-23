@@ -56,8 +56,8 @@ func (h *Handler) ListReviews(ctx context.Context, req *reviewspb.ListReviewsReq
 	}
 
 	input := reviewsusecase.NewListReviewsInput(domain.FilmID(filmID), int(limit), int(offset))
-	output, err := h.operations.List(ctx, input)
 
+	output, err := h.operations.List(ctx, input)
 	if err != nil {
 		return nil, rpcError(err)
 	}
@@ -81,8 +81,8 @@ func (h *Handler) CreateReview(ctx context.Context, req *reviewspb.CreateReviewR
 	}
 
 	input := reviewsusecase.NewCreateReviewInput(domain.UserID(req.GetUserId()), domain.FilmID(req.GetFilmId()), fromProtoReviewData(req.GetReview()))
-	result, err := h.operations.Create(ctx, input)
 
+	result, err := h.operations.Create(ctx, input)
 	if err != nil {
 		return nil, rpcError(err)
 	}
@@ -106,8 +106,8 @@ func (h *Handler) UpdateReview(ctx context.Context, req *reviewspb.UpdateReviewR
 	}
 
 	input := reviewsusecase.NewUpdateReviewInput(domain.UserID(req.GetUserId()), domain.ReviewID(req.GetReviewId()), fromProtoReviewData(req.GetReview()), int(version))
-	result, err := h.operations.Update(ctx, input)
 
+	result, err := h.operations.Update(ctx, input)
 	if err != nil {
 		return nil, rpcError(err)
 	}

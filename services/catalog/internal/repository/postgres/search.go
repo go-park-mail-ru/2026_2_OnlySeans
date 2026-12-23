@@ -26,6 +26,7 @@ func NewFilmSearchRepo(db *sql.DB, appLogger logger.Logger) *FilmSearchRepo {
 
 func (r *FilmSearchRepo) SearchFilms(ctx context.Context, input usecase.SearchFilmsInput) (_ usecase.SearchFilmsOutput, operationErr error) {
 	operation := storage.StartOperation(ctx, r.appLogger, "postgres", "film.search_filtered", nil)
+
 	defer func() { operation.Finish(operationErr) }()
 
 	return r.searchPage(ctx, input, true)
@@ -33,6 +34,7 @@ func (r *FilmSearchRepo) SearchFilms(ctx context.Context, input usecase.SearchFi
 
 func (r *FilmSearchRepo) SuggestFilms(ctx context.Context, input usecase.SuggestFilmsInput) (_ usecase.SuggestFilmsOutput, operationErr error) {
 	operation := storage.StartOperation(ctx, r.appLogger, "postgres", "film.suggest", nil)
+
 	defer func() { operation.Finish(operationErr) }()
 
 	page, err := r.searchPage(ctx, usecase.SearchFilmsInput{
@@ -53,6 +55,7 @@ func (r *FilmSearchRepo) SuggestFilms(ctx context.Context, input usecase.Suggest
 
 func (r *FilmSearchRepo) CountFilms(ctx context.Context, criteria usecase.FilmSearchCriteria) (_ usecase.FilmSearchCounts, operationErr error) {
 	operation := storage.StartOperation(ctx, r.appLogger, "postgres", "film.count_matches", nil)
+
 	defer func() { operation.Finish(operationErr) }()
 
 	var counts usecase.FilmSearchCounts
@@ -74,6 +77,7 @@ func (r *FilmSearchRepo) searchPage(ctx context.Context, input usecase.SearchFil
 	if err != nil {
 		return usecase.SearchFilmsOutput{}, fmt.Errorf("query film search page: %w", err)
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	output := usecase.SearchFilmsOutput{Films: make([]usecase.FilmSearchResult, 0)}

@@ -55,6 +55,7 @@ func createSession(t *testing.T, client rueidis.Client) (domain.Session, string)
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
+
 		require.NoError(t, client.Do(ctx, client.B().Del().Key(key).Build()).Error())
 	})
 
@@ -166,6 +167,7 @@ func TestRedisConcurrentRefresh(t *testing.T) {
 		wg.Go(func() {
 			result, err := sessions.Refresh(t.Context(), original.ID)
 			errors <- err
+
 			results <- result
 		})
 	}
@@ -222,6 +224,7 @@ func TestDailyRefreshUpdatesYesterdaySession(t *testing.T) {
 	t.Cleanup(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
+
 		require.NoError(t, store.Delete(ctx, session.ID))
 	})
 
@@ -234,11 +237,13 @@ func TestDailyRefreshUpdatesYesterdaySession(t *testing.T) {
 func TestOldSevenDaySessionObeysCurrentTTL(t *testing.T) {
 	client := testRedis(t)
 	store := redisrepo.NewRedisSessionStore(client, refreshTTL, nil)
+
 	original, key := createSession(t, client)
 	for _, age := range []time.Duration{time.Hour, 73 * time.Hour} {
 		original.LastRefreshedAt = time.Now().UTC().Add(-age).Truncate(time.Millisecond)
 		original.ExpiresAt = original.LastRefreshedAt.Add(7 * 24 * time.Hour)
 		require.NoError(t, store.Create(t.Context(), original))
+
 		session, err := store.Get(t.Context(), original.ID)
 		if age < refreshTTL {
 			require.NoError(t, err)
@@ -248,6 +253,7 @@ func TestOldSevenDaySessionObeysCurrentTTL(t *testing.T) {
 			_, err = store.Refresh(t.Context(), original.ID, time.Now().Add(refreshTTL))
 			require.ErrorIs(t, err, domain.ErrSessionNotFound)
 		}
+
 		require.NoError(t, client.Do(t.Context(), client.B().Del().Key(key).Build()).Error())
 	}
 }

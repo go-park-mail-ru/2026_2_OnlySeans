@@ -41,6 +41,7 @@ func run(ctx context.Context) error {
 	}
 
 	appMetrics := metrics.New()
+
 	closeMetrics, err := appMetrics.Listen(os.Getenv("METRICS_ADDR"))
 	if err != nil {
 		return err
@@ -76,8 +77,8 @@ func run(ctx context.Context) error {
 	pbauth.RegisterAuthServiceServer(server, authgrpc.NewAuthHandler(auth))
 
 	addr := net.JoinHostPort(cfg.GRPC.Host, cfg.GRPC.Port)
-	listener, err := net.Listen("tcp", addr)
 
+	listener, err := net.Listen("tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
