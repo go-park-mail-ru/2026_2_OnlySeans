@@ -9,8 +9,9 @@ import (
 	"net"
 	"time"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 )
 
 const UniqueViolation = "23505"
@@ -29,6 +30,7 @@ func NewOperationRecorder(appLogger logger.Logger, observers ...ExternalObserver
 	if len(observers) > 0 {
 		recorder.observer = observers[0]
 	}
+
 	return recorder
 }
 
@@ -54,10 +56,12 @@ func (r OperationRecorder) Start(ctx context.Context, backend, operation string,
 	maps.Copy(attrs, fields)
 	attrs["backend"] = backend
 	attrs["operation"] = operation
+
 	op := &Operation{Stage: "start", appLogger: appLogger, ctx: ctx, fields: attrs, started: time.Now(), observer: r.observer, backend: backend, name: operation}
 	if appLogger != nil {
 		appLogger.DebugContext(ctx, "database operation started", maps.Clone(attrs))
 	}
+
 	return op
 }
 
@@ -66,12 +70,14 @@ func (op *Operation) Finish(err error) {
 	if op.observer != nil {
 		op.observer.ObserveExternal(op.backend, op.name, op.outcome(err), duration)
 	}
+
 	if op.appLogger == nil {
 		return
 	}
 
 	fields := maps.Clone(op.fields)
 	fields["duration_ms"] = float64(duration.Microseconds()) / 1000
+
 	fields["stage"] = op.Stage
 	switch {
 	case op.NotFound:
@@ -86,6 +92,7 @@ func (op *Operation) Finish(err error) {
 		op.appLogger.WarnContext(op.ctx, "database operation rejected", fields)
 	default:
 		fields["outcome"] = "error"
+
 		var pgErr *pgconn.PgError
 		switch {
 		case errors.As(err, &pgErr):
@@ -97,12 +104,15 @@ func (op *Operation) Finish(err error) {
 			fields["error"] = context.DeadlineExceeded.Error()
 		default:
 			fields["error"] = "database operation failed"
+
 			cause := errors.Unwrap(err)
 			if cause == nil {
 				cause = err
 			}
+
 			fields["error_type"] = fmt.Sprintf("%T", cause)
 		}
+
 		op.appLogger.ErrorContext(op.ctx, "database operation failed", fields)
 	}
 }

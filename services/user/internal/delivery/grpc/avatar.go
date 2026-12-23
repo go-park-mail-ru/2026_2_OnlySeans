@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 
-	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
-	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/go-park-mail-ru/2026_2_OnlySeans/services/user/internal/domain"
+	pb "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
 )
 
 func (h *UserHandler) GetAvatarURL(ctx context.Context, req *pb.GetAvatarURLRequest) (*pb.GetAvatarURLResponse, error) {

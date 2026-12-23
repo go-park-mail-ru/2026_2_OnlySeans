@@ -36,6 +36,7 @@ func (u *ReleaseUseCase) RunReminders(ctx context.Context) {
 		if count > 0 {
 			u.appLogger.InfoContext(ctx, "release reminders delivered", map[string]any{"count": count})
 		}
+
 		select {
 		case <-ctx.Done():
 			return

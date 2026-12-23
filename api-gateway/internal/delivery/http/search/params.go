@@ -154,6 +154,7 @@ func pageParameters(limit, offset *int) (int64, int64, error) {
 
 func libraryFilter(query url.Values, account int64) (*catalog.FilmLibraryFilter, error) {
 	filter := &catalog.FilmLibraryFilter{AccountId: account}
+
 	for _, list := range []struct{ key, folder string }{
 		{"list_favorite", "favorite"}, {"list_watchlater", "watch_later"}, {"list_watched", "watched"},
 	} {
@@ -161,9 +162,11 @@ func libraryFilter(query url.Values, account int64) (*catalog.FilmLibraryFilter,
 		if !present {
 			continue
 		}
+
 		if len(values) != 1 {
 			return nil, fmt.Errorf("%s must have a single value", list.key)
 		}
+
 		switch values[0] {
 		case "only":
 			filter.Include = append(filter.Include, list.folder)
@@ -173,5 +176,6 @@ func libraryFilter(query url.Values, account int64) (*catalog.FilmLibraryFilter,
 			return nil, fmt.Errorf("%s must be only or hide", list.key)
 		}
 	}
+
 	return filter, nil
 }

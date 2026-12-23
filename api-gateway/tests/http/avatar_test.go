@@ -163,8 +163,10 @@ func TestGatewayAvatarUpload(t *testing.T) {
 			users := avatarUserStub{
 				upload: func(_ context.Context, id int64, data []byte) (string, error) {
 					calls++
+
 					require.EqualValues(t, 7, id)
 					require.Equal(t, tt.data, data)
+
 					return "avatar.png", tt.uploadErr
 				},
 			}

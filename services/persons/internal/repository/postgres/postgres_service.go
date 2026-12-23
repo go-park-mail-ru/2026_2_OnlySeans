@@ -96,6 +96,7 @@ func (r *PersonRepo) GetByID(
 	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonGetByID, map[string]any{
 		logger.FieldPersonID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageQuery
@@ -120,6 +121,7 @@ func (s *PersonRepo) List(ctx context.Context, limit, offset int) (_ []domain.Pe
 		logger.FieldLimit:  limit,
 		logger.FieldOffset: offset,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var total int
@@ -161,6 +163,7 @@ func (r *PersonRepo) Create(
 	input domain.PersonInput,
 ) (_ domain.PersonID, operationErr error) {
 	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonCreate, map[string]any{})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var id domain.PersonID
@@ -189,6 +192,7 @@ func (r *PersonRepo) Update(
 	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonUpdate, map[string]any{
 		logger.FieldPersonID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageQuery
@@ -222,6 +226,7 @@ func (r *PersonRepo) Delete(
 	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonDelete, map[string]any{
 		logger.FieldPersonID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageQuery

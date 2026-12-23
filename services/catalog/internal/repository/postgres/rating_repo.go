@@ -89,6 +89,7 @@ func (r *RatingRepo) SetFilmRating(ctx context.Context, accountID domain.UserID,
 		"film_id": filmID,
 		"score":   score,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var rating domain.FilmRating
@@ -122,6 +123,7 @@ func (r *RatingRepo) GetFilmRatingSummary(ctx context.Context, filmID domain.Fil
 	operationLog := r.operations.Start(ctx, "postgres", "rating.get_film_rating_summary", map[string]any{
 		"film_id": filmID,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	summary := domain.FilmRatingSummary{
@@ -158,6 +160,7 @@ func (r *RatingRepo) GetFilmRatingsSummaries(ctx context.Context, filmIDs []doma
 
 	query := fmt.Sprintf(getFilmRatingSummariesQuery, values.String())
 	operationLog := r.operations.Start(ctx, "postgres", "rating.get_film_ratings_summaries", map[string]any{})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -191,6 +194,7 @@ func (r *RatingRepo) GetCollectionFilmRatingSummaries(ctx context.Context, colle
 		"limit":         limit,
 		"offset":        offset,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -242,6 +246,7 @@ func (r *RatingRepo) DeleteFilmRating(ctx context.Context, accountID domain.User
 		"user_id": accountID,
 		"film_id": filmID,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -269,6 +274,7 @@ func (r *RatingRepo) GetMyScore(ctx context.Context, user domain.UserID, film do
 		"user_id": user,
 		"film_id": film,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var score int

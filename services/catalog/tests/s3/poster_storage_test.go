@@ -60,16 +60,20 @@ func TestPosterStorageForwardsUploadAndDelete(t *testing.T) {
 			storage := objectStorageStub{
 				upload: func(gotCtx context.Context, key, contentType string, gotBody io.ReadSeeker) error {
 					calls++
+
 					require.Equal(t, ctx, gotCtx)
 					require.Equal(t, "poster.png", key)
 					require.Equal(t, "image/png", contentType)
 					require.Same(t, body, gotBody)
+
 					return tc.storageErr
 				},
 				deleteFile: func(gotCtx context.Context, key string) error {
 					calls++
+
 					require.Equal(t, ctx, gotCtx)
 					require.Equal(t, "poster.png", key)
+
 					return tc.storageErr
 				},
 			}

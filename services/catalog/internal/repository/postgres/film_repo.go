@@ -142,6 +142,7 @@ func attachGenresTx(ctx context.Context, q querier, films []domain.Film, operati
 	operationLog := operations.Start(ctx, "postgres", "film.load_genres", map[string]any{
 		"film_count": len(films),
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -185,6 +186,7 @@ func (s *FilmRepo) GetFilmByID(ctx context.Context, id domain.FilmID) (_ domain.
 	operationLog := s.operations.Start(ctx, "postgres", "film.get_film_by_id", map[string]any{
 		"film_id": id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -209,6 +211,7 @@ func (s *FilmRepo) GetFilmByID(ctx context.Context, id domain.FilmID) (_ domain.
 
 func (s *FilmRepo) CreateFilm(ctx context.Context, input domain.CreateFilmInput) (_ domain.FilmID, operationErr error) {
 	operationLog := s.operations.Start(ctx, "postgres", "film.create_film", map[string]any{})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	var id domain.FilmID
@@ -234,6 +237,7 @@ func (s *FilmRepo) UpdateFilm(ctx context.Context, id domain.FilmID, input domai
 	operationLog := s.operations.Start(ctx, "postgres", "film.update_film", map[string]any{
 		"film_id": id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -260,6 +264,7 @@ func (s *FilmRepo) DeleteFilm(ctx context.Context, id domain.FilmID) (operationE
 	operationLog := s.operations.Start(ctx, "postgres", "film.delete_film", map[string]any{
 		"film_id": id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -287,6 +292,7 @@ func (s *FilmRepo) FilterFilms(ctx context.Context, filter domain.FilmFilter, li
 		"limit":  limit,
 		"offset": offset,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "begin"
@@ -373,6 +379,7 @@ func (s *FilmRepo) ListGenres(ctx context.Context) ([]domain.Genre, error) {
 
 	for rows.Next() {
 		var genre domain.Genre
+
 		var years []byte
 		if err := rows.Scan(&genre.ID, &genre.Name, &genre.Slug, &genre.Movies, &genre.Series, &years); err != nil {
 			return nil, fmt.Errorf("scan genre: %w", err)
@@ -381,6 +388,7 @@ func (s *FilmRepo) ListGenres(ctx context.Context) ([]domain.Genre, error) {
 		if err := json.Unmarshal(years, &genre.Years); err != nil {
 			return nil, fmt.Errorf("scan genre years: %w", err)
 		}
+
 		genres = append(genres, genre)
 	}
 

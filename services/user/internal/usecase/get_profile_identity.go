@@ -28,6 +28,7 @@ func NewGetProfileIdentityUseCase(repo repository.PrivacyRepository, appLogger l
 
 func (u *getProfileIdentityUseCase) GetProfileIdentity(ctx context.Context, viewer, owner int64) (_ domain.ProfileIdentity, err error) {
 	done := traceProfile(ctx, u.appLogger, "profile.identity", map[string]any{"viewer_id": viewer, "owner_id": owner})
+
 	defer func() { done(err) }()
 	defer func() { u.metrics.RecordBusinessOutcome("user.profileIdentity", err == nil) }()
 

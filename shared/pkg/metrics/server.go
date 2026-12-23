@@ -30,6 +30,7 @@ func (m *Metrics) Listen(addr string) (func(), error) {
 		WriteTimeout:      10 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
+
 	go func() {
 		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Printf("serve metrics on %s: %v", addr, err)

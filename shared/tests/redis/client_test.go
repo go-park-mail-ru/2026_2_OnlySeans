@@ -24,6 +24,7 @@ func TestRedisPasswordFileSupportsURLSpecialCharacters(t *testing.T) {
 	password, _ := parsed.User.Password()
 	username := parsed.User.Username()
 	parsed.User = nil
+
 	file := filepath.Join(t.TempDir(), "password")
 	for _, ending := range []struct {
 		name  string

@@ -60,6 +60,7 @@ func (s *FilmRepo) GetCollectionByID(ctx context.Context, id domain.CollectionID
 	operationLog := s.operations.Start(ctx, "postgres", "film.get_collection_by_id", map[string]any{
 		"collection_id": id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "query"
@@ -82,6 +83,7 @@ func (s *FilmRepo) ListCollections(ctx context.Context, limit, offset int) (_ []
 		"limit":  limit,
 		"offset": offset,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "begin"
@@ -142,6 +144,7 @@ func (s *FilmRepo) ListCollectionFilms(ctx context.Context, collectionID domain.
 		"limit":         limit,
 		"offset":        offset,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	if _, err := s.GetCollectionByID(ctx, collectionID); err != nil {

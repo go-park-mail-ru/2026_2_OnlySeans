@@ -12,7 +12,9 @@ import (
 
 func Serve(ctx context.Context, server *grpcgo.Server, listener net.Listener, shutdownTimeout time.Duration) error {
 	serverErr := make(chan error, 1)
+
 	go func() { serverErr <- server.Serve(listener) }()
+
 	select {
 	case err := <-serverErr:
 		if err != nil && !errors.Is(err, grpcgo.ErrServerStopped) {
@@ -32,6 +34,7 @@ func Serve(ctx context.Context, server *grpcgo.Server, listener net.Listener, sh
 
 	timer := time.NewTimer(shutdownTimeout)
 	defer timer.Stop()
+
 	select {
 	case <-stopped:
 	case <-timer.C:

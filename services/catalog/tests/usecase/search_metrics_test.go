@@ -27,6 +27,7 @@ func TestFilmSearchRecordsValidationFailures(t *testing.T) {
 	res := httptest.NewRecorder()
 	appMetrics.Handler().ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/metrics", nil))
 	require.Equal(t, http.StatusOK, res.Code)
+
 	lines := strings.Split(res.Body.String(), "\n")
 	for _, operation := range []string{"catalog.searchFilms", "catalog.suggestFilms", "catalog.countFilms"} {
 		require.Contains(t, lines, `business_operations_total{operation="`+operation+`",outcome="failure"} 1`)

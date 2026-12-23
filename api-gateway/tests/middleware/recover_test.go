@@ -34,6 +34,7 @@ type recoverSpyLogger struct {
 func (s *recoverSpyLogger) add(level, msg string, f map[string]any) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
 	s.entries = append(s.entries, recoverLogEntry{
 		level,
 		msg,
@@ -237,6 +238,7 @@ func TestRecoveryAfterResponseStarted(t *testing.T) {
 			name: "implicit status before panic",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte("partial"))
+
 				panic("boom")
 			},
 			wantStatus: http.StatusOK,

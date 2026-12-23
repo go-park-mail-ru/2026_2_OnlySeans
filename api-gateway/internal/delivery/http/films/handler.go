@@ -17,9 +17,10 @@ import (
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/catalogclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 
+	"github.com/gorilla/mux"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/jsoncodec"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
-	"github.com/gorilla/mux"
 )
 
 const (

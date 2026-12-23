@@ -18,6 +18,7 @@ const listSimilarFilmsQuery = `
 
 func (s *FilmRepo) ListSimilarFilms(ctx context.Context, id domain.FilmID) (_ []domain.Film, operationErr error) {
 	operationLog := s.operations.Start(ctx, "postgres", "film.list_similar_films", map[string]any{"film_id": id})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "begin"
@@ -46,6 +47,7 @@ func (s *FilmRepo) ListSimilarFilms(ctx context.Context, id domain.FilmID) (_ []
 	if err != nil {
 		return nil, fmt.Errorf("list similar films for %d: %w", id, err)
 	}
+
 	defer func() { _ = rows.Close() }()
 
 	films := make([]domain.Film, 0)

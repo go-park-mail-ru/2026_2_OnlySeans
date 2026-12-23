@@ -9,6 +9,7 @@ import (
 
 func (r *PostgresUserRepo) UpdatePassword(ctx context.Context, userID int64, expectedHash, nextHash string) (operationErr error) {
 	operation := r.operations.Start(ctx, "postgres", "account.change_password", map[string]any{"user_id": userID})
+
 	defer func() { operation.Finish(operationErr) }()
 
 	result, err := r.db.ExecContext(ctx, `
@@ -17,12 +18,15 @@ func (r *PostgresUserRepo) UpdatePassword(ctx context.Context, userID int64, exp
 	if err != nil {
 		return fmt.Errorf("update password: %w", err)
 	}
+
 	changed, err := result.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("read changed password count: %w", err)
 	}
+
 	if changed == 0 {
 		return domain.ErrPasswordChanged
 	}
+
 	return nil
 }

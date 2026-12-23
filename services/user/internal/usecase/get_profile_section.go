@@ -31,6 +31,7 @@ func (u *getProfileSectionUseCase) GetProfileSection(ctx context.Context, reques
 	section, limit, offset := request.Section, request.Limit, request.Offset
 
 	done := traceProfile(ctx, u.appLogger, "profile.section", map[string]any{"viewer_id": viewer, "owner_id": owner, "limit": limit, "offset": offset})
+
 	defer func() { done(err) }()
 	defer func() { u.metrics.RecordBusinessOutcome("user.profileSection", err == nil) }()
 

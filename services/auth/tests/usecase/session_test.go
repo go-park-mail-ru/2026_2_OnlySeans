@@ -153,7 +153,9 @@ func TestSessionDelete(t *testing.T) {
 			repo := sessionRepositoryStub{
 				delete: func(_ context.Context, sessionID uuid.UUID) error {
 					calls++
+
 					require.Equal(t, id, sessionID)
+
 					return tt.repoErr
 				},
 			}
@@ -210,6 +212,7 @@ func TestSessionRefresh(t *testing.T) {
 			repo := sessionRepositoryStub{refresh: func(_ context.Context, id uuid.UUID, expiresAt time.Time) (*domain.Session, error) {
 				require.Equal(t, valid.ID, id)
 				require.WithinDuration(t, before.Add(sessionTTL), expiresAt, time.Second)
+
 				return tc.session, tc.failure
 			}}
 			uc := usecase.NewSessionUseCase(repo, sessionTTL, metrics.New())

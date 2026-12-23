@@ -64,6 +64,7 @@ func (r *CatalogRepo) FilmPersons(ctx context.Context, id int64) (_ []domain.Per
 	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonCatalogFilmPersons, map[string]any{
 		logger.FieldFilmID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	persons := []domain.PersonCredit{}
@@ -92,6 +93,7 @@ func (r *CatalogRepo) Get(ctx context.Context, id int64) (_ domain.CatalogPerson
 	operationLog := r.operations.Start(ctx, storage.BackendPostgres, opPersonCatalogGet, map[string]any{
 		logger.FieldPersonID: id,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = storage.StageQuery

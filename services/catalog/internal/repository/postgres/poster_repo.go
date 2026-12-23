@@ -67,6 +67,7 @@ func (r *PosterRepo) SavePoster(
 		"film_id": filmID,
 		"user_id": userID,
 	})
+
 	defer func() { operationLog.Finish(operationErr) }()
 
 	operationLog.Stage = "begin"
@@ -110,7 +111,6 @@ func (r *PosterRepo) SavePoster(
 	}
 
 	err = tx.QueryRowContext(ctx, query, args...).Scan(&fileID)
-
 	if err != nil {
 		return fmt.Errorf("insert poster metadata: %w", err)
 	}
@@ -146,6 +146,7 @@ func (r *PosterRepo) GetPoster(ctx context.Context, filmID domain.FilmID) (_ *do
 	operation := r.operations.Start(ctx, "postgres", "poster.get_poster", map[string]any{
 		"film_id": filmID,
 	})
+
 	defer func() { operation.Finish(operationErr) }()
 	var poster domain.PosterFile
 	var mime sql.NullString
@@ -174,6 +175,7 @@ func (r *PosterRepo) DeletePoster(ctx context.Context, filmID domain.FilmID) (op
 	operation := r.operations.Start(ctx, "postgres", "poster.delete_poster", map[string]any{
 		"film_id": filmID,
 	})
+
 	defer func() { operation.Finish(operationErr) }()
 
 	operation.Stage = "begin"

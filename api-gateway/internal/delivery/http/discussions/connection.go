@@ -89,6 +89,7 @@ func (h *Handler) Socket(user func(*http.Request) (int64, error), allowed []stri
 
 func (h *Handler) serveSocket(ctx context.Context, c *websocket.Conn, r *http.Request, user func(*http.Request) (int64, error), p *subscriber) {
 	finished := make(chan struct{})
+
 	go func() {
 		defer close(finished)
 		defer p.stop()

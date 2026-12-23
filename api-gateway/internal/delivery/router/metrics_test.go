@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/openapi"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
-	"github.com/stretchr/testify/require"
 )
 
 type httpMetricObservation struct {
@@ -51,6 +52,7 @@ func (metricsTestSearch) SearchPersons(w http.ResponseWriter, _ *http.Request, _
 func TestMetricsRouteTemplates(t *testing.T) {
 	appLogger, err := logger.NewLogger(io.Discard, logger.LogLevelInfo, "json")
 	require.NoError(t, err)
+
 	authMiddleware := middleware.NewAuthMiddleware(nil, nil, appLogger)
 	metrics := &routeMetricsRecorder{}
 	handler, err := NewRouter(Handlers{

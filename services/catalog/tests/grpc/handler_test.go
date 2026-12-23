@@ -39,6 +39,7 @@ type catalogStub struct {
 func (s *catalogStub) check(method string, valid bool) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
 	s.calls = append(s.calls, method)
 
 	if !valid {

@@ -127,6 +127,7 @@ func (r *ReleaseRepo) FinishPushJob(ctx context.Context, job domain.PushJob, sta
 	if err != nil {
 		return err
 	}
+
 	defer func() { _ = tx.Rollback() }()
 	var deleted int64
 

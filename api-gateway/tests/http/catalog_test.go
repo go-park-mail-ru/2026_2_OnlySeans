@@ -188,6 +188,7 @@ func testGateway(t *testing.T, expected []rpcExpectation, role accountrole.Role)
 	return handler, func() {
 		mu.Lock()
 		defer mu.Unlock()
+
 		require.Empty(t, failures)
 		require.Equal(t, len(expected), called)
 	}
@@ -867,6 +868,7 @@ func TestCatalogHTTPContract(t *testing.T) {
 					Value: "test-session",
 				})
 			}
+
 			request.AddCookie(&http.Cookie{Name: filmshttp.VisitorCookieName, Value: "test_visitor_id_123456"})
 
 			response := httptest.NewRecorder()

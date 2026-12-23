@@ -76,6 +76,7 @@ func (r *ProfileRepo) GetProfile(ctx context.Context, id int64) (_ *domain.Profi
 	})
 
 	operation.Stage = storage.StageBegin
+
 	defer func() {
 		operation.NotFound = errors.Is(operationErr, domain.ErrUserNotFound)
 		operation.Finish(operationErr)

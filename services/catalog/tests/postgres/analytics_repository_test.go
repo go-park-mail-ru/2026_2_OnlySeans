@@ -14,6 +14,7 @@ import (
 
 func newAnalyticsRepo(t *testing.T) (*postgres.AnalyticsRepo, sqlmock.Sqlmock) {
 	t.Helper()
+
 	db, mock, err := sqlmock.New()
 	require.NoError(t, err)
 	t.Cleanup(func() {
@@ -21,6 +22,7 @@ func newAnalyticsRepo(t *testing.T) (*postgres.AnalyticsRepo, sqlmock.Sqlmock) {
 		require.NoError(t, db.Close())
 		require.NoError(t, mock.ExpectationsWereMet())
 	})
+
 	return postgres.NewAnalyticsRepo(db, nil), mock
 }
 

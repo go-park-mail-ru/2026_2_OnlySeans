@@ -34,6 +34,7 @@ type filmUseCase struct {
 
 func NewFilmUseCase(reader repository.FilmReader, lister repository.FilmLister, writer repository.FilmWriter, metrics BusinessMetrics) FilmUseCase {
 	genres, _ := writer.(repository.GenreReader)
+
 	return &filmUseCase{
 		metrics: metrics,
 		reader:  reader,

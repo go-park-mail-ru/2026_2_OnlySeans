@@ -9,14 +9,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	authhttp "github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/delivery/http/auth"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/middleware"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	pbauth "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 	pbuser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
-	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func TestAuthFailuresLogCodeAndRequestIDWithoutCredentials(t *testing.T) {
@@ -25,6 +26,7 @@ func TestAuthFailuresLogCodeAndRequestIDWithoutCredentials(t *testing.T) {
 			var output bytes.Buffer
 			l, err := logger.NewLogger(&output, logger.LogLevelDebug, "json")
 			require.NoError(t, err)
+
 			failure := status.Error(codes.Unavailable, "secret-password secret-cookie")
 			ac := authClientStub{
 				login:  func(context.Context, string, string) (*pbauth.Session, error) { return nil, failure },
@@ -42,6 +44,7 @@ func TestAuthFailuresLogCodeAndRequestIDWithoutCredentials(t *testing.T) {
 				Name:  authhttp.SessionCookieName,
 				Value: "secret-cookie",
 			})
+
 			w := httptest.NewRecorder()
 			handlers[operation](w, req)
 			require.Equal(t, http.StatusInternalServerError, w.Code)

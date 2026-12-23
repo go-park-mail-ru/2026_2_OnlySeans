@@ -54,6 +54,7 @@ func TestAdminGenreAnalytics(t *testing.T) {
 
 	request := httptest.NewRequest(http.MethodGet, "/admin/analytics/genres?from=2026-11-01&to=2026-12-01", nil)
 	request.AddCookie(&http.Cookie{Name: "session_id", Value: "test-session"})
+
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	require.Equal(t, http.StatusOK, response.Code)

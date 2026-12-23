@@ -99,16 +99,19 @@ func TestGracefulShutdown(t *testing.T) {
 				})
 				rpcDone <- err
 			}()
+
 			select {
 			case <-films.entered:
 			case <-rpcCtx.Done():
 				t.Fatal("RPC did not start")
 			}
+
 			cancel()
 
 			if !tc.force {
 				close(films.release)
 			}
+
 			select {
 			case err := <-finished:
 				require.NoError(t, err)

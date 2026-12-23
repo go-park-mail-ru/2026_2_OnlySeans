@@ -4,16 +4,17 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/authclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/api-gateway/internal/grpc_client/userclient"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/accountrole"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/grpcutil"
 	pbauth "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/auth"
 	pbuser "github.com/go-park-mail-ru/2026_2_OnlySeans/shared/proto/user"
-	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type failingAuthRPC struct {
@@ -45,6 +46,7 @@ func TestClientsPreserveTechnicalFailureStatus(t *testing.T) {
 	auth := authclient.NewAuthClient(failingAuthRPC{err: failure})
 	users := userclient.NewUserClient(failingUserRPC{err: failure})
 	ctx := context.Background()
+
 	for _, tc := range []struct {
 		name     string
 		sentinel error

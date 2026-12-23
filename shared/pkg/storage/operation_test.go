@@ -9,11 +9,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/stretchr/testify/require"
+
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/logger"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/metrics"
 	"github.com/go-park-mail-ru/2026_2_OnlySeans/shared/pkg/storage"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/stretchr/testify/require"
 )
 
 func TestDatabaseOperationLogs(t *testing.T) {
@@ -33,6 +34,7 @@ func TestDatabaseOperationLogs(t *testing.T) {
 			var buffer bytes.Buffer
 			appLogger, err := logger.NewLogger(&buffer, logger.LogLevelInfo, "json")
 			require.NoError(t, err)
+
 			fields := map[string]any{"user_id": 7}
 			op := storage.StartOperation(logger.ContextWithRequestID(context.Background(), "request-123"), appLogger, tc.backend, "account.get_by_id", fields)
 			op.Stage = "query"
@@ -51,6 +53,7 @@ func TestDatabaseOperationLogs(t *testing.T) {
 			require.Equal(t, map[string]any{"user_id": 7}, fields)
 			require.NotContains(t, buffer.String(), "secret-password")
 			require.NotContains(t, buffer.String(), "secret-token")
+
 			if tc.name == "postgres diagnostic" {
 				require.Equal(t, "23505", record["sqlstate"])
 			}
@@ -60,6 +63,7 @@ func TestDatabaseOperationLogs(t *testing.T) {
 
 func TestExternalMetricsWithoutLogger(t *testing.T) {
 	appMetrics := metrics.New()
+
 	recorder := storage.NewOperationRecorder(nil, appMetrics)
 	for _, tc := range []struct {
 		system, operation, outcome string
