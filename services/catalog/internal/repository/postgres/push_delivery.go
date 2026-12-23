@@ -14,9 +14,13 @@ import (
 const (
 	pushLeaseDuration     = time.Minute
 	pushJobValidityFilter = `n.dismissed_at IS NULL AND n.superseded_at IS NULL
-	AND n.release_revision=f.release_revision
 	AND (n.expires_at IS NULL OR n.expires_at>$1)
-	AND COALESCE(f.russia_premiere_date,f.world_premiere_date)>=($1::timestamptz AT TIME ZONE 'Europe/Moscow')::date`
+	AND ((` + testPushNotification + ` AND ` + testPushFilmFilter + ` AND ` + testPushValidUntil + `>$1)
+		OR (NOT (` + testPushFilmFilter + `) AND n.release_revision=f.release_revision
+		AND COALESCE(f.russia_premiere_date,f.world_premiere_date)>=($1::timestamptz AT TIME ZONE 'Europe/Moscow')::date))`
+
+	pushValidUntilQuery = `CASE WHEN ` + testPushNotification + ` THEN ` + testPushValidUntil + `
+		ELSE LEAST(n.expires_at,(COALESCE(f.russia_premiere_date,f.world_premiere_date)+1)::timestamp AT TIME ZONE 'Europe/Moscow') END`
 
 	cancelStalePushJobsQuery = `UPDATE notification_push_outbox o SET cancelled_at=$1,locked_until=NULL,lease_token=NULL
 	WHERE o.id IN (SELECT q.id FROM notification_push_outbox q
@@ -37,12 +41,10 @@ const (
 	WHERE o.id=c.id AND n.id=o.notification_id AND f.id=n.film_id AND s.id=o.subscription_id
 	RETURNING o.id,o.notification_id,o.subscription_id,o.attempts,n.film_id,n.message,
 	s.endpoint,s.p256dh,s.auth,s.updated_at,
-	LEAST(n.expires_at,(COALESCE(f.russia_premiere_date,f.world_premiere_date)+1)::timestamp AT TIME ZONE 'Europe/Moscow'),
-	f.title,f.world_premiere_date,f.russia_premiere_date`
+	` + pushValidUntilQuery + `,f.title,f.world_premiere_date,f.russia_premiere_date,` + testPushNotification
 
 	refreshPushJobQuery = `SELECT n.film_id,n.message,s.endpoint,s.p256dh,s.auth,s.updated_at,
-	LEAST(n.expires_at,(COALESCE(f.russia_premiere_date,f.world_premiere_date)+1)::timestamp AT TIME ZONE 'Europe/Moscow'),
-	f.title,f.world_premiere_date,f.russia_premiere_date
+	` + pushValidUntilQuery + `,f.title,f.world_premiere_date,f.russia_premiere_date,` + testPushNotification + `
 	FROM notification_push_outbox o JOIN notification n ON n.id=o.notification_id
 	JOIN film f ON f.id=n.film_id JOIN push_subscription s ON s.id=o.subscription_id
 	WHERE o.id=$2 AND o.lease_token=$3 AND o.locked_until>$1
@@ -82,7 +84,7 @@ func (r *ReleaseRepo) ClaimPushJob(ctx context.Context, now time.Time) (domain.P
 	err := r.db.QueryRowContext(ctx, claimPushJobQuery, now, now.Add(pushLeaseDuration), job.LeaseToken, domain.MaxPushAttempts).Scan(
 		&job.ID, &job.NotificationID, &job.SubscriptionID, &job.Attempts, &job.FilmID, &job.Message,
 		&job.Subscription.Endpoint, &job.Subscription.P256DH, &job.Subscription.Auth, &job.SubscriptionUpdatedAt, &job.ValidUntil,
-		&candidate.Title, &candidate.WorldPremiereDate, &candidate.RussiaPremiereDate)
+		&candidate.Title, &candidate.WorldPremiereDate, &candidate.RussiaPremiereDate, &job.TestNotification)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.PushJob{}, false, nil
 	}
@@ -91,7 +93,9 @@ func (r *ReleaseRepo) ClaimPushJob(ctx context.Context, now time.Time) (domain.P
 		return job, false, err
 	}
 
-	job.Message, err = candidate.ReminderMessage(now)
+	if !job.TestNotification {
+		job.Message, err = candidate.ReminderMessage(now)
+	}
 
 	return job, err == nil, err
 }
@@ -102,7 +106,7 @@ func (r *ReleaseRepo) RefreshPushJob(ctx context.Context, job domain.PushJob, no
 	err := r.db.QueryRowContext(ctx, refreshPushJobQuery, now, job.ID, job.LeaseToken).Scan(
 		&job.FilmID, &job.Message, &job.Subscription.Endpoint, &job.Subscription.P256DH,
 		&job.Subscription.Auth, &job.SubscriptionUpdatedAt, &job.ValidUntil,
-		&candidate.Title, &candidate.WorldPremiereDate, &candidate.RussiaPremiereDate)
+		&candidate.Title, &candidate.WorldPremiereDate, &candidate.RussiaPremiereDate, &job.TestNotification)
 	if errors.Is(err, sql.ErrNoRows) {
 		return job, false, nil
 	}
@@ -111,7 +115,9 @@ func (r *ReleaseRepo) RefreshPushJob(ctx context.Context, job domain.PushJob, no
 		return job, false, err
 	}
 
-	job.Message, err = candidate.ReminderMessage(now)
+	if !job.TestNotification {
+		job.Message, err = candidate.ReminderMessage(now)
+	}
 
 	return job, err == nil, err
 }

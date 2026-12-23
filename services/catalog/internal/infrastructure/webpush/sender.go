@@ -126,12 +126,17 @@ func (s *Sender) Send(ctx context.Context, job domain.PushJob, ttl int) (int, ti
 		message = message[:600]
 	}
 
+	tag := "release-" + strconv.FormatInt(job.FilmID, 10)
+	if job.TestNotification {
+		tag = "release-test-" + strconv.FormatInt(job.NotificationID, 10)
+	}
+
 	content := pushPayload{
 		NotificationID: job.NotificationID,
 		Title:          "OnlySeans",
 		Body:           string(message),
 		URL:            "/films/" + strconv.FormatInt(job.FilmID, 10),
-		Tag:            "release-" + strconv.FormatInt(job.FilmID, 10),
+		Tag:            tag,
 		ValidUntil:     job.ValidUntil,
 	}
 
@@ -147,7 +152,7 @@ func (s *Sender) Send(ctx context.Context, job domain.PushJob, ttl int) (int, ti
 		VAPIDPublicKey:  s.config.PublicKey,
 		VAPIDPrivateKey: s.config.PrivateKey,
 		TTL:             ttl,
-		Topic:           "release-" + strconv.FormatInt(job.FilmID, 10),
+		Topic:           tag,
 		HTTPClient:      s.client,
 	})
 	if err != nil {

@@ -33,7 +33,18 @@ func (r *ReleaseRepo) SavePushSubscription(ctx context.Context, user int64, subs
 		return err
 	}
 
-	result, err := r.db.ExecContext(ctx, savePushSubscriptionQuery, user, subscription.Endpoint, subscription.P256DH, subscription.Auth)
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = tx.Rollback() }()
+
+	if err = lockPushAccount(ctx, tx, user); err != nil {
+		return err
+	}
+
+	result, err := tx.ExecContext(ctx, savePushSubscriptionQuery, user, subscription.Endpoint, subscription.P256DH, subscription.Auth)
 	if err != nil {
 		return releaseDBError(err)
 	}
@@ -47,7 +58,11 @@ func (r *ReleaseRepo) SavePushSubscription(ctx context.Context, user int64, subs
 		return domain.ErrInvalidRelease
 	}
 
-	return nil
+	if _, err = tx.ExecContext(ctx, enqueueTestPushQuery, user, subscription.Endpoint); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 func (r *ReleaseRepo) DeletePushSubscription(ctx context.Context, user int64, endpoint string) error {

@@ -31,6 +31,7 @@ type PushJob struct {
 	Message               string
 	Subscription          PushSubscription
 	ValidUntil            time.Time
+	TestNotification      bool
 }
 
 func (s PushSubscription) Validate() error {
