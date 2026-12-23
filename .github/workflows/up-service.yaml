@@ -99,7 +99,7 @@ jobs:
           fi
           git checkout --detach "$IMAGE_TAG"
 
-          compose=(docker compose --env-file .env -f docker-compose.yaml)
+          compose=(sudo -n env "IMAGE_TAG=$IMAGE_TAG" docker compose --env-file .env -f docker-compose.yaml)
           trap '"${compose[@]}" ps; "${compose[@]}" logs --tail=60' ERR
 
           "${compose[@]}" pull --include-deps api-gateway
