@@ -104,8 +104,7 @@ jobs:
 
           "${compose[@]}" pull --include-deps api-gateway
           "${compose[@]}" up -d --wait --wait-timeout 120 db
-          "${compose[@]}" run --rm --no-deps calendar-migrate
-          "${compose[@]}" up -d --no-build --wait --wait-timeout 180 api-gateway
+          "${compose[@]}" run --rm --no-deps -T --interactive=false calendar-migrate </dev/null          "${compose[@]}" up -d --no-build --wait --wait-timeout 180 api-gateway
 
           gateway_address="$("${compose[@]}" port api-gateway 8080)"
           curl --fail --silent --show-error \
