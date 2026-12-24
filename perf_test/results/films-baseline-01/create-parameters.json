@@ -1,0 +1,6 @@
+{
+  "start_total": 0,
+  "expected_created": 100000,
+  "vus": 20,
+  "max_duration": "2h"
+}

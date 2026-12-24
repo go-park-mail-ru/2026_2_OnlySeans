@@ -1,0 +1,23 @@
+[
+  {
+    "table_name": "film",
+    "schema_name": "public",
+    "index_name": "film_russia_premiere_idx",
+    "definition": "CREATE INDEX film_russia_premiere_idx ON public.film USING btree (russia_premiere_date, id) WHERE (russia_premiere_date IS NOT NULL)",
+    "drop_sql": "DROP INDEX public.film_russia_premiere_idx;"
+  },
+  {
+    "table_name": "film",
+    "schema_name": "public",
+    "index_name": "film_search_original_title_idx",
+    "definition": "CREATE INDEX film_search_original_title_idx ON public.film USING gin (lower(original_title) gin_trgm_ops)",
+    "drop_sql": "DROP INDEX public.film_search_original_title_idx;"
+  },
+  {
+    "table_name": "film",
+    "schema_name": "public",
+    "index_name": "film_search_title_idx",
+    "definition": "CREATE INDEX film_search_title_idx ON public.film USING gin (lower(title) gin_trgm_ops)",
+    "drop_sql": "DROP INDEX public.film_search_title_idx;"
+  }
+]

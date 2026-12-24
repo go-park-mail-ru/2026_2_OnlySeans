@@ -1,0 +1,77 @@
+[
+  {
+    "tablename": "file",
+    "indexname": "file_external_url_key",
+    "indexdef": "CREATE UNIQUE INDEX file_external_url_key ON public.file USING btree (external_url)"
+  },
+  {
+    "tablename": "file",
+    "indexname": "file_pkey",
+    "indexdef": "CREATE UNIQUE INDEX file_pkey ON public.file USING btree (id)"
+  },
+  {
+    "tablename": "file",
+    "indexname": "file_storage_key_key",
+    "indexdef": "CREATE UNIQUE INDEX file_storage_key_key ON public.file USING btree (storage_key)"
+  },
+  {
+    "tablename": "film",
+    "indexname": "film_id_film_type_key",
+    "indexdef": "CREATE UNIQUE INDEX film_id_film_type_key ON public.film USING btree (id, film_type)"
+  },
+  {
+    "tablename": "film",
+    "indexname": "film_pkey",
+    "indexdef": "CREATE UNIQUE INDEX film_pkey ON public.film USING btree (id)"
+  },
+  {
+    "tablename": "film",
+    "indexname": "film_russia_premiere_idx",
+    "indexdef": "CREATE INDEX film_russia_premiere_idx ON public.film USING btree (russia_premiere_date, id) WHERE (russia_premiere_date IS NOT NULL)"
+  },
+  {
+    "tablename": "film",
+    "indexname": "film_search_original_title_idx",
+    "indexdef": "CREATE INDEX film_search_original_title_idx ON public.film USING gin (lower(original_title) gin_trgm_ops)"
+  },
+  {
+    "tablename": "film",
+    "indexname": "film_search_title_idx",
+    "indexdef": "CREATE INDEX film_search_title_idx ON public.film USING gin (lower(title) gin_trgm_ops)"
+  },
+  {
+    "tablename": "film",
+    "indexname": "film_type_tmdb_id_uidx",
+    "indexdef": "CREATE UNIQUE INDEX film_type_tmdb_id_uidx ON public.film USING btree (film_type, tmdb_id) WHERE (tmdb_id IS NOT NULL)"
+  },
+  {
+    "tablename": "film_file",
+    "indexname": "film_file_order_key",
+    "indexdef": "CREATE UNIQUE INDEX film_file_order_key ON public.film_file USING btree (film_id, file_role, sort_order)"
+  },
+  {
+    "tablename": "film_file",
+    "indexname": "film_file_pkey",
+    "indexdef": "CREATE UNIQUE INDEX film_file_pkey ON public.film_file USING btree (film_id, file_id)"
+  },
+  {
+    "tablename": "film_genre",
+    "indexname": "film_genre_pkey",
+    "indexdef": "CREATE UNIQUE INDEX film_genre_pkey ON public.film_genre USING btree (film_id, genre_id)"
+  },
+  {
+    "tablename": "genre",
+    "indexname": "genre_name_key",
+    "indexdef": "CREATE UNIQUE INDEX genre_name_key ON public.genre USING btree (name)"
+  },
+  {
+    "tablename": "genre",
+    "indexname": "genre_pkey",
+    "indexdef": "CREATE UNIQUE INDEX genre_pkey ON public.genre USING btree (id)"
+  },
+  {
+    "tablename": "genre",
+    "indexname": "genre_slug_key",
+    "indexdef": "CREATE UNIQUE INDEX genre_slug_key ON public.genre USING btree (slug)"
+  }
+]

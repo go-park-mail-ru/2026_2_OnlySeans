@@ -1,0 +1,10 @@
+OK create
+OK baseline-offset-0
+OK baseline-offset-90000
+OK indexes-restored-offset-0
+OK indexes-restored-offset-90000
+OK optimized-offset-0
+OK optimized-offset-90000
+OK original index set restored
+OK identical first, deep, partial and empty pages
+ALL EVIDENCE CHECKS PASSED

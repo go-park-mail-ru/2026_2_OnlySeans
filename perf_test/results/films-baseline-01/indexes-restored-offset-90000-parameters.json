@@ -1,0 +1,7 @@
+{
+  "offset": 90000,
+  "limit": 20,
+  "expected_total": 100000,
+  "vus": 20,
+  "duration": "60s"
+}

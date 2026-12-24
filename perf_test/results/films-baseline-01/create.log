@@ -1,0 +1,728 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: create.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 20 max VUs, 2h0m30s max duration (incl. graceful stop):
+              * create_films: 100000 iterations shared among 20 VUs (maxDuration: 2h0m0s, gracefulStop: 30s)
+
+
+running (0h00m01.0s), 20/20 VUs, 310 complete and 0 interrupted iterations
+create_films   [   0% ] 20 VUs  0h00m00.9s/2h0m0s  000310/100000 shared iters
+
+running (0h00m02.0s), 20/20 VUs, 758 complete and 0 interrupted iterations
+create_films   [   1% ] 20 VUs  0h00m01.9s/2h0m0s  000758/100000 shared iters
+
+running (0h00m03.0s), 20/20 VUs, 1153 complete and 0 interrupted iterations
+create_films   [   1% ] 20 VUs  0h00m02.9s/2h0m0s  001153/100000 shared iters
+
+running (0h00m04.0s), 20/20 VUs, 1605 complete and 0 interrupted iterations
+create_films   [   2% ] 20 VUs  0h00m03.9s/2h0m0s  001605/100000 shared iters
+
+running (0h00m05.0s), 20/20 VUs, 2015 complete and 0 interrupted iterations
+create_films   [   2% ] 20 VUs  0h00m04.9s/2h0m0s  002015/100000 shared iters
+
+running (0h00m06.0s), 20/20 VUs, 2503 complete and 0 interrupted iterations
+create_films   [   3% ] 20 VUs  0h00m05.9s/2h0m0s  002503/100000 shared iters
+
+running (0h00m07.0s), 20/20 VUs, 2916 complete and 0 interrupted iterations
+create_films   [   3% ] 20 VUs  0h00m06.9s/2h0m0s  002916/100000 shared iters
+
+running (0h00m08.0s), 20/20 VUs, 3412 complete and 0 interrupted iterations
+create_films   [   3% ] 20 VUs  0h00m07.9s/2h0m0s  003412/100000 shared iters
+
+running (0h00m09.0s), 20/20 VUs, 3937 complete and 0 interrupted iterations
+create_films   [   4% ] 20 VUs  0h00m08.9s/2h0m0s  003937/100000 shared iters
+
+running (0h00m10.0s), 20/20 VUs, 4358 complete and 0 interrupted iterations
+create_films   [   4% ] 20 VUs  0h00m09.9s/2h0m0s  004358/100000 shared iters
+
+running (0h00m11.0s), 20/20 VUs, 4791 complete and 0 interrupted iterations
+create_films   [   5% ] 20 VUs  0h00m10.9s/2h0m0s  004791/100000 shared iters
+
+running (0h00m12.0s), 20/20 VUs, 5296 complete and 0 interrupted iterations
+create_films   [   5% ] 20 VUs  0h00m11.9s/2h0m0s  005296/100000 shared iters
+
+running (0h00m13.0s), 20/20 VUs, 5731 complete and 0 interrupted iterations
+create_films   [   6% ] 20 VUs  0h00m12.9s/2h0m0s  005731/100000 shared iters
+
+running (0h00m14.0s), 20/20 VUs, 6313 complete and 0 interrupted iterations
+create_films   [   6% ] 20 VUs  0h00m13.9s/2h0m0s  006313/100000 shared iters
+
+running (0h00m15.0s), 20/20 VUs, 6892 complete and 0 interrupted iterations
+create_films   [   7% ] 20 VUs  0h00m14.9s/2h0m0s  006892/100000 shared iters
+
+running (0h00m16.0s), 20/20 VUs, 7486 complete and 0 interrupted iterations
+create_films   [   7% ] 20 VUs  0h00m15.9s/2h0m0s  007486/100000 shared iters
+
+running (0h00m17.0s), 20/20 VUs, 8026 complete and 0 interrupted iterations
+create_films   [   8% ] 20 VUs  0h00m16.9s/2h0m0s  008026/100000 shared iters
+
+running (0h00m18.0s), 20/20 VUs, 8656 complete and 0 interrupted iterations
+create_films   [   9% ] 20 VUs  0h00m17.9s/2h0m0s  008656/100000 shared iters
+
+running (0h00m19.0s), 20/20 VUs, 9150 complete and 0 interrupted iterations
+create_films   [   9% ] 20 VUs  0h00m18.9s/2h0m0s  009150/100000 shared iters
+
+running (0h00m20.0s), 20/20 VUs, 9689 complete and 0 interrupted iterations
+create_films   [  10% ] 20 VUs  0h00m19.9s/2h0m0s  009689/100000 shared iters
+
+running (0h00m21.0s), 20/20 VUs, 10124 complete and 0 interrupted iterations
+create_films   [  10% ] 20 VUs  0h00m20.9s/2h0m0s  010124/100000 shared iters
+
+running (0h00m22.0s), 20/20 VUs, 10590 complete and 0 interrupted iterations
+create_films   [  11% ] 20 VUs  0h00m21.9s/2h0m0s  010590/100000 shared iters
+
+running (0h00m23.0s), 20/20 VUs, 11034 complete and 0 interrupted iterations
+create_films   [  11% ] 20 VUs  0h00m22.9s/2h0m0s  011034/100000 shared iters
+
+running (0h00m24.0s), 20/20 VUs, 11510 complete and 0 interrupted iterations
+create_films   [  12% ] 20 VUs  0h00m23.9s/2h0m0s  011510/100000 shared iters
+
+running (0h00m25.0s), 20/20 VUs, 11938 complete and 0 interrupted iterations
+create_films   [  12% ] 20 VUs  0h00m24.9s/2h0m0s  011938/100000 shared iters
+
+running (0h00m26.0s), 20/20 VUs, 12379 complete and 0 interrupted iterations
+create_films   [  12% ] 20 VUs  0h00m25.9s/2h0m0s  012379/100000 shared iters
+
+running (0h00m27.0s), 20/20 VUs, 12752 complete and 0 interrupted iterations
+create_films   [  13% ] 20 VUs  0h00m26.9s/2h0m0s  012752/100000 shared iters
+
+running (0h00m28.0s), 20/20 VUs, 13214 complete and 0 interrupted iterations
+create_films   [  13% ] 20 VUs  0h00m27.9s/2h0m0s  013214/100000 shared iters
+
+running (0h00m29.0s), 20/20 VUs, 13702 complete and 0 interrupted iterations
+create_films   [  14% ] 20 VUs  0h00m28.9s/2h0m0s  013702/100000 shared iters
+
+running (0h00m30.0s), 20/20 VUs, 14270 complete and 0 interrupted iterations
+create_films   [  14% ] 20 VUs  0h00m29.9s/2h0m0s  014270/100000 shared iters
+
+running (0h00m31.0s), 20/20 VUs, 14814 complete and 0 interrupted iterations
+create_films   [  15% ] 20 VUs  0h00m30.9s/2h0m0s  014814/100000 shared iters
+
+running (0h00m32.0s), 20/20 VUs, 15259 complete and 0 interrupted iterations
+create_films   [  15% ] 20 VUs  0h00m31.9s/2h0m0s  015259/100000 shared iters
+
+running (0h00m33.0s), 20/20 VUs, 15728 complete and 0 interrupted iterations
+create_films   [  16% ] 20 VUs  0h00m32.9s/2h0m0s  015728/100000 shared iters
+
+running (0h00m34.0s), 20/20 VUs, 16294 complete and 0 interrupted iterations
+create_films   [  16% ] 20 VUs  0h00m33.9s/2h0m0s  016294/100000 shared iters
+
+running (0h00m35.0s), 20/20 VUs, 16841 complete and 0 interrupted iterations
+create_films   [  17% ] 20 VUs  0h00m34.9s/2h0m0s  016841/100000 shared iters
+
+running (0h00m36.0s), 20/20 VUs, 17377 complete and 0 interrupted iterations
+create_films   [  17% ] 20 VUs  0h00m35.9s/2h0m0s  017377/100000 shared iters
+
+running (0h00m37.0s), 20/20 VUs, 17881 complete and 0 interrupted iterations
+create_films   [  18% ] 20 VUs  0h00m36.9s/2h0m0s  017881/100000 shared iters
+
+running (0h00m38.0s), 20/20 VUs, 18397 complete and 0 interrupted iterations
+create_films   [  18% ] 20 VUs  0h00m37.9s/2h0m0s  018397/100000 shared iters
+
+running (0h00m39.0s), 20/20 VUs, 18840 complete and 0 interrupted iterations
+create_films   [  19% ] 20 VUs  0h00m38.9s/2h0m0s  018840/100000 shared iters
+
+running (0h00m40.0s), 20/20 VUs, 19315 complete and 0 interrupted iterations
+create_films   [  19% ] 20 VUs  0h00m39.9s/2h0m0s  019315/100000 shared iters
+
+running (0h00m41.0s), 20/20 VUs, 19701 complete and 0 interrupted iterations
+create_films   [  20% ] 20 VUs  0h00m40.9s/2h0m0s  019701/100000 shared iters
+
+running (0h00m42.0s), 20/20 VUs, 20085 complete and 0 interrupted iterations
+create_films   [  20% ] 20 VUs  0h00m41.9s/2h0m0s  020085/100000 shared iters
+
+running (0h00m43.0s), 20/20 VUs, 20455 complete and 0 interrupted iterations
+create_films   [  20% ] 20 VUs  0h00m42.9s/2h0m0s  020455/100000 shared iters
+
+running (0h00m44.0s), 20/20 VUs, 20876 complete and 0 interrupted iterations
+create_films   [  21% ] 20 VUs  0h00m43.9s/2h0m0s  020876/100000 shared iters
+
+running (0h00m45.0s), 20/20 VUs, 21228 complete and 0 interrupted iterations
+create_films   [  21% ] 20 VUs  0h00m44.9s/2h0m0s  021228/100000 shared iters
+
+running (0h00m46.0s), 20/20 VUs, 21587 complete and 0 interrupted iterations
+create_films   [  22% ] 20 VUs  0h00m45.9s/2h0m0s  021587/100000 shared iters
+
+running (0h00m47.0s), 20/20 VUs, 21930 complete and 0 interrupted iterations
+create_films   [  22% ] 20 VUs  0h00m46.9s/2h0m0s  021930/100000 shared iters
+
+running (0h00m48.0s), 20/20 VUs, 22272 complete and 0 interrupted iterations
+create_films   [  22% ] 20 VUs  0h00m47.9s/2h0m0s  022272/100000 shared iters
+
+running (0h00m49.0s), 20/20 VUs, 22616 complete and 0 interrupted iterations
+create_films   [  23% ] 20 VUs  0h00m48.9s/2h0m0s  022616/100000 shared iters
+
+running (0h00m50.0s), 20/20 VUs, 22998 complete and 0 interrupted iterations
+create_films   [  23% ] 20 VUs  0h00m49.9s/2h0m0s  022998/100000 shared iters
+
+running (0h00m51.0s), 20/20 VUs, 23390 complete and 0 interrupted iterations
+create_films   [  23% ] 20 VUs  0h00m50.9s/2h0m0s  023390/100000 shared iters
+
+running (0h00m52.0s), 20/20 VUs, 23816 complete and 0 interrupted iterations
+create_films   [  24% ] 20 VUs  0h00m51.9s/2h0m0s  023816/100000 shared iters
+
+running (0h00m53.0s), 20/20 VUs, 24219 complete and 0 interrupted iterations
+create_films   [  24% ] 20 VUs  0h00m52.9s/2h0m0s  024219/100000 shared iters
+
+running (0h00m54.0s), 20/20 VUs, 24700 complete and 0 interrupted iterations
+create_films   [  25% ] 20 VUs  0h00m53.9s/2h0m0s  024700/100000 shared iters
+
+running (0h00m55.0s), 20/20 VUs, 25180 complete and 0 interrupted iterations
+create_films   [  25% ] 20 VUs  0h00m54.9s/2h0m0s  025180/100000 shared iters
+
+running (0h00m56.0s), 20/20 VUs, 25637 complete and 0 interrupted iterations
+create_films   [  26% ] 20 VUs  0h00m55.9s/2h0m0s  025637/100000 shared iters
+
+running (0h00m57.0s), 20/20 VUs, 26093 complete and 0 interrupted iterations
+create_films   [  26% ] 20 VUs  0h00m56.9s/2h0m0s  026093/100000 shared iters
+
+running (0h00m58.0s), 20/20 VUs, 26558 complete and 0 interrupted iterations
+create_films   [  27% ] 20 VUs  0h00m57.9s/2h0m0s  026558/100000 shared iters
+
+running (0h00m59.0s), 20/20 VUs, 26912 complete and 0 interrupted iterations
+create_films   [  27% ] 20 VUs  0h00m58.9s/2h0m0s  026912/100000 shared iters
+
+running (0h01m00.0s), 20/20 VUs, 27312 complete and 0 interrupted iterations
+create_films   [  27% ] 20 VUs  0h00m59.9s/2h0m0s  027312/100000 shared iters
+
+running (0h01m01.0s), 20/20 VUs, 27673 complete and 0 interrupted iterations
+create_films   [  28% ] 20 VUs  0h01m00.9s/2h0m0s  027673/100000 shared iters
+
+running (0h01m02.0s), 20/20 VUs, 28089 complete and 0 interrupted iterations
+create_films   [  28% ] 20 VUs  0h01m01.9s/2h0m0s  028089/100000 shared iters
+
+running (0h01m03.0s), 20/20 VUs, 28479 complete and 0 interrupted iterations
+create_films   [  28% ] 20 VUs  0h01m02.9s/2h0m0s  028479/100000 shared iters
+
+running (0h01m04.0s), 20/20 VUs, 28881 complete and 0 interrupted iterations
+create_films   [  29% ] 20 VUs  0h01m03.9s/2h0m0s  028881/100000 shared iters
+
+running (0h01m05.0s), 20/20 VUs, 29292 complete and 0 interrupted iterations
+create_films   [  29% ] 20 VUs  0h01m04.9s/2h0m0s  029292/100000 shared iters
+
+running (0h01m06.0s), 20/20 VUs, 29696 complete and 0 interrupted iterations
+create_films   [  30% ] 20 VUs  0h01m05.9s/2h0m0s  029696/100000 shared iters
+
+running (0h01m07.0s), 20/20 VUs, 30130 complete and 0 interrupted iterations
+create_films   [  30% ] 20 VUs  0h01m06.9s/2h0m0s  030130/100000 shared iters
+
+running (0h01m08.0s), 20/20 VUs, 30566 complete and 0 interrupted iterations
+create_films   [  31% ] 20 VUs  0h01m07.9s/2h0m0s  030566/100000 shared iters
+
+running (0h01m09.0s), 20/20 VUs, 30964 complete and 0 interrupted iterations
+create_films   [  31% ] 20 VUs  0h01m08.9s/2h0m0s  030964/100000 shared iters
+
+running (0h01m10.0s), 20/20 VUs, 31381 complete and 0 interrupted iterations
+create_films   [  31% ] 20 VUs  0h01m09.9s/2h0m0s  031381/100000 shared iters
+
+running (0h01m11.0s), 20/20 VUs, 31832 complete and 0 interrupted iterations
+create_films   [  32% ] 20 VUs  0h01m10.9s/2h0m0s  031832/100000 shared iters
+
+running (0h01m12.0s), 20/20 VUs, 32324 complete and 0 interrupted iterations
+create_films   [  32% ] 20 VUs  0h01m11.9s/2h0m0s  032324/100000 shared iters
+
+running (0h01m13.0s), 20/20 VUs, 32784 complete and 0 interrupted iterations
+create_films   [  33% ] 20 VUs  0h01m12.9s/2h0m0s  032784/100000 shared iters
+
+running (0h01m14.0s), 20/20 VUs, 33334 complete and 0 interrupted iterations
+create_films   [  33% ] 20 VUs  0h01m13.9s/2h0m0s  033334/100000 shared iters
+
+running (0h01m15.0s), 20/20 VUs, 33862 complete and 0 interrupted iterations
+create_films   [  34% ] 20 VUs  0h01m14.9s/2h0m0s  033862/100000 shared iters
+
+running (0h01m16.0s), 20/20 VUs, 34404 complete and 0 interrupted iterations
+create_films   [  34% ] 20 VUs  0h01m15.9s/2h0m0s  034404/100000 shared iters
+
+running (0h01m17.0s), 20/20 VUs, 34959 complete and 0 interrupted iterations
+create_films   [  35% ] 20 VUs  0h01m16.9s/2h0m0s  034959/100000 shared iters
+
+running (0h01m18.0s), 20/20 VUs, 35499 complete and 0 interrupted iterations
+create_films   [  35% ] 20 VUs  0h01m17.9s/2h0m0s  035499/100000 shared iters
+
+running (0h01m19.0s), 20/20 VUs, 35957 complete and 0 interrupted iterations
+create_films   [  36% ] 20 VUs  0h01m18.9s/2h0m0s  035957/100000 shared iters
+
+running (0h01m20.0s), 20/20 VUs, 36414 complete and 0 interrupted iterations
+create_films   [  36% ] 20 VUs  0h01m19.9s/2h0m0s  036414/100000 shared iters
+
+running (0h01m21.0s), 20/20 VUs, 36814 complete and 0 interrupted iterations
+create_films   [  37% ] 20 VUs  0h01m20.9s/2h0m0s  036814/100000 shared iters
+
+running (0h01m22.0s), 20/20 VUs, 37233 complete and 0 interrupted iterations
+create_films   [  37% ] 20 VUs  0h01m21.9s/2h0m0s  037233/100000 shared iters
+
+running (0h01m23.0s), 20/20 VUs, 37634 complete and 0 interrupted iterations
+create_films   [  38% ] 20 VUs  0h01m22.9s/2h0m0s  037634/100000 shared iters
+
+running (0h01m24.0s), 20/20 VUs, 38098 complete and 0 interrupted iterations
+create_films   [  38% ] 20 VUs  0h01m23.9s/2h0m0s  038098/100000 shared iters
+
+running (0h01m25.0s), 20/20 VUs, 38543 complete and 0 interrupted iterations
+create_films   [  39% ] 20 VUs  0h01m24.9s/2h0m0s  038543/100000 shared iters
+
+running (0h01m26.0s), 20/20 VUs, 39032 complete and 0 interrupted iterations
+create_films   [  39% ] 20 VUs  0h01m25.9s/2h0m0s  039032/100000 shared iters
+
+running (0h01m27.0s), 20/20 VUs, 39516 complete and 0 interrupted iterations
+create_films   [  40% ] 20 VUs  0h01m26.9s/2h0m0s  039516/100000 shared iters
+
+running (0h01m28.0s), 20/20 VUs, 39969 complete and 0 interrupted iterations
+create_films   [  40% ] 20 VUs  0h01m27.9s/2h0m0s  039969/100000 shared iters
+
+running (0h01m29.0s), 20/20 VUs, 40351 complete and 0 interrupted iterations
+create_films   [  40% ] 20 VUs  0h01m28.9s/2h0m0s  040351/100000 shared iters
+
+running (0h01m30.0s), 20/20 VUs, 40779 complete and 0 interrupted iterations
+create_films   [  41% ] 20 VUs  0h01m29.9s/2h0m0s  040779/100000 shared iters
+
+running (0h01m31.0s), 20/20 VUs, 41207 complete and 0 interrupted iterations
+create_films   [  41% ] 20 VUs  0h01m30.9s/2h0m0s  041207/100000 shared iters
+
+running (0h01m32.0s), 20/20 VUs, 41680 complete and 0 interrupted iterations
+create_films   [  42% ] 20 VUs  0h01m31.9s/2h0m0s  041680/100000 shared iters
+
+running (0h01m33.0s), 20/20 VUs, 42225 complete and 0 interrupted iterations
+create_films   [  42% ] 20 VUs  0h01m32.9s/2h0m0s  042225/100000 shared iters
+
+running (0h01m34.0s), 20/20 VUs, 42715 complete and 0 interrupted iterations
+create_films   [  43% ] 20 VUs  0h01m33.9s/2h0m0s  042715/100000 shared iters
+
+running (0h01m35.0s), 20/20 VUs, 43131 complete and 0 interrupted iterations
+create_films   [  43% ] 20 VUs  0h01m34.9s/2h0m0s  043131/100000 shared iters
+
+running (0h01m36.0s), 20/20 VUs, 43668 complete and 0 interrupted iterations
+create_films   [  44% ] 20 VUs  0h01m35.9s/2h0m0s  043668/100000 shared iters
+
+running (0h01m37.0s), 20/20 VUs, 44164 complete and 0 interrupted iterations
+create_films   [  44% ] 20 VUs  0h01m36.9s/2h0m0s  044164/100000 shared iters
+
+running (0h01m38.0s), 20/20 VUs, 44664 complete and 0 interrupted iterations
+create_films   [  45% ] 20 VUs  0h01m37.9s/2h0m0s  044664/100000 shared iters
+
+running (0h01m39.0s), 20/20 VUs, 45054 complete and 0 interrupted iterations
+create_films   [  45% ] 20 VUs  0h01m38.9s/2h0m0s  045054/100000 shared iters
+
+running (0h01m40.0s), 20/20 VUs, 45499 complete and 0 interrupted iterations
+create_films   [  45% ] 20 VUs  0h01m39.9s/2h0m0s  045499/100000 shared iters
+
+running (0h01m41.0s), 20/20 VUs, 45889 complete and 0 interrupted iterations
+create_films   [  46% ] 20 VUs  0h01m40.9s/2h0m0s  045889/100000 shared iters
+
+running (0h01m42.0s), 20/20 VUs, 46329 complete and 0 interrupted iterations
+create_films   [  46% ] 20 VUs  0h01m41.9s/2h0m0s  046329/100000 shared iters
+
+running (0h01m43.0s), 20/20 VUs, 46742 complete and 0 interrupted iterations
+create_films   [  47% ] 20 VUs  0h01m42.9s/2h0m0s  046742/100000 shared iters
+
+running (0h01m44.0s), 20/20 VUs, 47227 complete and 0 interrupted iterations
+create_films   [  47% ] 20 VUs  0h01m43.9s/2h0m0s  047227/100000 shared iters
+
+running (0h01m45.0s), 20/20 VUs, 47618 complete and 0 interrupted iterations
+create_films   [  48% ] 20 VUs  0h01m44.9s/2h0m0s  047618/100000 shared iters
+
+running (0h01m46.0s), 20/20 VUs, 48016 complete and 0 interrupted iterations
+create_films   [  48% ] 20 VUs  0h01m45.9s/2h0m0s  048016/100000 shared iters
+
+running (0h01m47.0s), 20/20 VUs, 48377 complete and 0 interrupted iterations
+create_films   [  48% ] 20 VUs  0h01m46.9s/2h0m0s  048377/100000 shared iters
+
+running (0h01m48.0s), 20/20 VUs, 48815 complete and 0 interrupted iterations
+create_films   [  49% ] 20 VUs  0h01m47.9s/2h0m0s  048815/100000 shared iters
+
+running (0h01m49.0s), 20/20 VUs, 49226 complete and 0 interrupted iterations
+create_films   [  49% ] 20 VUs  0h01m48.9s/2h0m0s  049226/100000 shared iters
+
+running (0h01m50.0s), 20/20 VUs, 49693 complete and 0 interrupted iterations
+create_films   [  50% ] 20 VUs  0h01m49.9s/2h0m0s  049693/100000 shared iters
+
+running (0h01m51.0s), 20/20 VUs, 50115 complete and 0 interrupted iterations
+create_films   [  50% ] 20 VUs  0h01m50.9s/2h0m0s  050115/100000 shared iters
+
+running (0h01m52.0s), 20/20 VUs, 50547 complete and 0 interrupted iterations
+create_films   [  51% ] 20 VUs  0h01m51.9s/2h0m0s  050547/100000 shared iters
+
+running (0h01m53.0s), 20/20 VUs, 50940 complete and 0 interrupted iterations
+create_films   [  51% ] 20 VUs  0h01m52.9s/2h0m0s  050940/100000 shared iters
+
+running (0h01m54.0s), 20/20 VUs, 51362 complete and 0 interrupted iterations
+create_films   [  51% ] 20 VUs  0h01m53.9s/2h0m0s  051362/100000 shared iters
+
+running (0h01m55.0s), 20/20 VUs, 51787 complete and 0 interrupted iterations
+create_films   [  52% ] 20 VUs  0h01m54.9s/2h0m0s  051787/100000 shared iters
+
+running (0h01m56.0s), 20/20 VUs, 52227 complete and 0 interrupted iterations
+create_films   [  52% ] 20 VUs  0h01m55.9s/2h0m0s  052227/100000 shared iters
+
+running (0h01m57.0s), 20/20 VUs, 52750 complete and 0 interrupted iterations
+create_films   [  53% ] 20 VUs  0h01m56.9s/2h0m0s  052750/100000 shared iters
+
+running (0h01m58.0s), 20/20 VUs, 53363 complete and 0 interrupted iterations
+create_films   [  53% ] 20 VUs  0h01m57.9s/2h0m0s  053363/100000 shared iters
+
+running (0h01m59.0s), 20/20 VUs, 53834 complete and 0 interrupted iterations
+create_films   [  54% ] 20 VUs  0h01m58.9s/2h0m0s  053834/100000 shared iters
+
+running (0h02m00.0s), 20/20 VUs, 54344 complete and 0 interrupted iterations
+create_films   [  54% ] 20 VUs  0h01m59.9s/2h0m0s  054344/100000 shared iters
+
+running (0h02m01.0s), 20/20 VUs, 54758 complete and 0 interrupted iterations
+create_films   [  55% ] 20 VUs  0h02m00.9s/2h0m0s  054758/100000 shared iters
+
+running (0h02m02.0s), 20/20 VUs, 55274 complete and 0 interrupted iterations
+create_films   [  55% ] 20 VUs  0h02m01.9s/2h0m0s  055274/100000 shared iters
+
+running (0h02m03.0s), 20/20 VUs, 55686 complete and 0 interrupted iterations
+create_films   [  56% ] 20 VUs  0h02m02.9s/2h0m0s  055686/100000 shared iters
+
+running (0h02m04.0s), 20/20 VUs, 56097 complete and 0 interrupted iterations
+create_films   [  56% ] 20 VUs  0h02m03.9s/2h0m0s  056097/100000 shared iters
+
+running (0h02m05.0s), 20/20 VUs, 56465 complete and 0 interrupted iterations
+create_films   [  56% ] 20 VUs  0h02m04.9s/2h0m0s  056465/100000 shared iters
+
+running (0h02m06.0s), 20/20 VUs, 56894 complete and 0 interrupted iterations
+create_films   [  57% ] 20 VUs  0h02m05.9s/2h0m0s  056894/100000 shared iters
+
+running (0h02m07.0s), 20/20 VUs, 57238 complete and 0 interrupted iterations
+create_films   [  57% ] 20 VUs  0h02m06.9s/2h0m0s  057238/100000 shared iters
+
+running (0h02m08.0s), 20/20 VUs, 57594 complete and 0 interrupted iterations
+create_films   [  58% ] 20 VUs  0h02m07.9s/2h0m0s  057594/100000 shared iters
+
+running (0h02m09.0s), 20/20 VUs, 57957 complete and 0 interrupted iterations
+create_films   [  58% ] 20 VUs  0h02m08.9s/2h0m0s  057957/100000 shared iters
+
+running (0h02m10.0s), 20/20 VUs, 58390 complete and 0 interrupted iterations
+create_films   [  58% ] 20 VUs  0h02m09.9s/2h0m0s  058390/100000 shared iters
+
+running (0h02m11.0s), 20/20 VUs, 58810 complete and 0 interrupted iterations
+create_films   [  59% ] 20 VUs  0h02m10.9s/2h0m0s  058810/100000 shared iters
+
+running (0h02m12.0s), 20/20 VUs, 59271 complete and 0 interrupted iterations
+create_films   [  59% ] 20 VUs  0h02m11.9s/2h0m0s  059271/100000 shared iters
+
+running (0h02m13.0s), 20/20 VUs, 59639 complete and 0 interrupted iterations
+create_films   [  60% ] 20 VUs  0h02m12.9s/2h0m0s  059639/100000 shared iters
+
+running (0h02m14.0s), 20/20 VUs, 60036 complete and 0 interrupted iterations
+create_films   [  60% ] 20 VUs  0h02m13.9s/2h0m0s  060036/100000 shared iters
+
+running (0h02m15.0s), 20/20 VUs, 60370 complete and 0 interrupted iterations
+create_films   [  60% ] 20 VUs  0h02m14.9s/2h0m0s  060370/100000 shared iters
+
+running (0h02m16.0s), 20/20 VUs, 60783 complete and 0 interrupted iterations
+create_films   [  61% ] 20 VUs  0h02m15.9s/2h0m0s  060783/100000 shared iters
+
+running (0h02m17.0s), 20/20 VUs, 61187 complete and 0 interrupted iterations
+create_films   [  61% ] 20 VUs  0h02m16.9s/2h0m0s  061187/100000 shared iters
+
+running (0h02m18.0s), 20/20 VUs, 61703 complete and 0 interrupted iterations
+create_films   [  62% ] 20 VUs  0h02m17.9s/2h0m0s  061703/100000 shared iters
+
+running (0h02m19.0s), 20/20 VUs, 62133 complete and 0 interrupted iterations
+create_films   [  62% ] 20 VUs  0h02m18.9s/2h0m0s  062133/100000 shared iters
+
+running (0h02m20.0s), 20/20 VUs, 62615 complete and 0 interrupted iterations
+create_films   [  63% ] 20 VUs  0h02m19.9s/2h0m0s  062615/100000 shared iters
+
+running (0h02m21.0s), 20/20 VUs, 63030 complete and 0 interrupted iterations
+create_films   [  63% ] 20 VUs  0h02m20.9s/2h0m0s  063030/100000 shared iters
+
+running (0h02m22.0s), 20/20 VUs, 63472 complete and 0 interrupted iterations
+create_films   [  63% ] 20 VUs  0h02m21.9s/2h0m0s  063472/100000 shared iters
+
+running (0h02m23.0s), 20/20 VUs, 63837 complete and 0 interrupted iterations
+create_films   [  64% ] 20 VUs  0h02m22.9s/2h0m0s  063837/100000 shared iters
+
+running (0h02m24.0s), 20/20 VUs, 64235 complete and 0 interrupted iterations
+create_films   [  64% ] 20 VUs  0h02m23.9s/2h0m0s  064235/100000 shared iters
+
+running (0h02m25.0s), 20/20 VUs, 64607 complete and 0 interrupted iterations
+create_films   [  65% ] 20 VUs  0h02m24.9s/2h0m0s  064607/100000 shared iters
+
+running (0h02m26.0s), 20/20 VUs, 65070 complete and 0 interrupted iterations
+create_films   [  65% ] 20 VUs  0h02m25.9s/2h0m0s  065070/100000 shared iters
+
+running (0h02m27.0s), 20/20 VUs, 65450 complete and 0 interrupted iterations
+create_films   [  65% ] 20 VUs  0h02m26.9s/2h0m0s  065450/100000 shared iters
+
+running (0h02m28.0s), 20/20 VUs, 65926 complete and 0 interrupted iterations
+create_films   [  66% ] 20 VUs  0h02m27.9s/2h0m0s  065926/100000 shared iters
+
+running (0h02m29.0s), 20/20 VUs, 66361 complete and 0 interrupted iterations
+create_films   [  66% ] 20 VUs  0h02m28.9s/2h0m0s  066361/100000 shared iters
+
+running (0h02m30.0s), 20/20 VUs, 66824 complete and 0 interrupted iterations
+create_films   [  67% ] 20 VUs  0h02m29.9s/2h0m0s  066824/100000 shared iters
+
+running (0h02m31.0s), 20/20 VUs, 67252 complete and 0 interrupted iterations
+create_films   [  67% ] 20 VUs  0h02m30.9s/2h0m0s  067252/100000 shared iters
+
+running (0h02m32.0s), 20/20 VUs, 67703 complete and 0 interrupted iterations
+create_films   [  68% ] 20 VUs  0h02m31.9s/2h0m0s  067703/100000 shared iters
+
+running (0h02m33.0s), 20/20 VUs, 68164 complete and 0 interrupted iterations
+create_films   [  68% ] 20 VUs  0h02m32.9s/2h0m0s  068164/100000 shared iters
+
+running (0h02m34.0s), 20/20 VUs, 68696 complete and 0 interrupted iterations
+create_films   [  69% ] 20 VUs  0h02m33.9s/2h0m0s  068696/100000 shared iters
+
+running (0h02m35.0s), 20/20 VUs, 69096 complete and 0 interrupted iterations
+create_films   [  69% ] 20 VUs  0h02m34.9s/2h0m0s  069096/100000 shared iters
+
+running (0h02m36.0s), 20/20 VUs, 69546 complete and 0 interrupted iterations
+create_films   [  70% ] 20 VUs  0h02m35.9s/2h0m0s  069546/100000 shared iters
+
+running (0h02m37.0s), 20/20 VUs, 69947 complete and 0 interrupted iterations
+create_films   [  70% ] 20 VUs  0h02m36.9s/2h0m0s  069947/100000 shared iters
+
+running (0h02m38.0s), 20/20 VUs, 70385 complete and 0 interrupted iterations
+create_films   [  70% ] 20 VUs  0h02m37.9s/2h0m0s  070385/100000 shared iters
+
+running (0h02m39.0s), 20/20 VUs, 70835 complete and 0 interrupted iterations
+create_films   [  71% ] 20 VUs  0h02m38.9s/2h0m0s  070835/100000 shared iters
+
+running (0h02m40.0s), 20/20 VUs, 71268 complete and 0 interrupted iterations
+create_films   [  71% ] 20 VUs  0h02m39.9s/2h0m0s  071268/100000 shared iters
+
+running (0h02m41.0s), 20/20 VUs, 71683 complete and 0 interrupted iterations
+create_films   [  72% ] 20 VUs  0h02m40.9s/2h0m0s  071683/100000 shared iters
+
+running (0h02m42.0s), 20/20 VUs, 72103 complete and 0 interrupted iterations
+create_films   [  72% ] 20 VUs  0h02m41.9s/2h0m0s  072103/100000 shared iters
+
+running (0h02m43.0s), 20/20 VUs, 72528 complete and 0 interrupted iterations
+create_films   [  73% ] 20 VUs  0h02m42.9s/2h0m0s  072528/100000 shared iters
+
+running (0h02m44.0s), 20/20 VUs, 72994 complete and 0 interrupted iterations
+create_films   [  73% ] 20 VUs  0h02m43.9s/2h0m0s  072994/100000 shared iters
+
+running (0h02m45.0s), 20/20 VUs, 73394 complete and 0 interrupted iterations
+create_films   [  73% ] 20 VUs  0h02m44.9s/2h0m0s  073394/100000 shared iters
+
+running (0h02m46.0s), 20/20 VUs, 73812 complete and 0 interrupted iterations
+create_films   [  74% ] 20 VUs  0h02m45.9s/2h0m0s  073812/100000 shared iters
+
+running (0h02m47.0s), 20/20 VUs, 74211 complete and 0 interrupted iterations
+create_films   [  74% ] 20 VUs  0h02m46.9s/2h0m0s  074211/100000 shared iters
+
+running (0h02m48.0s), 20/20 VUs, 74594 complete and 0 interrupted iterations
+create_films   [  75% ] 20 VUs  0h02m47.9s/2h0m0s  074594/100000 shared iters
+
+running (0h02m49.0s), 20/20 VUs, 74980 complete and 0 interrupted iterations
+create_films   [  75% ] 20 VUs  0h02m48.9s/2h0m0s  074980/100000 shared iters
+
+running (0h02m50.0s), 20/20 VUs, 75388 complete and 0 interrupted iterations
+create_films   [  75% ] 20 VUs  0h02m49.9s/2h0m0s  075388/100000 shared iters
+
+running (0h02m51.0s), 20/20 VUs, 75799 complete and 0 interrupted iterations
+create_films   [  76% ] 20 VUs  0h02m50.9s/2h0m0s  075799/100000 shared iters
+
+running (0h02m52.0s), 20/20 VUs, 76219 complete and 0 interrupted iterations
+create_films   [  76% ] 20 VUs  0h02m51.9s/2h0m0s  076219/100000 shared iters
+
+running (0h02m53.0s), 20/20 VUs, 76629 complete and 0 interrupted iterations
+create_films   [  77% ] 20 VUs  0h02m52.9s/2h0m0s  076629/100000 shared iters
+
+running (0h02m54.0s), 20/20 VUs, 77090 complete and 0 interrupted iterations
+create_films   [  77% ] 20 VUs  0h02m53.9s/2h0m0s  077090/100000 shared iters
+
+running (0h02m55.0s), 20/20 VUs, 77525 complete and 0 interrupted iterations
+create_films   [  78% ] 20 VUs  0h02m54.9s/2h0m0s  077525/100000 shared iters
+
+running (0h02m56.0s), 20/20 VUs, 77976 complete and 0 interrupted iterations
+create_films   [  78% ] 20 VUs  0h02m55.9s/2h0m0s  077976/100000 shared iters
+
+running (0h02m57.0s), 20/20 VUs, 78386 complete and 0 interrupted iterations
+create_films   [  78% ] 20 VUs  0h02m56.9s/2h0m0s  078386/100000 shared iters
+
+running (0h02m58.0s), 20/20 VUs, 78820 complete and 0 interrupted iterations
+create_films   [  79% ] 20 VUs  0h02m57.9s/2h0m0s  078820/100000 shared iters
+
+running (0h02m59.0s), 20/20 VUs, 79297 complete and 0 interrupted iterations
+create_films   [  79% ] 20 VUs  0h02m58.9s/2h0m0s  079297/100000 shared iters
+
+running (0h03m00.0s), 20/20 VUs, 79773 complete and 0 interrupted iterations
+create_films   [  80% ] 20 VUs  0h02m59.9s/2h0m0s  079773/100000 shared iters
+
+running (0h03m01.0s), 20/20 VUs, 80201 complete and 0 interrupted iterations
+create_films   [  80% ] 20 VUs  0h03m00.9s/2h0m0s  080201/100000 shared iters
+
+running (0h03m02.0s), 20/20 VUs, 80630 complete and 0 interrupted iterations
+create_films   [  81% ] 20 VUs  0h03m01.9s/2h0m0s  080630/100000 shared iters
+
+running (0h03m03.0s), 20/20 VUs, 81045 complete and 0 interrupted iterations
+create_films   [  81% ] 20 VUs  0h03m02.9s/2h0m0s  081045/100000 shared iters
+
+running (0h03m04.0s), 20/20 VUs, 81457 complete and 0 interrupted iterations
+create_films   [  81% ] 20 VUs  0h03m03.9s/2h0m0s  081457/100000 shared iters
+
+running (0h03m05.0s), 20/20 VUs, 81852 complete and 0 interrupted iterations
+create_films   [  82% ] 20 VUs  0h03m04.9s/2h0m0s  081852/100000 shared iters
+
+running (0h03m06.0s), 20/20 VUs, 82320 complete and 0 interrupted iterations
+create_films   [  82% ] 20 VUs  0h03m05.9s/2h0m0s  082320/100000 shared iters
+
+running (0h03m07.0s), 20/20 VUs, 82705 complete and 0 interrupted iterations
+create_films   [  83% ] 20 VUs  0h03m06.9s/2h0m0s  082705/100000 shared iters
+
+running (0h03m08.0s), 20/20 VUs, 83145 complete and 0 interrupted iterations
+create_films   [  83% ] 20 VUs  0h03m07.9s/2h0m0s  083145/100000 shared iters
+
+running (0h03m09.0s), 20/20 VUs, 83581 complete and 0 interrupted iterations
+create_films   [  84% ] 20 VUs  0h03m08.9s/2h0m0s  083581/100000 shared iters
+
+running (0h03m10.0s), 20/20 VUs, 84068 complete and 0 interrupted iterations
+create_films   [  84% ] 20 VUs  0h03m09.9s/2h0m0s  084068/100000 shared iters
+
+running (0h03m11.0s), 20/20 VUs, 84510 complete and 0 interrupted iterations
+create_films   [  85% ] 20 VUs  0h03m10.9s/2h0m0s  084510/100000 shared iters
+
+running (0h03m12.0s), 20/20 VUs, 84929 complete and 0 interrupted iterations
+create_films   [  85% ] 20 VUs  0h03m11.9s/2h0m0s  084929/100000 shared iters
+
+running (0h03m13.0s), 20/20 VUs, 85278 complete and 0 interrupted iterations
+create_films   [  85% ] 20 VUs  0h03m12.9s/2h0m0s  085278/100000 shared iters
+
+running (0h03m14.0s), 20/20 VUs, 85699 complete and 0 interrupted iterations
+create_films   [  86% ] 20 VUs  0h03m13.9s/2h0m0s  085699/100000 shared iters
+
+running (0h03m15.0s), 20/20 VUs, 86070 complete and 0 interrupted iterations
+create_films   [  86% ] 20 VUs  0h03m14.9s/2h0m0s  086070/100000 shared iters
+
+running (0h03m16.0s), 20/20 VUs, 86495 complete and 0 interrupted iterations
+create_films   [  86% ] 20 VUs  0h03m15.9s/2h0m0s  086495/100000 shared iters
+
+running (0h03m17.0s), 20/20 VUs, 86920 complete and 0 interrupted iterations
+create_films   [  87% ] 20 VUs  0h03m16.9s/2h0m0s  086920/100000 shared iters
+
+running (0h03m18.0s), 20/20 VUs, 87333 complete and 0 interrupted iterations
+create_films   [  87% ] 20 VUs  0h03m17.9s/2h0m0s  087333/100000 shared iters
+
+running (0h03m19.0s), 20/20 VUs, 87829 complete and 0 interrupted iterations
+create_films   [  88% ] 20 VUs  0h03m18.9s/2h0m0s  087829/100000 shared iters
+
+running (0h03m20.0s), 20/20 VUs, 88253 complete and 0 interrupted iterations
+create_films   [  88% ] 20 VUs  0h03m19.9s/2h0m0s  088253/100000 shared iters
+
+running (0h03m21.0s), 20/20 VUs, 88664 complete and 0 interrupted iterations
+create_films   [  89% ] 20 VUs  0h03m20.9s/2h0m0s  088664/100000 shared iters
+
+running (0h03m22.0s), 20/20 VUs, 89144 complete and 0 interrupted iterations
+create_films   [  89% ] 20 VUs  0h03m21.9s/2h0m0s  089144/100000 shared iters
+
+running (0h03m23.0s), 20/20 VUs, 89515 complete and 0 interrupted iterations
+create_films   [  90% ] 20 VUs  0h03m22.9s/2h0m0s  089515/100000 shared iters
+
+running (0h03m24.0s), 20/20 VUs, 89917 complete and 0 interrupted iterations
+create_films   [  90% ] 20 VUs  0h03m23.9s/2h0m0s  089917/100000 shared iters
+
+running (0h03m25.0s), 20/20 VUs, 90298 complete and 0 interrupted iterations
+create_films   [  90% ] 20 VUs  0h03m24.9s/2h0m0s  090298/100000 shared iters
+
+running (0h03m26.0s), 20/20 VUs, 90699 complete and 0 interrupted iterations
+create_films   [  91% ] 20 VUs  0h03m25.9s/2h0m0s  090699/100000 shared iters
+
+running (0h03m27.0s), 20/20 VUs, 91122 complete and 0 interrupted iterations
+create_films   [  91% ] 20 VUs  0h03m26.9s/2h0m0s  091122/100000 shared iters
+
+running (0h03m28.0s), 20/20 VUs, 91575 complete and 0 interrupted iterations
+create_films   [  92% ] 20 VUs  0h03m27.9s/2h0m0s  091575/100000 shared iters
+
+running (0h03m29.0s), 20/20 VUs, 91977 complete and 0 interrupted iterations
+create_films   [  92% ] 20 VUs  0h03m28.9s/2h0m0s  091977/100000 shared iters
+
+running (0h03m30.0s), 20/20 VUs, 92513 complete and 0 interrupted iterations
+create_films   [  93% ] 20 VUs  0h03m29.9s/2h0m0s  092513/100000 shared iters
+
+running (0h03m31.0s), 20/20 VUs, 92967 complete and 0 interrupted iterations
+create_films   [  93% ] 20 VUs  0h03m30.9s/2h0m0s  092967/100000 shared iters
+
+running (0h03m32.0s), 20/20 VUs, 93414 complete and 0 interrupted iterations
+create_films   [  93% ] 20 VUs  0h03m31.9s/2h0m0s  093414/100000 shared iters
+
+running (0h03m33.0s), 20/20 VUs, 93846 complete and 0 interrupted iterations
+create_films   [  94% ] 20 VUs  0h03m32.9s/2h0m0s  093846/100000 shared iters
+
+running (0h03m34.0s), 20/20 VUs, 94311 complete and 0 interrupted iterations
+create_films   [  94% ] 20 VUs  0h03m33.9s/2h0m0s  094311/100000 shared iters
+
+running (0h03m35.0s), 20/20 VUs, 94714 complete and 0 interrupted iterations
+create_films   [  95% ] 20 VUs  0h03m34.9s/2h0m0s  094714/100000 shared iters
+
+running (0h03m36.0s), 20/20 VUs, 95163 complete and 0 interrupted iterations
+create_films   [  95% ] 20 VUs  0h03m35.9s/2h0m0s  095163/100000 shared iters
+
+running (0h03m37.0s), 20/20 VUs, 95593 complete and 0 interrupted iterations
+create_films   [  96% ] 20 VUs  0h03m36.9s/2h0m0s  095593/100000 shared iters
+
+running (0h03m38.0s), 20/20 VUs, 96070 complete and 0 interrupted iterations
+create_films   [  96% ] 20 VUs  0h03m37.9s/2h0m0s  096070/100000 shared iters
+
+running (0h03m39.0s), 20/20 VUs, 96510 complete and 0 interrupted iterations
+create_films   [  97% ] 20 VUs  0h03m38.9s/2h0m0s  096510/100000 shared iters
+
+running (0h03m40.0s), 20/20 VUs, 97036 complete and 0 interrupted iterations
+create_films   [  97% ] 20 VUs  0h03m39.9s/2h0m0s  097036/100000 shared iters
+
+running (0h03m41.0s), 20/20 VUs, 97446 complete and 0 interrupted iterations
+create_films   [  97% ] 20 VUs  0h03m40.9s/2h0m0s  097446/100000 shared iters
+
+running (0h03m42.0s), 20/20 VUs, 97925 complete and 0 interrupted iterations
+create_films   [  98% ] 20 VUs  0h03m41.9s/2h0m0s  097925/100000 shared iters
+
+running (0h03m43.0s), 20/20 VUs, 98313 complete and 0 interrupted iterations
+create_films   [  98% ] 20 VUs  0h03m42.9s/2h0m0s  098313/100000 shared iters
+
+running (0h03m44.0s), 20/20 VUs, 98770 complete and 0 interrupted iterations
+create_films   [  99% ] 20 VUs  0h03m43.9s/2h0m0s  098770/100000 shared iters
+
+running (0h03m45.0s), 20/20 VUs, 99133 complete and 0 interrupted iterations
+create_films   [  99% ] 20 VUs  0h03m44.9s/2h0m0s  099133/100000 shared iters
+
+running (0h03m46.0s), 20/20 VUs, 99544 complete and 0 interrupted iterations
+create_films   [ 100% ] 20 VUs  0h03m45.9s/2h0m0s  099544/100000 shared iters
+
+running (0h03m47.0s), 20/20 VUs, 99939 complete and 0 interrupted iterations
+create_films   [ 100% ] 20 VUs  0h03m46.9s/2h0m0s  099939/100000 shared iters
+{
+  "operation": "create",
+  "http_requests": {
+    "count": 100000,
+    "rate": 440.3042829447107
+  },
+  "http_duration_ms": {
+    "med": 33.694255,
+    "max": 382.684255,
+    "p(90)": 94.0972136,
+    "p(95)": 115.94880974999965,
+    "p(99)": 158.57451787999986,
+    "avg": 44.92307952826018,
+    "min": 5.093789
+  },
+  "http_failures": {
+    "rate": 0,
+    "passes": 0,
+    "fails": 100000
+  },
+  "created_films": {
+    "count": 100000,
+    "rate": 440.3042829447107
+  },
+  "iterations": {
+    "count": 100000,
+    "rate": 440.3042829447107
+  },
+  "test_run_duration_ms": 227115.664947
+}
+
+running (0h03m47.1s), 00/20 VUs, 100000 complete and 0 interrupted iterations
+create_films ✓ [ 100% ] 20 VUs  0h03m47.0s/2h0m0s  100000/100000 shared iters

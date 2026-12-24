@@ -1,0 +1,21 @@
+diff --git a/services/catalog/internal/repository/postgres/film_repo.go b/services/catalog/internal/repository/postgres/film_repo.go
+index f5ea738..a33073a 100644
+--- a/services/catalog/internal/repository/postgres/film_repo.go
++++ b/services/catalog/internal/repository/postgres/film_repo.go
+@@ -37,10 +37,12 @@ const (
+ 		 WHERE f.id = $1`
+ 
+ 	listFilmsQuery = `
+-		SELECT ` + filmColumns +
+-		` FROM film AS f 
+-		ORDER BY f.id
+-		LIMIT $1 OFFSET $2`
++		WITH page AS MATERIALIZED (
++			SELECT id FROM film ORDER BY id LIMIT $1 OFFSET $2
++		)
++		SELECT ` + filmColumns + `
++		FROM page JOIN film AS f ON f.id = page.id
++		ORDER BY f.id`
+ 
+ 	countFilmsQuery = `
+ 		SELECT count(*) FROM film`

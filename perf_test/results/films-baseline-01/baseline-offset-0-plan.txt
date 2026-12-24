@@ -1,0 +1,118 @@
+Timing is on.
+ current_database |                                                      version                                                       
+------------------+--------------------------------------------------------------------------------------------------------------------
+ onlyseans_perf   | PostgreSQL 18.1 (Debian 18.1-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+Time: 1.075 ms
+  relname   | n_live_tup | n_dead_tup |         last_analyze          |       last_autoanalyze        
+------------+------------+------------+-------------------------------+-------------------------------
+ file       |          0 |          0 |                               | 
+ film       |     100061 |          1 | 2026-12-24 10:24:48.302084+00 | 2026-12-24 10:24:13.939968+00
+ film_file  |          0 |          0 | 2026-12-24 10:24:48.30536+00  | 
+ film_genre |          0 |          0 | 2026-12-24 10:24:48.305685+00 | 
+(4 rows)
+
+Time: 6.569 ms
+ tablename  |       indexname        |                                                        indexdef                                                        
+------------+------------------------+------------------------------------------------------------------------------------------------------------------------
+ file       | file_external_url_key  | CREATE UNIQUE INDEX file_external_url_key ON public.file USING btree (external_url)
+ file       | file_pkey              | CREATE UNIQUE INDEX file_pkey ON public.file USING btree (id)
+ file       | file_storage_key_key   | CREATE UNIQUE INDEX file_storage_key_key ON public.file USING btree (storage_key)
+ film       | film_id_film_type_key  | CREATE UNIQUE INDEX film_id_film_type_key ON public.film USING btree (id, film_type)
+ film       | film_pkey              | CREATE UNIQUE INDEX film_pkey ON public.film USING btree (id)
+ film       | film_type_tmdb_id_uidx | CREATE UNIQUE INDEX film_type_tmdb_id_uidx ON public.film USING btree (film_type, tmdb_id) WHERE (tmdb_id IS NOT NULL)
+ film_file  | film_file_order_key    | CREATE UNIQUE INDEX film_file_order_key ON public.film_file USING btree (film_id, file_role, sort_order)
+ film_file  | film_file_pkey         | CREATE UNIQUE INDEX film_file_pkey ON public.film_file USING btree (film_id, file_id)
+ film_genre | film_genre_pkey        | CREATE UNIQUE INDEX film_genre_pkey ON public.film_genre USING btree (film_id, genre_id)
+(9 rows)
+
+Time: 3.832 ms
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=4960.33..4960.34 rows=1 width=8) (actual time=33.717..33.720 rows=1.00 loops=1)
+   Buffers: shared hit=17174
+   ->  Index Only Scan using film_pkey on film  (cost=0.29..4710.33 rows=100000 width=0) (actual time=0.117..27.182 rows=100000.00 loops=1)
+         Heap Fetches: 19850
+         Index Searches: 1
+         Buffers: shared hit=17174
+ Planning:
+   Buffers: shared hit=49
+ Planning Time: 0.720 ms
+ Execution Time: 33.771 ms
+(10 rows)
+
+Time: 35.614 ms
+                                                                 QUERY PLAN                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..497.14 rows=20 width=675) (actual time=0.126..0.289 rows=20.00 loops=1)
+   Buffers: shared hit=11
+   ->  Index Scan using film_pkey on film f  (cost=0.29..2484217.22 rows=100000 width=675) (actual time=0.125..0.284 rows=20.00 loops=1)
+         Index Searches: 1
+         Buffers: shared hit=11
+         SubPlan 1
+           ->  Limit  (cost=8.23..8.24 rows=1 width=34) (actual time=0.005..0.005 rows=0.00 loops=20)
+                 Buffers: shared hit=3
+                 ->  Sort  (cost=8.23..8.24 rows=1 width=34) (actual time=0.004..0.004 rows=0.00 loops=20)
+                       Sort Key: ff.sort_order
+                       Sort Method: quicksort  Memory: 25kB
+                       Buffers: shared hit=3
+                       ->  Nested Loop  (cost=0.15..8.22 rows=1 width=34) (actual time=0.001..0.001 rows=0.00 loops=20)
+                             ->  Seq Scan on film_file ff  (cost=0.00..0.00 rows=1 width=10) (actual time=0.001..0.001 rows=0.00 loops=20)
+                                   Filter: ((film_id = f.id) AND (file_role = 'poster'::text))
+                             ->  Index Scan using file_pkey on file fl  (cost=0.15..8.17 rows=1 width=40) (never executed)
+                                   Index Cond: (id = ff.file_id)
+                                   Index Searches: 0
+         SubPlan 2
+           ->  Limit  (cost=8.24..8.24 rows=1 width=34) (actual time=0.002..0.002 rows=0.00 loops=20)
+                 ->  Sort  (cost=8.24..8.24 rows=1 width=34) (actual time=0.002..0.002 rows=0.00 loops=20)
+                       Sort Key: ff_1.sort_order
+                       Sort Method: quicksort  Memory: 25kB
+                       ->  Nested Loop  (cost=0.15..8.23 rows=1 width=34) (actual time=0.001..0.001 rows=0.00 loops=20)
+                             ->  Seq Scan on film_file ff_1  (cost=0.00..0.00 rows=1 width=10) (actual time=0.000..0.000 rows=0.00 loops=20)
+                                   Filter: ((film_id = f.id) AND (file_role = 'trailer'::text))
+                             ->  Index Scan using file_pkey on file fl_1  (cost=0.15..8.17 rows=1 width=72) (never executed)
+                                   Index Cond: (id = ff_1.file_id)
+                                   Index Searches: 0
+         SubPlan 3
+           ->  Limit  (cost=8.23..8.24 rows=1 width=34) (actual time=0.003..0.003 rows=0.00 loops=20)
+                 ->  Sort  (cost=8.23..8.24 rows=1 width=34) (actual time=0.002..0.002 rows=0.00 loops=20)
+                       Sort Key: ff_2.sort_order
+                       Sort Method: quicksort  Memory: 25kB
+                       ->  Nested Loop  (cost=0.15..8.22 rows=1 width=34) (actual time=0.001..0.001 rows=0.00 loops=20)
+                             ->  Seq Scan on film_file ff_2  (cost=0.00..0.00 rows=1 width=10) (actual time=0.000..0.000 rows=0.00 loops=20)
+                                   Filter: ((film_id = f.id) AND (file_role = 'poster'::text))
+                             ->  Index Scan using file_pkey on file fl_2  (cost=0.15..8.17 rows=1 width=72) (never executed)
+                                   Index Cond: (id = ff_2.file_id)
+                                   Index Searches: 0
+ Planning:
+   Buffers: shared hit=159
+ Planning Time: 1.209 ms
+ Execution Time: 0.445 ms
+(44 rows)
+
+Time: 3.369 ms
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=9.43..9.44 rows=1 width=80) (actual time=0.057..0.058 rows=0.00 loops=1)
+   Sort Key: fg.film_id, g.id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=3
+   InitPlan 1
+     ->  Limit  (cost=0.29..1.23 rows=20 width=8) (never executed)
+           ->  Index Only Scan using film_pkey on film  (cost=0.29..4710.33 rows=100000 width=8) (never executed)
+                 Heap Fetches: 0
+                 Index Searches: 0
+   ->  Nested Loop  (cost=0.15..8.19 rows=1 width=80) (actual time=0.009..0.009 rows=0.00 loops=1)
+         ->  Seq Scan on film_genre fg  (cost=0.00..0.00 rows=1 width=16) (actual time=0.008..0.008 rows=0.00 loops=1)
+               Filter: (film_id = ANY ((InitPlan 1).col1))
+         ->  Index Scan using genre_pkey on genre g  (cost=0.15..8.17 rows=1 width=72) (never executed)
+               Index Cond: (id = fg.genre_id)
+               Index Searches: 0
+ Planning:
+   Buffers: shared hit=74
+ Planning Time: 0.639 ms
+ Execution Time: 0.101 ms
+(19 rows)
+
+Time: 1.709 ms

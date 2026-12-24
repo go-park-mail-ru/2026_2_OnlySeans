@@ -1,0 +1,223 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: read.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 20 max VUs, 1m30s max duration (incl. graceful stop):
+              * read_films: 20 looping VUs for 1m0s (gracefulStop: 30s)
+
+
+running (0m01.0s), 20/20 VUs, 113 complete and 0 interrupted iterations
+read_films   [   2% ] 20 VUs  0m01.0s/1m0s
+
+running (0m02.0s), 20/20 VUs, 236 complete and 0 interrupted iterations
+read_films   [   3% ] 20 VUs  0m02.0s/1m0s
+
+running (0m03.0s), 20/20 VUs, 355 complete and 0 interrupted iterations
+read_films   [   5% ] 20 VUs  0m03.0s/1m0s
+
+running (0m04.0s), 20/20 VUs, 483 complete and 0 interrupted iterations
+read_films   [   7% ] 20 VUs  0m04.0s/1m0s
+
+running (0m05.0s), 20/20 VUs, 603 complete and 0 interrupted iterations
+read_films   [   8% ] 20 VUs  0m05.0s/1m0s
+
+running (0m06.0s), 20/20 VUs, 733 complete and 0 interrupted iterations
+read_films   [  10% ] 20 VUs  0m06.0s/1m0s
+
+running (0m07.0s), 20/20 VUs, 850 complete and 0 interrupted iterations
+read_films   [  12% ] 20 VUs  0m07.0s/1m0s
+
+running (0m08.0s), 20/20 VUs, 983 complete and 0 interrupted iterations
+read_films   [  13% ] 20 VUs  0m08.0s/1m0s
+
+running (0m09.0s), 20/20 VUs, 1104 complete and 0 interrupted iterations
+read_films   [  15% ] 20 VUs  0m09.0s/1m0s
+
+running (0m10.0s), 20/20 VUs, 1241 complete and 0 interrupted iterations
+read_films   [  17% ] 20 VUs  0m10.0s/1m0s
+
+running (0m11.0s), 20/20 VUs, 1355 complete and 0 interrupted iterations
+read_films   [  18% ] 20 VUs  0m11.0s/1m0s
+
+running (0m12.0s), 20/20 VUs, 1470 complete and 0 interrupted iterations
+read_films   [  20% ] 20 VUs  0m12.0s/1m0s
+
+running (0m13.0s), 20/20 VUs, 1569 complete and 0 interrupted iterations
+read_films   [  22% ] 20 VUs  0m13.0s/1m0s
+
+running (0m14.0s), 20/20 VUs, 1679 complete and 0 interrupted iterations
+read_films   [  23% ] 20 VUs  0m14.0s/1m0s
+
+running (0m15.0s), 20/20 VUs, 1805 complete and 0 interrupted iterations
+read_films   [  25% ] 20 VUs  0m15.0s/1m0s
+
+running (0m16.0s), 20/20 VUs, 1927 complete and 0 interrupted iterations
+read_films   [  27% ] 20 VUs  0m16.0s/1m0s
+
+running (0m17.0s), 20/20 VUs, 2034 complete and 0 interrupted iterations
+read_films   [  28% ] 20 VUs  0m17.0s/1m0s
+
+running (0m18.0s), 20/20 VUs, 2164 complete and 0 interrupted iterations
+read_films   [  30% ] 20 VUs  0m18.0s/1m0s
+
+running (0m19.0s), 20/20 VUs, 2301 complete and 0 interrupted iterations
+read_films   [  32% ] 20 VUs  0m19.0s/1m0s
+
+running (0m20.0s), 20/20 VUs, 2442 complete and 0 interrupted iterations
+read_films   [  33% ] 20 VUs  0m20.0s/1m0s
+
+running (0m21.0s), 20/20 VUs, 2577 complete and 0 interrupted iterations
+read_films   [  35% ] 20 VUs  0m21.0s/1m0s
+
+running (0m22.0s), 20/20 VUs, 2716 complete and 0 interrupted iterations
+read_films   [  37% ] 20 VUs  0m22.0s/1m0s
+
+running (0m23.0s), 20/20 VUs, 2843 complete and 0 interrupted iterations
+read_films   [  38% ] 20 VUs  0m23.0s/1m0s
+
+running (0m24.0s), 20/20 VUs, 2978 complete and 0 interrupted iterations
+read_films   [  40% ] 20 VUs  0m24.0s/1m0s
+
+running (0m25.0s), 20/20 VUs, 3111 complete and 0 interrupted iterations
+read_films   [  42% ] 20 VUs  0m25.0s/1m0s
+
+running (0m26.0s), 20/20 VUs, 3267 complete and 0 interrupted iterations
+read_films   [  43% ] 20 VUs  0m26.0s/1m0s
+
+running (0m27.0s), 20/20 VUs, 3368 complete and 0 interrupted iterations
+read_films   [  45% ] 20 VUs  0m27.0s/1m0s
+
+running (0m28.0s), 20/20 VUs, 3491 complete and 0 interrupted iterations
+read_films   [  47% ] 20 VUs  0m28.0s/1m0s
+
+running (0m29.0s), 20/20 VUs, 3615 complete and 0 interrupted iterations
+read_films   [  48% ] 20 VUs  0m29.0s/1m0s
+
+running (0m30.0s), 20/20 VUs, 3754 complete and 0 interrupted iterations
+read_films   [  50% ] 20 VUs  0m30.0s/1m0s
+
+running (0m31.0s), 20/20 VUs, 3888 complete and 0 interrupted iterations
+read_films   [  52% ] 20 VUs  0m31.0s/1m0s
+
+running (0m32.0s), 20/20 VUs, 4032 complete and 0 interrupted iterations
+read_films   [  53% ] 20 VUs  0m32.0s/1m0s
+
+running (0m33.0s), 20/20 VUs, 4152 complete and 0 interrupted iterations
+read_films   [  55% ] 20 VUs  0m33.0s/1m0s
+
+running (0m34.0s), 20/20 VUs, 4283 complete and 0 interrupted iterations
+read_films   [  57% ] 20 VUs  0m34.0s/1m0s
+
+running (0m35.0s), 20/20 VUs, 4418 complete and 0 interrupted iterations
+read_films   [  58% ] 20 VUs  0m35.0s/1m0s
+
+running (0m36.0s), 20/20 VUs, 4560 complete and 0 interrupted iterations
+read_films   [  60% ] 20 VUs  0m36.0s/1m0s
+
+running (0m37.0s), 20/20 VUs, 4691 complete and 0 interrupted iterations
+read_films   [  62% ] 20 VUs  0m37.0s/1m0s
+
+running (0m38.0s), 20/20 VUs, 4842 complete and 0 interrupted iterations
+read_films   [  63% ] 20 VUs  0m38.0s/1m0s
+
+running (0m39.0s), 20/20 VUs, 4987 complete and 0 interrupted iterations
+read_films   [  65% ] 20 VUs  0m39.0s/1m0s
+
+running (0m40.0s), 20/20 VUs, 5135 complete and 0 interrupted iterations
+read_films   [  67% ] 20 VUs  0m40.0s/1m0s
+
+running (0m41.0s), 20/20 VUs, 5279 complete and 0 interrupted iterations
+read_films   [  68% ] 20 VUs  0m41.0s/1m0s
+
+running (0m42.0s), 20/20 VUs, 5412 complete and 0 interrupted iterations
+read_films   [  70% ] 20 VUs  0m42.0s/1m0s
+
+running (0m43.0s), 20/20 VUs, 5524 complete and 0 interrupted iterations
+read_films   [  72% ] 20 VUs  0m43.0s/1m0s
+
+running (0m44.0s), 20/20 VUs, 5654 complete and 0 interrupted iterations
+read_films   [  73% ] 20 VUs  0m44.0s/1m0s
+
+running (0m45.0s), 20/20 VUs, 5775 complete and 0 interrupted iterations
+read_films   [  75% ] 20 VUs  0m45.0s/1m0s
+
+running (0m46.0s), 20/20 VUs, 5903 complete and 0 interrupted iterations
+read_films   [  77% ] 20 VUs  0m46.0s/1m0s
+
+running (0m47.0s), 20/20 VUs, 6020 complete and 0 interrupted iterations
+read_films   [  78% ] 20 VUs  0m47.0s/1m0s
+
+running (0m48.0s), 20/20 VUs, 6145 complete and 0 interrupted iterations
+read_films   [  80% ] 20 VUs  0m48.0s/1m0s
+
+running (0m49.0s), 20/20 VUs, 6268 complete and 0 interrupted iterations
+read_films   [  82% ] 20 VUs  0m49.0s/1m0s
+
+running (0m50.0s), 20/20 VUs, 6406 complete and 0 interrupted iterations
+read_films   [  83% ] 20 VUs  0m50.0s/1m0s
+
+running (0m51.0s), 20/20 VUs, 6537 complete and 0 interrupted iterations
+read_films   [  85% ] 20 VUs  0m51.0s/1m0s
+
+running (0m52.0s), 20/20 VUs, 6674 complete and 0 interrupted iterations
+read_films   [  87% ] 20 VUs  0m52.0s/1m0s
+
+running (0m53.0s), 20/20 VUs, 6801 complete and 0 interrupted iterations
+read_films   [  88% ] 20 VUs  0m53.0s/1m0s
+
+running (0m54.0s), 20/20 VUs, 6940 complete and 0 interrupted iterations
+read_films   [  90% ] 20 VUs  0m54.0s/1m0s
+
+running (0m55.0s), 20/20 VUs, 7075 complete and 0 interrupted iterations
+read_films   [  92% ] 20 VUs  0m55.0s/1m0s
+
+running (0m56.0s), 20/20 VUs, 7223 complete and 0 interrupted iterations
+read_films   [  93% ] 20 VUs  0m56.0s/1m0s
+
+running (0m57.0s), 20/20 VUs, 7351 complete and 0 interrupted iterations
+read_films   [  95% ] 20 VUs  0m57.0s/1m0s
+
+running (0m58.0s), 20/20 VUs, 7487 complete and 0 interrupted iterations
+read_films   [  97% ] 20 VUs  0m58.0s/1m0s
+
+running (0m59.0s), 20/20 VUs, 7624 complete and 0 interrupted iterations
+read_films   [  98% ] 20 VUs  0m59.0s/1m0s
+
+running (1m00.0s), 20/20 VUs, 7766 complete and 0 interrupted iterations
+read_films   [ 100% ] 20 VUs  1m00.0s/1m0s
+{
+  "operation": "read",
+  "http_requests": {
+    "count": 7791,
+    "rate": 129.52867703432878
+  },
+  "http_duration_ms": {
+    "p(90)": 253.969567,
+    "p(95)": 306.02824499999997,
+    "p(99)": 413.88366520000034,
+    "avg": 153.654252329482,
+    "min": 25.575804,
+    "med": 136.431058,
+    "max": 1349.103411
+  },
+  "http_failures": {
+    "passes": 0,
+    "fails": 7791,
+    "rate": 0
+  },
+  "iterations": {
+    "count": 7791,
+    "rate": 129.52867703432878
+  },
+  "test_run_duration_ms": 60148.842545
+}
+
+running (1m00.1s), 00/20 VUs, 7791 complete and 0 interrupted iterations
+read_films ✓ [ 100% ] 20 VUs  1m0s

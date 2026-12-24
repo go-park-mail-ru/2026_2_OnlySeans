@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-24T10:20:58.033300+00:00",
+  "os": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "cpu": "",
+  "logical_cpu_count": 4,
+  "git_head": "9805a5a13c65fd9c9112c8a5a9d02869e42fbe2f",
+  "k6": "k6 v1.0.0 (commit/41b4984b75, go1.24.2, linux/amd64)",
+  "pg_version_max_connections_shared_buffers": "PostgreSQL 18.1 (Debian 18.1-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit\n100\n128MB",
+  "memory": "               total        used        free      shared  buff/cache   available\nMem:            11Gi       1.8Gi       597Mi       112Mi       9.7Gi       9.9Gi\nSwap:             0B          0B          0B\n"
+}
